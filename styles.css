@@ -173,3 +173,14 @@
 .order-caution{font-size:10px;color:#aebdd2;line-height:1.7;margin:13px 0 0;padding:12px;background:#171f2e;border-radius:8px}
 @media(max-width:900px){.order-layout{grid-template-columns:1fr}}
 @media(max-width:650px){.order-fields{grid-template-columns:1fr}.order-summary{grid-template-columns:1fr 1fr}}
+
+
+/* Market and limit entry choices inside the existing signal result card */
+.trade-entry-options{display:grid;gap:10px;margin-bottom:12px}
+.trade-entry-options .trade-entry-highlight{margin:0;flex-wrap:wrap}
+.market-entry-option{border-color:#344a66}
+.limit-entry-option{border-color:#2c8068;background:linear-gradient(145deg,#102b27,#0a1726)}
+.limit-entry-option .trade-entry-direction{color:#b8f4df;background:#12392f;border-color:#2c8068}
+.limit-levels{display:flex;flex-wrap:wrap;gap:7px;width:100%;padding-top:8px;border-top:1px solid #2b5148}
+.limit-levels span{font-size:10px;color:#b9d9ce;background:#12352f;border-radius:6px;padding:6px 8px}
+.limit-unavailable{padding:12px;border:1px dashed #755a2e;border-radius:9px;background:#211d17;color:#e9d1aa;font-size:11px;line-height:1.6}
