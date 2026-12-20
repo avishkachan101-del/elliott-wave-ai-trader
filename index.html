@@ -34,7 +34,7 @@
       </div>
       <div class="content-grid">
         <article class="panel chart-panel"><div class="panel-head"><div><h3>Market structure</h3><p>Interactive market chart powered by TradingView</p></div><span class="tag">TRADINGVIEW</span></div>
-          <div class="toolbar"><select id="asset"><option>BTCUSDT</option><option>ETHUSDT</option><option>EURUSD</option><option>NASDAQ</option><option>GOLD</option></select><select id="timeframe"><option>15m</option><option selected>1H</option><option>4H</option><option>1D</option><option>1W</option></select><button id="refresh" class="secondary">Reload chart</button></div>
+          <div class="toolbar"><select id="market-type" aria-label="Market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select><select id="asset" aria-label="Instrument"><option>BTCUSDT</option></select><select id="timeframe" aria-label="Timeframe"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option selected>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select><button id="refresh" class="secondary">Reload chart</button></div>
           <div id="tradingview-chart" aria-label="TradingView market chart"><div class="chart-loading">Loading TradingView chart…</div></div><div class="chart-legend"><span><i class="bull"></i> Up candle</span><span><i class="bear"></i> Down candle</span><span>Wave labels are illustrative</span></div>
         </article>
         <article class="panel"><div class="panel-head"><div><h3>Wave scenario</h3><p>Current illustrative count</p></div><span class="tag purple">ELLIOTT</span></div>
@@ -52,7 +52,7 @@
     <section id="analysis" class="page">
       <div class="section-intro"><h2>Elliott Wave analysis</h2><p>Review a structured scenario, invalidation and alternate count.</p></div>
       <div class="notice">This is a demonstration framework. Reliable Elliott Wave counting requires market data, tested rules and human review; the demo output is not a trading recommendation.</div>
-      <div class="panel analysis-layout"><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option><option>ETHUSDT</option><option>EURUSD</option><option>NASDAQ</option><option>GOLD</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>15m</option><option>1H</option><option>4H</option><option>1D</option><option>1W</option></select></div><div><label>Analysis style</label><select><option>Conservative</option><option>Balanced</option><option>Aggressive</option></select></div><button class="primary" id="analysis-run">Scan live candles</button></div>
+      <div class="panel analysis-layout"><div><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div><label>Analysis style</label><select><option>Conservative</option><option>Balanced</option><option>Aggressive</option></select></div><button class="primary" id="analysis-run">Scan live candles</button></div>
       <div id="analysis-result" class="panel empty-state">Choose BTCUSDT or ETHUSDT and scan recent market candles. The scanner reports rule checks, not guaranteed wave counts.</div><div id="wave-live-result" class="panel empty-state">Live candle analysis has not run yet.</div>
     </section>
     <section id="signals" class="page">
@@ -85,5 +85,6 @@
     <footer>WavePilot AI · Educational software prototype · Trading involves risk.</footer>
   </main>
 </div>
-<script src="wave-engine.js?v=abc2"></script>\n<script src="app.js?v=abc2"></script>
+<script src="wave-engine.js?v=abc3"></script>
+<script src="app.js?v=abc3"></script>
 </body></html>
