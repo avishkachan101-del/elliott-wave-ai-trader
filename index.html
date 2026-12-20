@@ -54,6 +54,12 @@
       <div class="notice">This is a demonstration framework. Reliable Elliott Wave counting requires market data, tested rules and human review; the demo output is not a trading recommendation.</div>
       <div class="panel analysis-layout"><div><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div><label>Analysis style</label><select><option>Conservative</option><option>Balanced</option><option>Aggressive</option></select></div><button class="primary" id="analysis-run">Scan live candles</button></div>
       <div id="analysis-result" class="panel empty-state">Choose BTCUSDT or ETHUSDT and scan recent market candles. The scanner reports rule checks, not guaranteed wave counts.</div><div id="wave-live-result" class="panel empty-state">Live candle analysis has not run yet.</div>
+      <article class="panel auto-scan-panel">
+        <div class="panel-head"><div><h3>Automatic market scanner</h3><p>Scan the most active USDT pairs on the selected Binance market and timeframe.</p></div><span class="tag">BETA</span></div>
+        <div class="auto-scan-controls"><div><label for="auto-scan-limit">Pairs to scan</label><select id="auto-scan-limit"><option value="10">Top 10</option><option value="20" selected>Top 20</option><option value="30">Top 30</option></select></div><button class="primary" id="auto-scan-run">Scan active pairs</button></div>
+        <div id="auto-scan-status" class="scan-status">Automatic scan has not started. It checks pairs one by one to respect exchange rate limits.</div>
+        <div id="auto-scan-results" class="empty-state">No scan results yet.</div>
+      </article>
     </section>
     <section id="signals" class="page">
       <div class="section-intro"><h2>Trading signals</h2><p>Illustrative setups only. No broker connection or automatic execution.</p></div>
@@ -85,6 +91,6 @@
     <footer>WavePilot AI · Educational software prototype · Trading involves risk.</footer>
   </main>
 </div>
-<script src="wave-engine.js?v=abc3"></script>
-<script src="app.js?v=abc3"></script>
+<script src="wave-engine.js?v=scan1"></script>
+<script src="app.js?v=scan1"></script>
 </body></html>
