@@ -52,8 +52,17 @@ async function runAutomaticScan(){
   const tickers=await tr.json();
   const allowed=new Set(currentAssets());
   const limit=Number($('auto-scan-limit').value)||20;
-  const chosen=tickers.filter(t=>allowed.has(t.symbol)&&t.symbol.endsWith('USDT')&&Number(t.quoteVolume)>0)
-    .sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,limit);
+  // Exclude stablecoin bases and leveraged-token tickers from directional wave scans.
+  const stableBases=new Set(['USDC','BUSD','TUSD','FDUSD','USDP','DAI','USDE','USDS','PYUSD','EUR','EURI','USTC','USDD','FRAX','USDE']);
+  const leveragedSuffixes=['UP','DOWN','BULL','BEAR'];
+  const eligible=tickers.filter(t=>{
+   if(!allowed.has(t.symbol)||!t.symbol.endsWith('USDT'))return false;
+   const base=t.symbol.slice(0,-4);
+   if(stableBases.has(base)||leveragedSuffixes.some(s=>base.endsWith(s)))return false;
+   return Number(t.quoteVolume)>=1000000;
+  });
+  const chosen=eligible.sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,limit);
+  const filteredCount=tickers.filter(t=>allowed.has(t.symbol)&&t.symbol.endsWith('USDT')).length-chosen.length;
   if(!chosen.length)throw Error('No eligible USDT pairs were returned for this market.');
   const base=futures?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
   const found=[],errors=[];
@@ -73,7 +82,7 @@ async function runAutomaticScan(){
    await wait(120);
   }
   found.sort((a,b)=>b.score-a.score||b.volume-a.volume);
-  status.textContent='Scan complete · '+chosen.length+' pairs checked · '+found.length+' candidate(s) · '+errors.length+' data error(s).';
+  status.textContent='Scan complete · '+chosen.length+' eligible pairs checked · '+found.length+' candidate(s) · '+errors.length+' data error(s) · '+Math.max(0,filteredCount)+' pair(s) filtered (stablecoin/leveraged/low volume).';
   if(found.length){
    results.className='';results.innerHTML='<h3>Potential Elliott Wave candidates</h3><p>Sorted by implemented rule checks, then 24-hour quote volume. Score is not a win probability.</p><div class="auto-scan-table"><div class="auto-scan-row auto-scan-head"><span>Pair</span><span>Direction</span><span>Checks</span><span>Last price</span></div>'+found.map(x=>'<div class="auto-scan-row"><b>'+x.symbol+'</b><span>'+x.direction.toUpperCase()+'</span><span>'+x.score+'%</span><span>'+fmt(x.price)+'</span></div>').join('')+'</div>';
   }else{results.className='empty-state';results.textContent='No valid five-wave candidates found among the '+chosen.length+' scanned pairs. This is a valid result; no forced signal was generated.';}
