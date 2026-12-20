@@ -149,3 +149,27 @@
 .alert-toast.invalid span{color:#e9d1aa}
 @keyframes alertIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:650px){.top-actions{flex-wrap:wrap;justify-content:flex-end}.alert-toggle{padding:8px 9px;font-size:9px}.alert-toast{right:12px;top:12px}}
+
+/* Limit order preview workspace */
+.order-layout{display:grid;grid-template-columns:1.05fr 1fr;gap:15px;align-items:start}
+.order-form,.order-preview-panel{min-width:0}
+.order-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.order-fields .field input,.order-fields .field select{width:100%}
+.order-validation{margin-top:13px;padding:12px;border:1px solid #344760;border-radius:8px;background:#0c1524;color:#aebdd2;font-size:11px;line-height:1.6}
+.order-validation.error{border-color:#8b4954;background:#2b1820;color:#ffc4cd}
+.order-validation.success{border-color:#286b58;background:#102820;color:#b6f0dc}
+.order-preview-empty{padding:25px 15px;text-align:center;border:1px dashed #34445c;border-radius:9px;color:var(--muted);font-size:12px;line-height:1.7}
+.order-summary{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.order-stat{padding:12px;background:#0c1524;border:1px solid #2b3b55;border-radius:9px;min-width:0}
+.order-stat small,.order-stat b{display:block}
+.order-stat small{font-size:9px;color:#91a5bf;letter-spacing:.8px;font-weight:800}
+.order-stat b{font:750 15px Manrope;color:#edf4ff;margin-top:6px;overflow-wrap:anywhere}
+.order-stat.emphasis{border-left:3px solid #2dd4a0}
+.order-stat.stop{border-left:3px solid #fb7185}
+.order-stat.target{border-left:3px solid #2dd4a0}
+.order-direction{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;margin-bottom:11px;border-radius:9px;background:#101f30;border:1px solid #344a66}
+.order-direction b{font:800 17px Manrope}
+.order-direction.buy b{color:#2dd4a0}.order-direction.sell b{color:#fb7185}
+.order-caution{font-size:10px;color:#aebdd2;line-height:1.7;margin:13px 0 0;padding:12px;background:#171f2e;border-radius:8px}
+@media(max-width:900px){.order-layout{grid-template-columns:1fr}}
+@media(max-width:650px){.order-fields{grid-template-columns:1fr}.order-summary{grid-template-columns:1fr 1fr}}
