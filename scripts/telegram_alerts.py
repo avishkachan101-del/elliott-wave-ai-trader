@@ -114,6 +114,11 @@ def main():
     if not token or not chat_id:
         raise RuntimeError("Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID repository secret")
 
+    if os.getenv("WAVEPILOT_TEST_MESSAGE", "").lower() == "true":
+        telegram_send("✅ WAVEPILOT TELEGRAM TEST SUCCESS\n\nYour Telegram bot connection is working. Market alerts will arrive when a new valid setup is detected.")
+        print("Telegram test message sent successfully.")
+        return
+
     # Binance's last kline may still be forming; analyze completed candles only.
     raw = get_json(f"https://data-api.binance.vision/api/v3/klines?symbol={SYMBOL}&interval={INTERVAL}&limit=200")
     bars = [{"time": int(k[0]), "open": float(k[1]), "high": float(k[2]),
