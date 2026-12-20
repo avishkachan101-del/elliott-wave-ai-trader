@@ -34,7 +34,54 @@ function calculateRisk(){
  $('risk-output').innerHTML='<span>Risk amount</span><strong>$'+fmt(amount)+'</strong><span>Stop distance</span><strong>'+fmt(Math.abs(entry-stop))+'</strong><span>Position quantity</span><strong>'+qty.toFixed(6)+' units</strong><small>Illustrative calculation excluding fees, slippage, leverage, lot sizes and contract specifications. Verify with your exchange before use.</small>';
  $('risk-preview').textContent='$'+fmt(amount);$('risk-preview-pct').textContent=risk.toFixed(2)+'%';$('balance-preview').textContent='$'+fmt(bal);$('risk-metric').textContent=risk.toFixed(1)+'%';
 }
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));const labels={overview:'Overview',analysis:'Wave Analysis',signals:'Trading Signals',risk:'Risk Manager',plans:'Plans & Billing',settings:'Settings'};$('page-title').textContent=labels[id]||'Overview';if(id==='overview')setTimeout(()=>{if(tvWidget&&tvWidget.resize)try{tvWidget.resize()}catch(e){}},100);}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+let autoScanRunning=false;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function runAutomaticScan(){
+ if(autoScanRunning)return;
+ const mode=$('analysis-market').value,time=$('analysis-time').value;
+ const status=$('auto-scan-status'),results=$('auto-scan-results'),run=$('auto-scan-run');
+ if(mode==='forex'){status.textContent='Forex automatic scanning is not enabled yet. A licensed Forex OHLC provider is required.';results.textContent='No Forex scan was run.';return;}
+ autoScanRunning=true;run.disabled=true;results.className='empty-state';results.textContent='Preparing market list…';
+ status.textContent='Loading 24-hour market activity…';
+ try{
+  const futures=mode==='futures';
+  const tickerUrl=futures?'https://fapi.binance.com/fapi/v1/ticker/24hr':'https://api.binance.com/api/v3/ticker/24hr';
+  const tr=await fetch(tickerUrl);if(!tr.ok)throw Error('Ticker service HTTP '+tr.status);
+  const tickers=await tr.json();
+  const allowed=new Set(currentAssets());
+  const limit=Number($('auto-scan-limit').value)||20;
+  const chosen=tickers.filter(t=>allowed.has(t.symbol)&&t.symbol.endsWith('USDT')&&Number(t.quoteVolume)>0)
+    .sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,limit);
+  if(!chosen.length)throw Error('No eligible USDT pairs were returned for this market.');
+  const base=futures?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
+  const found=[],errors=[];
+  results.className='';results.innerHTML='<p>Scanning '+chosen.length+' active pairs…</p>';
+  for(let i=0;i<chosen.length;i++){
+   const symbol=chosen[i].symbol;
+   status.textContent='Scanning '+(i+1)+' / '+chosen.length+': '+symbol+' · '+time;
+   try{
+    const response=await fetch(base+'?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(time)+'&limit=200');
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const raw=await response.json();
+    const bars=raw.map(k=>({time:k[0],open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));
+    const analysis=window.WavePilotEngine.analyze(bars);
+    if(analysis.candidate)found.push({symbol,direction:analysis.candidate.direction,score:analysis.candidate.score,price:bars[bars.length-1].close,volume:Number(chosen[i].quoteVolume)});
+   }catch(e){errors.push(symbol+' ('+e.message+')');}
+   results.innerHTML='<p>Completed '+(i+1)+' / '+chosen.length+' pairs. Valid candidates: '+found.length+'</p>';
+   await wait(120);
+  }
+  found.sort((a,b)=>b.score-a.score||b.volume-a.volume);
+  status.textContent='Scan complete · '+chosen.length+' pairs checked · '+found.length+' candidate(s) · '+errors.length+' data error(s).';
+  if(found.length){
+   results.className='';results.innerHTML='<h3>Potential Elliott Wave candidates</h3><p>Sorted by implemented rule checks, then 24-hour quote volume. Score is not a win probability.</p><div class="auto-scan-table"><div class="auto-scan-row auto-scan-head"><span>Pair</span><span>Direction</span><span>Checks</span><span>Last price</span></div>'+found.map(x=>'<div class="auto-scan-row"><b>'+x.symbol+'</b><span>'+x.direction.toUpperCase()+'</span><span>'+x.score+'%</span><span>'+fmt(x.price)+'</span></div>').join('')+'</div>';
+  }else{results.className='empty-state';results.textContent='No valid five-wave candidates found among the '+chosen.length+' scanned pairs. This is a valid result; no forced signal was generated.';}
+  if(errors.length)results.innerHTML+='<p class="scan-errors">Data errors: '+errors.slice(0,8).join(', ')+(errors.length>8?' and '+(errors.length-8)+' more':'')+'</p>';
+ }catch(e){status.textContent='Automatic scan stopped: '+e.message;results.className='empty-state';results.textContent='Could not complete the scan. Check the connection and try again.';}
+ finally{autoScanRunning=false;run.disabled=false;}
+}
+
+document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));const labels={overview:'Overview',analysis:'Wave Analysis',signals:'Trading Signals',risk:'Risk Manager',plans:'Plans & Billing',settings:'Settings'};$('page-title').textContent=labels[id]||'Overview';if(id==='overview')setTimeout(()=>{if(tvWidget&&tvWidget.resize)try{tvWidget.resize()}catch(e){}},100);}
 async function scanLiveCandles(){
  const mode=$('analysis-market').value,asset=$('analysis-asset').value,time=$('analysis-time').value,out=$('wave-live-result'),summary=$('analysis-result');
  if(mode==='forex'){out.className='panel empty-state';out.textContent='Forex pair selected: '+asset+'. Chart preview is available through TradingView, but live OHLC scanning needs a licensed Forex data provider and a secure server-side API connection. No simulated Forex signal will be shown.';summary.className='panel';summary.textContent='Forex data adapter is prepared as the next integration step. Do not treat chart display as a live scanner feed.';return;}
@@ -60,6 +107,6 @@ $('analysis-market').addEventListener('change',()=>{const mode=$('analysis-marke
 $('analysis-asset').addEventListener('change',()=>{$('asset').value=$('analysis-asset').value;loadTradingView();});
 $('analysis-time').addEventListener('change',()=>{$('timeframe').value=$('analysis-time').value;loadTradingView();});
 $('analyze-btn').addEventListener('click',()=>{showPage('analysis');scanLiveCandles();});
-$('analysis-run').addEventListener('click',scanLiveCandles);$('calculate').addEventListener('click',calculateRisk);
+$('analysis-run').addEventListener('click',scanLiveCandles);$('auto-scan-run').addEventListener('click',runAutomaticScan);$('calculate').addEventListener('click',calculateRisk);
 window.addEventListener('resize',()=>{if(tvWidget&&tvWidget.resize)try{tvWidget.resize()}catch(e){}});
 syncMarketSelectors();loadExchangeSymbols();loadTradingView();calculateRisk();
