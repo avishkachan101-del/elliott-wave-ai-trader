@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      test_message:
+        description: 'Send a Telegram connection test instead of scanning'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +40,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           WAVEPILOT_SYMBOL: BTCUSDT
           WAVEPILOT_INTERVAL: 1h
+          WAVEPILOT_TEST_MESSAGE: ${{ inputs.test_message }}
         run: python3 scripts/telegram_alerts.py
 
       - name: Save alert state
