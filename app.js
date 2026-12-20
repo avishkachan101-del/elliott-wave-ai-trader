@@ -55,7 +55,30 @@ function renderTradePlan(plan,waitMessage){
  const side=plan.direction==='bullish'?'LONG':'SHORT',isLong=side==='LONG';
  return '<section class="trade-plan '+(isLong?'long':'short')+'"><div class="trade-plan-head"><div><div class="trade-plan-kicker">WAVEPILOT AI · TRADE PLAN</div><h3>'+(isLong?'▲ BUY SETUP · LONG':'▼ SELL SETUP · SHORT')+'</h3><p>Potential setup only · Confirm market structure and risk before acting.</p></div><span class="trade-plan-tag">EDUCATIONAL ESTIMATE</span></div><div class="trade-entry-highlight"><div><small>ESTIMATED ENTRY PRICE</small><strong>'+fmt(plan.entry)+'</strong><span>Latest candle close used by the scanner</span></div><div class="trade-entry-direction">'+(isLong?'BUY BIAS':'SELL BIAS')+'</div></div><div class="trade-level-grid"><div class="level-stop"><small>STOP LOSS</small><b>'+fmt(plan.stop)+'</b><span>Risk boundary</span></div><div class="level-target"><small>TAKE PROFIT 1</small><b>'+fmt(plan.tp1)+'</b><span>Target · 1:1 R/R</span></div><div class="level-target"><small>TAKE PROFIT 2</small><b>'+fmt(plan.tp2)+'</b><span>Target · 1:2 R/R</span></div><div class="level-target"><small>TAKE PROFIT 3</small><b>'+fmt(plan.tp3)+'</b><span>Target · 1:3 R/R</span></div><div class="level-invalidation"><small>WAVE 5 INVALIDATION</small><b>'+fmt(plan.invalidation)+'</b><span>Setup is invalid if price crosses this level</span></div></div><div class="trade-plan-explain"><b>How to read this setup</b><p><span>Entry</span> — latest candle closing price used by this estimate.</p><p><span>Stop Loss</span> — beyond the Wave 5 invalidation pivot with an ATR buffer.</p><p><span>Take Profit</span> — example targets based on 1R, 2R and 3R.</p></div><p class="trade-plan-note">ATR(14): '+fmt(plan.atr)+'. Fees, slippage, funding, leverage and contract sizing are not included. This is not a confirmed or guaranteed signal.</p></section>';
 }
+let alertEnabled=false,alertTimer=null,previousAlertState=null;
+function playAlertTone(kind='entry'){
+ if(!alertEnabled)return;
+ try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx();const notes=kind==='invalid'?[520,390]:[740,980];notes.forEach((hz,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,ctx.currentTime+i*.16);gain.gain.exponentialRampToValueAtTime(.16,ctx.currentTime+i*.16+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.16+.2);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+i*.16);osc.stop(ctx.currentTime+i*.16+.22);});setTimeout(()=>ctx.close(),900);}catch(e){console.warn('Alert sound unavailable',e);}
+}
+function sendEntryAlert(title,body,kind='entry'){
+ playAlertTone(kind);
+ if('Notification'in window&&Notification.permission==='granted'){try{new Notification(title,{body,tag:'wavepilot-'+kind});}catch(e){console.warn('Browser notification unavailable',e);}}
+ const toast=document.createElement('div');toast.className='alert-toast '+(kind==='invalid'?'invalid':'');toast.innerHTML='<b>'+title+'</b><span>'+body+'</span>';document.body.appendChild(toast);setTimeout(()=>toast.remove(),6500);
+}
+async function toggleEntryAlerts(){
+ const button=$('alert-toggle');
+ if(alertEnabled){alertEnabled=false;if(alertTimer)clearInterval(alertTimer);alertTimer=null;button.textContent='🔔 Enable entry alerts';button.setAttribute('aria-pressed','false');button.classList.remove('enabled');return;}
+ if(!('Notification'in window)){alert('This browser does not support desktop notifications. Sound alerts can still work while this page is open.');}
+ else if(Notification.permission==='default'){try{await Notification.requestPermission();}catch(e){}}
+ alertEnabled=true;button.textContent='🔔 Alerts ON · Monitoring';button.setAttribute('aria-pressed','true');button.classList.add('enabled');playAlertTone('entry');
+ sendEntryAlert('WavePilot alerts enabled','Entry monitoring is active while this page remains open.','entry');
+ scanLiveCandles();alertTimer=setInterval(()=>{if(!document.hidden)scanLiveCandles();},30000);
+}
 function updateSignalWidgets(plan,asset,time,mode,reason){
+ const currentKey=plan&&plan.valid?asset+'|'+time+'|'+plan.direction:null;
+ if(alertEnabled&&currentKey&&currentKey!==previousAlertState){sendEntryAlert(plan.direction==='bullish'?'BUY ENTRY SETUP READY':'SELL ENTRY SETUP READY',asset+' · '+time+' · Estimated entry '+fmt(plan.entry)+' · SL '+fmt(plan.stop));}
+ if(alertEnabled&&previousAlertState&&!currentKey&&plan&&!plan.valid&&plan.reason){sendEntryAlert('SETUP INVALIDATED',asset+' · '+time+' · '+plan.reason,'invalid');}
+ previousAlertState=currentKey;
  const html='<div class="signal-context"><b>'+asset+'</b><span>'+time+' · '+(mode==='futures'?'Binance USDⓈ-M Futures':'Binance Spot')+'</span></div>'+renderTradePlan(plan,reason);
  const latest=$('signal-card'),history=$('signal-history');
  if(latest){latest.className='signal-widget';latest.innerHTML=html;}
@@ -211,7 +234,7 @@ async function scanLiveCandles(){
 }
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));
-$('refresh').addEventListener('click',loadTradingView);$('asset').addEventListener('change',loadTradingView);$('timeframe').addEventListener('change',loadTradingView);
+$('alert-toggle').addEventListener('click',toggleEntryAlerts);$('refresh').addEventListener('click',loadTradingView);$('asset').addEventListener('change',loadTradingView);$('timeframe').addEventListener('change',loadTradingView);
 $('market-type').addEventListener('change',()=>{syncMarketSelectors();loadTradingView();});
 $('analysis-market').addEventListener('change',()=>{const mode=$('analysis-market').value;$('market-type').value=mode;syncMarketSelectors();$('analysis-market').value=mode;loadTradingView();});
 $('analysis-asset').addEventListener('change',()=>{$('asset').value=$('analysis-asset').value;loadTradingView();});
