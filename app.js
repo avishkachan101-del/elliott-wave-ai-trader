@@ -25,7 +25,7 @@ function loadTradingView(){
  const asset=selectedAsset(),time=selectedTime();if($('analysis-asset'))$('analysis-asset').value=asset;if($('analysis-time'))$('analysis-time').value=time;
  container.innerHTML='<div class="chart-loading">Connecting to TradingView…</div>';if(tvWidget){try{tvWidget.remove();}catch(e){}tvWidget=null;}
  if(!tvScriptPromise)tvScriptPromise=new Promise((resolve,reject)=>{if(window.TradingView){resolve();return;}const s=document.createElement('script');s.src='https://s3.tradingview.com/tv.js';s.onload=resolve;s.onerror=()=>reject(Error('TradingView could not load'));document.head.appendChild(s);});
- tvScriptPromise.then(()=>{container.innerHTML='';tvWidget=new TradingView.widget({autosize:true,symbol:tvSymbol(),interval:tvIntervals[time]||'60',timezone:'Etc/UTC',theme:'dark',style:'1',locale:'en',enable_publishing:false,allow_symbol_change:true,hide_top_toolbar:false,hide_legend:false,save_image:false,container_id:'tradingview-chart',studies:[],withdateranges:true});}).catch(()=>container.innerHTML='<div class="chart-loading">TradingView could not load. Check your connection and retry.</div>');
+ tvScriptPromise.then(()=>{container.innerHTML='';tvWidget=new TradingView.widget({autosize:true,symbol:tvSymbol(),interval:tvIntervals[time]||'60',timezone:'Etc/UTC',theme:'dark',style:'1',locale:'en',enable_publishing:false,allow_symbol_change:true,hide_top_toolbar:false,hide_legend:false,save_image:false,container_id:'tradingview-chart',studies:[],withdateranges:true,enable_scroll:true,enable_zoom:true,enabled_features:['mouse_wheel_scale','axis_pressed_mouse_move']});}).catch(()=>container.innerHTML='<div class="chart-loading">TradingView could not load. Check your connection and retry.</div>');
 }
 function buildTradePlan(bars,candidate){
  if(!candidate||!Array.isArray(bars)||bars.length<20)return null;
@@ -130,7 +130,33 @@ function renderWaveMap(bars,candidate,correction){
  const markers=candidate.points.map((p,i)=>'<g><circle cx="'+x(p.index).toFixed(1)+'" cy="'+y(p.price).toFixed(1)+'" r="5" fill="#2dd4a0" stroke="#08111e" stroke-width="2"/><text x="'+x(p.index).toFixed(1)+'" y="'+(y(p.price)+(i%2?22:-13)).toFixed(1)+'" text-anchor="middle" fill="#2dd4a0" font-size="13" font-weight="700">'+names[i]+'</text></g>').join('');
  const abc=correction?.points?.length?correction.points.map((p,i)=>'<g><circle cx="'+x(p.index).toFixed(1)+'" cy="'+y(p.price).toFixed(1)+'" r="5" fill="#fbbf24" stroke="#08111e" stroke-width="2"/><text x="'+x(p.index).toFixed(1)+'" y="'+(y(p.price)+(i%2?23:-14)).toFixed(1)+'" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">'+['A','B','C'][i]+'</text></g>').join(''):'';
  const grid=[0,1,2,3].map(i=>{const gy=padY+i*(height-padY*2)/3;return '<line x1="'+padX+'" y1="'+gy+'" x2="'+(width-padX)+'" y2="'+gy+'" stroke="#26364e" stroke-dasharray="4 5"/>';}).join('');
- return '<section class="wave-map"><div class="wave-map-head"><div><h3>Wave labels on price chart</h3><p>Price path from the same Binance candle set used for this scan.</p></div><span>HEURISTIC MAP</span></div><div class="wave-map-scroll"><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Price chart with Elliott Wave labels"><rect width="'+width+'" height="'+height+'" rx="8" fill="#0a1321"/>'+grid+'<polyline points="'+line+'" fill="none" stroke="#8ba2c2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+markers+abc+'</svg></div><div class="wave-map-legend"><span><i class="wave-dot motive"></i> Impulse waves</span><span><i class="wave-dot correction"></i> ABC correction</span></div></section>';
+ return '<section class="wave-map"><div class="wave-map-head"><div><h3>Wave labels on price chart</h3><p>Scroll to zoom · drag to pan · use controls to reset.</p></div><span>INTERACTIVE MAP</span></div><div class="wave-map-tools"><button type="button" data-wave-zoom="out" aria-label="Zoom out">−</button><button type="button" data-wave-zoom="in" aria-label="Zoom in">+</button><button type="button" data-wave-zoom="reset">Reset</button></div><div class="wave-map-scroll" data-wave-viewport><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Interactive price chart with Elliott Wave labels"><rect width="'+width+'" height="'+height+'" rx="8" fill="#0a1321"/>'+grid+'<polyline points="'+line+'" fill="none" stroke="#8ba2c2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+markers+abc+'</svg></div><div class="wave-map-legend"><span><i class="wave-dot motive"></i> Impulse waves</span><span><i class="wave-dot correction"></i> ABC correction</span></div></section>';
+}
+function initWaveMapControls(root){
+ const viewport=root.querySelector('[data-wave-viewport]');if(!viewport||viewport.dataset.ready)return;
+ const svg=viewport.querySelector('svg');if(!svg)return;viewport.dataset.ready='1';
+ let scale=1,tx=0,ty=0,drag=null,pointers=new Map(),pinchStart=null;
+ const apply=()=>{svg.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';};
+ const zoom=(factor,cx=viewport.clientWidth/2,cy=viewport.clientHeight/2)=>{
+  const next=Math.max(1,Math.min(5,scale*factor));const ratio=next/scale;
+  tx=cx-(cx-tx)*ratio;ty=cy-(cy-ty)*ratio;scale=next;apply();
+ };
+ root.querySelectorAll('[data-wave-zoom]').forEach(btn=>btn.addEventListener('click',()=>{
+  const v=btn.dataset.waveZoom;if(v==='reset'){scale=1;tx=0;ty=0;apply();}else zoom(v==='in'?1.25:0.8);
+ }));
+ viewport.addEventListener('wheel',e=>{e.preventDefault();const r=viewport.getBoundingClientRect();zoom(e.deltaY<0?1.12:0.89,e.clientX-r.left,e.clientY-r.top);},{passive:false});
+ viewport.addEventListener('pointerdown',e=>{
+  viewport.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1)drag={x:e.clientX,y:e.clientY,tx,ty};
+  if(pointers.size===2){const p=[...pointers.values()];pinchStart={distance:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale};drag=null;}
+ });
+ viewport.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2&&pinchStart){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);const mid={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2},r=viewport.getBoundingClientRect();scale=Math.max(1,Math.min(5,pinchStart.scale*d/Math.max(1,pinchStart.distance)));const local={x:mid.x-r.left,y:mid.y-r.top};apply();return;}
+  if(drag&&pointers.size===1){tx=drag.tx+e.clientX-drag.x;ty=drag.ty+e.clientY-drag.y;apply();}
+ });
+ const end=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=null;if(!pointers.size)drag=null;};
+ viewport.addEventListener('pointerup',end);viewport.addEventListener('pointercancel',end);
 }
 async function scanLiveCandles(){
  const mode=$('analysis-market').value,asset=$('analysis-asset').value,time=$('analysis-time').value,out=$('wave-live-result'),summary=$('analysis-result');
@@ -147,6 +173,7 @@ async function scanLiveCandles(){
   const correction=result.correction,p=candidate.points,f=candidate.fib;const waveMapHtml=renderWaveMap(bars,candidate,correction);const tradePlan=buildTradePlan(bars,candidate);
   const correctionHtml=correction?'<h4>ABC Correction Detection</h4><p>'+correction.note+'</p>'+(correction.points.length?'<div class="wave-result-grid">'+correction.points.map((x,i)=>'<div class="wave-point"><small>Wave '+['A','B','C'][i]+'</small><b>'+fmt(x.price)+'</b></div>').join('')+'</div><ul><li>Wave B stays within Wave 5 extreme: '+(correction.rules.bWithinWave5?'Passed':'Not passed')+'</li><li>Wave C extends beyond Wave A: '+(correction.rules.cBeyondA?'Passed':'Not passed')+'</li></ul>':'')+'<p><small>ABC checks are simplified zigzag-style heuristics. Flats, triangles, complex corrections and alternate counts are not yet evaluated.</small></p>':'';
   out.className='panel';out.innerHTML=comparisonHtml+waveMapHtml+renderTradePlan(tradePlan)+'<div class="analysis-result"><h3>'+candidate.direction.toUpperCase()+' five-wave candidate</h3><p>Heuristic Elliott Wave rule scan · '+candidate.score+'% of implemented structural checks passed. This is not a probability of success.</p><div class="wave-result-grid">'+p.map((x,i)=>'<div class="wave-point"><small>'+(i===0?'Origin':'Wave '+i)+'</small><b>'+fmt(x.price)+'</b></div>').join('')+'</div><h4>Fibonacci measurements</h4><p>Heuristic quality grade: <b class="quality-grade grade-'+(candidate.fibQuality?.grade||'C').toLowerCase()+'">'+(candidate.fibQuality?.grade||'C')+'</b> · '+(candidate.fibQuality?.passed??0)+'/3 preferred ranges matched.</p><ul><li>Wave 2 retracement: '+(f.wave2Retracement*100).toFixed(1)+'% · preferred 38.2%–78.6%: '+(candidate.fibQuality?.checks?.wave2Preferred?'Yes':'No')+'</li><li>Wave 3 / Wave 1: '+f.wave3Extension.toFixed(2)+'× · preferred 1.618×–2.618×: '+(candidate.fibQuality?.checks?.wave3Preferred?'Yes':'No')+'</li><li>Wave 4 retracement: '+(f.wave4Retracement*100).toFixed(1)+'% · preferred 23.6%–50%: '+(candidate.fibQuality?.checks?.wave4Preferred?'Yes':'No')+'</li></ul><h4>Rule checks</h4><ul><li>Wave 2 does not retrace beyond origin: '+(candidate.rules.wave2WithinStart?'Passed':'Failed')+'</li><li>Wave 3 is not the shortest motive wave: '+(candidate.rules.wave3NotShortest?'Passed':'Failed')+'</li><li>Wave 4 overlap check: '+(candidate.rules.noWave4Overlap?'Passed':'Failed')+'</li><li>Wave 5 extends beyond Wave 3: '+(candidate.rules.wave5ExtendsWave3?'Passed':'Failed')+'</li></ul>'+correctionHtml+'<p><b>Important:</b> Preliminary pivot-based analysis only. A passing checklist is not a probability of success or a confirmed wave count. Trade levels are rule-based educational estimates, not validated signals.</p></div>';
+  initWaveMapControls(out);
  }catch(error){out.className='panel empty-state';out.textContent='Could not retrieve or analyze candles: '+error.message+'. Check your connection or try another symbol/timeframe.';}
 }
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
