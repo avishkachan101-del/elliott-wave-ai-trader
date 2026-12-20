@@ -110,3 +110,8 @@
 .trade-plan-note{margin:12px 0 0;font-size:10px;color:#879ab4;line-height:1.6}
 .trade-plan.unavailable{border-style:dashed}
 @media(max-width:650px){.trade-plan{padding:14px}.trade-plan-head{align-items:flex-start;flex-direction:column}.trade-entry-highlight{align-items:flex-start}.trade-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trade-level-grid b{font-size:14px}}
+
+.trade-wait-message{padding:13px 14px;border:1px solid #66502e;background:#2a2115;color:#f2d8a8;border-radius:9px;font-size:12px;line-height:1.6}
+.trade-wait-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.trade-wait-grid>div{background:#111e2e;border:1px solid #293d56;border-radius:8px;padding:11px}
+.trade-wait-grid small,.trade-wait-grid b{display:block}.trade-wait-grid small{font-size:9px;letter-spacing:1px;color:#91a5bf;font-weight:800}.trade-wait-grid b{font-size:20px;color:#a8b6c9;margin-top:5px}
