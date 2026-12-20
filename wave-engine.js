@@ -25,7 +25,16 @@
     const wave5ExtendsWave3=direction==='bullish'?p5>p3:p5<p3;
     const rules={wave2WithinStart:retrace2<1,wave3NotShortest,noWave4Overlap,wave5ExtendsWave3};
     if(Object.values(rules).filter(Boolean).length!==4)return null;
-    return {direction,points,waves:{w1,w2,w3,w4,w5},fib:{wave2Retracement:retrace2,wave3Extension:w3/w1,wave4Retracement:retrace4},rules,score:100};
+    const fib={wave2Retracement:retrace2,wave3Extension:w3/w1,wave4Retracement:retrace4};
+    // Preference ranges for a transparent heuristic grade; these are guidelines, not Elliott rules.
+    const fibChecks={
+      wave2Preferred:retrace2>=0.382&&retrace2<=0.786,
+      wave3Preferred:(w3/w1)>=1.618&&(w3/w1)<=2.618,
+      wave4Preferred:retrace4>=0.236&&retrace4<=0.5
+    };
+    const fibPassed=Object.values(fibChecks).filter(Boolean).length;
+    const fibQuality={grade:fibPassed===3?'A':fibPassed===2?'B':'C',passed:fibPassed,total:3,checks:fibChecks};
+    return {direction,points,waves:{w1,w2,w3,w4,w5},fib,fibQuality,rules,score:100};
   }
   function findABC(swings,impulse){
     const after=swings.filter(p=>p.index>impulse.points[5].index),expected=impulse.direction==='bullish'?['L','H','L']:['H','L','H'];
