@@ -139,3 +139,13 @@
 .wait-level-grid>div b{color:#9eacc0}
 .wait-card .trade-plan-note{line-height:1.7}
 @media(max-width:650px){.signal-context{align-items:flex-start;flex-direction:column}.wait-market-row{grid-template-columns:1fr 1fr}.wait-market-row b{font-size:13px}}
+
+/* Entry alert controls and live notification toast */
+.alert-toggle{border:1px solid #46617c;background:#15263a;color:#dcecff;border-radius:8px;padding:9px 12px;font:700 10px 'DM Sans';cursor:pointer;white-space:nowrap}
+.alert-toggle:hover{background:#203750}.alert-toggle.enabled{background:#12392f;border-color:#2c9c79;color:#9cf0d1}
+.alert-toast{position:fixed;right:22px;top:22px;z-index:99999;display:flex;flex-direction:column;gap:5px;max-width:min(360px,calc(100vw - 30px));padding:15px 18px;border:1px solid #2c9c79;border-left:4px solid #2dd4a0;border-radius:10px;background:#10271f;color:#eafff7;box-shadow:0 12px 35px #0008;animation:alertIn .25s ease-out}
+.alert-toast b{font:800 13px Manrope}.alert-toast span{font-size:11px;line-height:1.5;color:#b9d9ce}
+.alert-toast.invalid{background:#302018;border-color:#d59b4b;border-left-color:#e7b75e;color:#fff2d7}
+.alert-toast.invalid span{color:#e9d1aa}
+@keyframes alertIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:650px){.top-actions{flex-wrap:wrap;justify-content:flex-end}.alert-toggle{padding:8px 9px;font-size:9px}.alert-toast{right:12px;top:12px}}
