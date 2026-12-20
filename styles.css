@@ -81,3 +81,32 @@
 .wave-dot.ma{background:#f6c453}
 .wave-map-scroll{height:470px}
 @media(max-width:650px){.wave-map-scroll{height:410px}.wave-indicators button{padding:7px 8px}}
+
+/* Customer-friendly trade setup card */
+.trade-plan{padding:20px;margin:0 0 20px;background:linear-gradient(145deg,#101e30,#0b1422 72%);border:1px solid #344a66;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);text-align:left}
+.trade-plan.long{border-top:3px solid #20c997}.trade-plan.short{border-top:3px solid #f16d7a}
+.trade-plan-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.trade-plan-head h3{font:800 22px Manrope;margin:4px 0;color:#eaf2ff;letter-spacing:.3px}
+.trade-plan-head p{font-size:11px;color:#9eafc6;margin:0;line-height:1.5}
+.trade-plan-kicker{font-size:9px;letter-spacing:1.5px;font-weight:800;color:#9ab1ce}
+.trade-plan-tag{font-size:9px;letter-spacing:.8px;color:#c2d7ef;background:#172b40;border:1px solid #36516f;border-radius:20px;padding:7px 10px;white-space:nowrap}
+.trade-entry-highlight{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px;border-radius:10px;background:#0a1726;border:1px solid #2d4561;margin-bottom:12px}
+.trade-entry-highlight small,.trade-entry-highlight strong,.trade-entry-highlight span{display:block}
+.trade-entry-highlight small,.trade-level-grid small{font-size:9px;letter-spacing:1px;font-weight:800;color:#91a5bf}
+.trade-entry-highlight strong{font:800 clamp(21px,4vw,29px) Manrope;color:#f4f8ff;margin:4px 0}
+.trade-entry-highlight span,.trade-level-grid span{font-size:10px;color:#879ab4}
+.trade-entry-direction{font-size:10px;font-weight:800;letter-spacing:1px;color:#c3e9df;background:#12352f;border:1px solid #286353;padding:8px 10px;border-radius:7px}
+.trade-plan.short .trade-entry-direction{color:#ffd0d5;background:#3b202b;border-color:#76404b}
+.trade-level-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.trade-level-grid>div{background:#111e2e;border:1px solid #293d56;border-radius:9px;padding:12px;min-width:0}
+.trade-level-grid b{display:block;font:750 16px Manrope;color:#edf4ff;margin:5px 0;overflow-wrap:anywhere}
+.trade-level-grid .level-stop{border-left:3px solid #f16d7a}
+.trade-level-grid .level-target{border-left:3px solid #20c997}
+.trade-level-grid .level-invalidation{border-left:3px solid #e8ad55;grid-column:1/-1}
+.trade-plan-explain{margin-top:14px;padding:13px;background:#0a1523;border-radius:9px}
+.trade-plan-explain>b{font-size:11px;color:#dce8f8}
+.trade-plan-explain p{font-size:10px;color:#93a6bf;margin:7px 0 0;line-height:1.5}
+.trade-plan-explain p span{color:#e4edf9;font-weight:700}
+.trade-plan-note{margin:12px 0 0;font-size:10px;color:#879ab4;line-height:1.6}
+.trade-plan.unavailable{border-style:dashed}
+@media(max-width:650px){.trade-plan{padding:14px}.trade-plan-head{align-items:flex-start;flex-direction:column}.trade-entry-highlight{align-items:flex-start}.trade-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trade-level-grid b{font-size:14px}}
