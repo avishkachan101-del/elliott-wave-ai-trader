@@ -184,3 +184,23 @@
 .limit-levels{display:flex;flex-wrap:wrap;gap:7px;width:100%;padding-top:8px;border-top:1px solid #2b5148}
 .limit-levels span{font-size:10px;color:#b9d9ce;background:#12352f;border-radius:6px;padding:6px 8px}
 .limit-unavailable{padding:12px;border:1px dashed #755a2e;border-radius:9px;background:#211d17;color:#e9d1aa;font-size:11px;line-height:1.6}
+
+
+/* Separate, fully labelled Market and Limit order plans */
+.trade-order-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:0 0 12px}
+.trade-order-card{min-width:0;padding:13px;border:1px solid #344a66;border-radius:11px;background:#0c1929}
+.trade-order-card.limit{border-color:#2c8068;background:linear-gradient(145deg,#102b27,#0a1726)}
+.trade-order-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+.trade-order-card-head small,.trade-order-entry small,.trade-order-levels small,.trade-invalidation-row small{display:block;font-size:9px;letter-spacing:1px;font-weight:800;color:#91a5bf}
+.trade-order-card-head h4{font-size:12px;margin:5px 0 0;color:#dce8f8}
+.trade-order-entry{padding:10px 11px;background:#111e2e;border:1px solid #293d56;border-radius:8px;margin-bottom:9px}
+.trade-order-entry b{display:block;font:800 clamp(19px,3vw,25px) Manrope;color:#f4f8ff;margin-top:5px;overflow-wrap:anywhere}
+.trade-order-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.trade-order-levels>div{min-width:0;padding:9px;background:#111e2e;border:1px solid #293d56;border-radius:8px}
+.trade-order-levels .level-stop{border-left:3px solid #f16d7a}
+.trade-order-levels .level-target{border-left:3px solid #20c997}
+.trade-order-levels b{display:block;font:750 14px Manrope;color:#edf4ff;margin:5px 0;overflow-wrap:anywhere}
+.trade-order-levels span{font-size:9px;color:#879ab4}
+.trade-invalidation-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid #6b5432;background:#211d17;border-radius:8px}
+.trade-invalidation-row b{font-size:13px;color:#f2d39b}.trade-invalidation-row span{font-size:10px;color:#b8a98f}
+@media(max-width:650px){.trade-order-cards{grid-template-columns:1fr}}
