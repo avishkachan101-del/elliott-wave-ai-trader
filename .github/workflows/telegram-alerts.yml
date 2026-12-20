@@ -34,6 +34,38 @@ jobs:
           restore-keys: |
             wavepilot-alert-state-
 
+      - name: Discover Telegram chat ID safely
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+          if not token:
+              raise SystemExit("TELEGRAM_BOT_TOKEN secret is missing")
+          url = f"https://api.telegram.org/bot{token}/getUpdates"
+          try:
+              with urllib.request.urlopen(url, timeout=15) as response:
+                  data = json.load(response)
+          except Exception as exc:
+              raise SystemExit(f"Telegram getUpdates request failed: {type(exc).__name__}")
+          if not data.get("ok"):
+              raise SystemExit("Telegram getUpdates returned ok=false")
+          found = set()
+          for update in data.get("result", []):
+              message = update.get("message") or update.get("channel_post") or update.get("edited_message") or {}
+              chat = message.get("chat") or {}
+              if chat.get("id") is not None:
+                  key = (str(chat.get("id")), str(chat.get("type", "")), str(chat.get("username", "")))
+                  if key not in found:
+                      found.add(key)
+                      print("Telegram chat detected:")
+                      print("  chat_id:", key[0])
+                      print("  type:", key[1])
+                      print("  username:", key[2] or "(not set)")
+          if not found:
+              print("No incoming chat update found yet. Open the bot and send /start, then wait for the next scheduled run.")
+
       - name: Scan completed Binance candles and send Telegram alert
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
