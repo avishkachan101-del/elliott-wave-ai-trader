@@ -73,3 +73,11 @@
 .wave-map-scroll svg{min-width:0}
 .wave-dot.volume{background:#7893b7}
 @media(max-width:650px){.wave-map{padding:10px}.wave-map-toolbar{align-items:flex-start}.wave-map-scroll{height:300px}.wave-map-tools button{padding:6px 9px}}
+
+/* Technical indicator toolbar and overlays */
+.wave-indicators{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.wave-indicators button{border:1px solid #344760;background:#111d2e;color:#aebdd2;border-radius:6px;padding:7px 10px;font-size:10px;font-weight:700;cursor:pointer}
+.wave-indicators button.active{color:#e9e2ff;background:#30294a;border-color:#8067b5;box-shadow:0 0 0 1px #5d4a88}
+.wave-dot.ma{background:#f6c453}
+.wave-map-scroll{height:470px}
+@media(max-width:650px){.wave-map-scroll{height:410px}.wave-indicators button{padding:7px 8px}}
