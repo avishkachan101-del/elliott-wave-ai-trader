@@ -90,10 +90,14 @@ def telegram_send(text):
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     data = urllib.parse.urlencode({"chat_id": chat_id, "text": text, "disable_web_page_preview": "true"}).encode()
     req = urllib.request.Request(url, data=data, headers={"User-Agent": "WavePilot-AI-Alerts/1.0"})
-    with urllib.request.urlopen(req, timeout=20) as response:
-        result = json.loads(response.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        details = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Telegram API rejected the request (HTTP {exc.code}): {details}") from None
     if not result.get("ok"):
-        raise RuntimeError("Telegram did not accept the message")
+        raise RuntimeError(f"Telegram did not accept the message: {result}")
 
 
 def load_state():
