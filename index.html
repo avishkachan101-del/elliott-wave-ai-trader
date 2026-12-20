@@ -14,6 +14,7 @@
     <button class="nav" data-page="analysis">⌁ <span>Wave Analysis</span></button>
     <button class="nav" data-page="signals">◈ <span>Trading Signals</span></button>
     <button class="nav" data-page="risk">◉ <span>Risk Manager</span></button>
+    <button class="nav" data-page="order-planner">⇄ <span>Limit Order</span></button>
     <div class="nav-label">ACCOUNT</div>
     <button class="nav" data-page="plans">◇ <span>Plans & Billing</span></button>
     <button class="nav" data-page="settings">⚙ <span>Settings</span></button>
@@ -65,6 +66,31 @@
       <div class="section-intro"><h2>Trading signals</h2><p>Illustrative setups only. No broker connection or automatic execution.</p></div>
       <div class="panel"><div class="panel-head"><div><h3>Signal history</h3><p>Signals created during this browser session</p></div><span class="tag">DEMO</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
     </section>
+    <section id="order-planner" class="page">
+      <div class="section-intro"><h2>Limit Order Planner</h2><p>Build and review a risk-managed order before sending anything to an exchange.</p></div>
+      <div class="notice"><b>Preview mode:</b> This tool only calculates an order plan. It does not connect to Binance, place orders, or move funds.</div>
+      <div class="order-layout">
+        <article class="panel order-form">
+          <div class="panel-head"><div><h3>Order details</h3><p>Enter your intended limit price and risk settings.</p></div><span class="tag">PREVIEW ONLY</span></div>
+          <div class="order-fields">
+            <div class="field"><label for="order-market">Market</label><select id="order-market"><option value="futures">Crypto · USDⓈ-M Futures</option><option value="spot">Crypto · Spot</option><option value="forex">Forex · Preview only</option></select></div>
+            <div class="field"><label for="order-symbol">Instrument</label><input id="order-symbol" value="BTCUSDT" maxlength="20"></div>
+            <div class="field"><label for="order-side">Direction</label><select id="order-side"><option value="BUY">BUY / LONG</option><option value="SELL">SELL / SHORT</option></select></div>
+            <div class="field"><label for="order-entry">Limit entry price</label><input id="order-entry" type="number" min="0" step="any" placeholder="e.g. 87000"></div>
+            <div class="field"><label for="order-stop">Stop-loss price</label><input id="order-stop" type="number" min="0" step="any" placeholder="Required for risk sizing"></div>
+            <div class="field"><label for="order-balance">Account balance (USDT)</label><input id="order-balance" type="number" min="0" step="any" value="100"></div>
+            <div class="field"><label for="order-risk">Risk per trade (%)</label><input id="order-risk" type="number" min="0.1" max="5" step="0.1" value="1"></div>
+            <div class="field"><label for="order-leverage">Leverage</label><select id="order-leverage"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5" selected>5×</option><option value="10">10×</option><option value="20">20×</option></select></div>
+          </div>
+          <button class="primary full" id="build-order-preview">Calculate order preview</button>
+          <div id="order-validation" class="order-validation" role="status">Enter a limit entry and stop-loss price to calculate the plan.</div>
+        </article>
+        <article class="panel order-preview-panel">
+          <div class="panel-head"><div><h3>Order preview</h3><p>Estimated levels and position sizing</p></div><span class="tag purple">NOT SENT</span></div>
+          <div id="order-preview" class="order-preview-empty">Your calculated order preview will appear here.</div>
+        </article>
+      </div>
+    </section>
     <section id="risk" class="page">
       <div class="section-intro"><h2>Risk manager</h2><p>Calculate position size before considering a trade.</p></div>
       <div class="panel risk-form">
@@ -93,4 +119,5 @@
 </div>
 <script src="wave-engine.js?v=fibquality1"></script>
 <script src="app.js?v=entryalerts20261220b"></script>
+<script src="limit-order.js?v=limitpreview1"></script>
 </body></html>
