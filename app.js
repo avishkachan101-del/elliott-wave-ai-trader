@@ -76,10 +76,10 @@ function sendEntryAlert(title,body,kind='entry'){
 }
 async function toggleEntryAlerts(){
  const button=$('alert-toggle');
- if(alertEnabled){alertEnabled=false;if(alertTimer)clearInterval(alertTimer);alertTimer=null;button.textContent='🔔 Enable entry alerts';button.setAttribute('aria-pressed','false');button.classList.remove('enabled');return;}
+ if(alertEnabled){alertEnabled=false;if(alertTimer)clearInterval(alertTimer);alertTimer=null;button.textContent='🔔 Enable entry alerts';button.setAttribute('aria-pressed','false');button.classList.remove('enabled');if($('alerts-metric'))$('alerts-metric').textContent='0';return;}
  if(!('Notification'in window)){alert('This browser does not support desktop notifications. Sound alerts can still work while this page is open.');}
  else if(Notification.permission==='default'){try{await Notification.requestPermission();}catch(e){}}
- alertEnabled=true;button.textContent='🔔 Alerts ON · Monitoring';button.setAttribute('aria-pressed','true');button.classList.add('enabled');playAlertTone('entry');
+ alertEnabled=true;button.textContent='🔔 Alerts ON · Monitoring';button.setAttribute('aria-pressed','true');button.classList.add('enabled');if($('alerts-metric'))$('alerts-metric').textContent='1';playAlertTone('entry');
  sendEntryAlert('WavePilot alerts enabled','Entry monitoring is active while this page remains open.','entry');
  scanLiveCandles();alertTimer=setInterval(()=>{if(!document.hidden)scanLiveCandles();},30000);
 }
