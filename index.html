@@ -26,12 +26,12 @@
     </header>
     <section id="overview" class="page active">
       <div class="welcome"><div><div class="eyebrow">YOUR MARKET, DECODED</div><h2>Trade with a clearer wave count.</h2><p>Explore Elliott Wave scenarios, levels and risk in one workspace.</p></div><div class="welcome-icon">〽</div></div>
-      <div class="notice"><b>Data status:</b> The chart below is provided by TradingView. Wave scenarios and trading signals in this prototype remain simulated and are not trading recommendations.</div>
+      <div class="notice"><b>Live data status:</b> The scanner reads live Binance candles and applies experimental Elliott Wave rules. Results are estimates, not confirmed signals or trading recommendations.</div>
       <div class="metric-grid">
-        <article class="metric"><span>Market bias</span><strong id="bias-metric">NEUTRAL</strong><small>Illustrative scenario</small></article>
-        <article class="metric"><span>Wave confidence</span><strong id="confidence-metric">—</strong><small>Demo scoring only</small></article>
+        <article class="metric"><span>Market bias</span><strong id="bias-metric">NEUTRAL</strong><small>Updates after a live scan</small></article>
+        <article class="metric"><span>Wave checks</span><strong id="confidence-metric">—</strong><small>Rule-check score, not probability</small></article>
         <article class="metric"><span>Risk per trade</span><strong id="risk-metric">1.0%</strong><small>Your configured risk</small></article>
-        <article class="metric"><span>Active alerts</span><strong>0</strong><small>No live alerts connected</small></article>
+        <article class="metric"><span>Active alerts</span><strong id="alerts-metric">0</strong><small>Browser monitoring while this page is open</small></article>
       </div>
       <div class="content-grid">
         <article class="panel chart-panel"><div class="panel-head"><div><h3>Market structure</h3><p>Interactive market chart powered by TradingView</p></div><span class="tag">TRADINGVIEW</span></div>
@@ -42,11 +42,11 @@
           <div class="wave-count"><div class="wave-number">③</div><div><b>Potential motive wave</b><small>Scenario, not a confirmed count</small></div></div>
           <div class="level"><span>Invalidation level</span><b id="invalidation">—</b></div><div class="level"><span>Scenario target</span><b id="target">—</b></div>
           <div class="level"><span>Alternative count</span><b>ABC correction</b></div>
-          <button class="primary full" id="analyze-btn">Run demo analysis</button>
+          <button class="primary full" id="analyze-btn">Scan live market</button>
         </article>
       </div>
       <div class="content-grid lower-grid">
-        <article class="panel"><div class="panel-head"><div><h3>Latest signal</h3><p>Generated from demo data</p></div></div><div id="signal-card" class="empty-state">Run a demo analysis to view an illustrative setup.</div></article>
+        <article class="panel"><div class="panel-head"><div><h3>Latest signal</h3><p>Most recent live scanner result</p></div></div><div id="signal-card" class="empty-state">Run a demo analysis to view an illustrative setup.</div></article>
         <article class="panel"><div class="panel-head"><div><h3>Risk snapshot</h3><p>Position sizing calculator</p></div></div><div class="risk-mini"><span>Account balance</span><b id="balance-preview">$1,000.00</b></div><div class="risk-mini"><span>Risk amount</span><b id="risk-preview">$10.00</b></div><div class="risk-mini"><span>Risk setting</span><b id="risk-preview-pct">1.00%</b></div><button class="secondary full" data-goto="risk">Open risk manager</button></article>
       </div>
     </section>
