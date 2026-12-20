@@ -1,0 +1,44 @@
+name: WavePilot Telegram Alerts
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wavepilot-telegram-alerts
+  cancel-in-progress: false
+
+jobs:
+  scan-and-alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Restore alert state
+        uses: actions/cache/restore@v4
+        with:
+          path: .wavepilot-state
+          key: wavepilot-alert-state-${{ github.run_id }}
+          restore-keys: |
+            wavepilot-alert-state-
+
+      - name: Scan completed Binance candles and send Telegram alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WAVEPILOT_SYMBOL: BTCUSDT
+          WAVEPILOT_INTERVAL: 1h
+        run: python3 scripts/telegram_alerts.py
+
+      - name: Save alert state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .wavepilot-state
+          key: wavepilot-alert-state-${{ github.run_id }}
