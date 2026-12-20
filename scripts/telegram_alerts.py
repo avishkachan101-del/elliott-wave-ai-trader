@@ -115,7 +115,7 @@ def main():
         raise RuntimeError("Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID repository secret")
 
     # Binance's last kline may still be forming; analyze completed candles only.
-    raw = get_json(f"https://api.binance.com/api/v3/klines?symbol={SYMBOL}&interval={INTERVAL}&limit=200")
+    raw = get_json(f"https://data-api.binance.vision/api/v3/klines?symbol={SYMBOL}&interval={INTERVAL}&limit=200")
     bars = [{"time": int(k[0]), "open": float(k[1]), "high": float(k[2]),
              "low": float(k[3]), "close": float(k[4])} for k in raw[:-1]]
     if len(bars) < 80:
