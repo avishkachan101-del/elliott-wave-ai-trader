@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WavePilot AI — Elliott Wave Trading Intelligence</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">W</div><div><b>WavePilot <span>AI</span></b><small>TRADING INTELLIGENCE</small></div></div>
+    <div class="nav-label">WORKSPACE</div>
+    <button class="nav active" data-page="overview">▦ <span>Overview</span></button>
+    <button class="nav" data-page="analysis">⌁ <span>Wave Analysis</span></button>
+    <button class="nav" data-page="signals">◈ <span>Trading Signals</span></button>
+    <button class="nav" data-page="risk">◉ <span>Risk Manager</span></button>
+    <div class="nav-label">ACCOUNT</div>
+    <button class="nav" data-page="plans">◇ <span>Plans & Billing</span></button>
+    <button class="nav" data-page="settings">⚙ <span>Settings</span></button>
+    <div class="sidebar-bottom"><div class="status-dot"></div><span>Demo environment</span><small>v0.1.0</small></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><div class="eyebrow">MARKET INTELLIGENCE</div><h1 id="page-title">Overview</h1></div>
+      <div class="top-actions"><span class="demo-pill">● DEMO MODE</span><div class="avatar">A</div></div>
+    </header>
+    <section id="overview" class="page active">
+      <div class="welcome"><div><div class="eyebrow">YOUR MARKET, DECODED</div><h2>Trade with a clearer wave count.</h2><p>Explore Elliott Wave scenarios, levels and risk in one workspace.</p></div><div class="welcome-icon">〽</div></div>
+      <div class="notice"><b>Demo data:</b> This build uses simulated prices and illustrative analysis. It does not provide live market data or execute trades.</div>
+      <div class="metric-grid">
+        <article class="metric"><span>Market bias</span><strong id="bias-metric">NEUTRAL</strong><small>Illustrative scenario</small></article>
+        <article class="metric"><span>Wave confidence</span><strong id="confidence-metric">—</strong><small>Demo scoring only</small></article>
+        <article class="metric"><span>Risk per trade</span><strong id="risk-metric">1.0%</strong><small>Your configured risk</small></article>
+        <article class="metric"><span>Active alerts</span><strong>0</strong><small>No live alerts connected</small></article>
+      </div>
+      <div class="content-grid">
+        <article class="panel chart-panel"><div class="panel-head"><div><h3>Market structure</h3><p>Illustrative candlestick-style price path</p></div><span class="tag">SIMULATED</span></div>
+          <div class="toolbar"><select id="asset"><option>BTCUSDT</option><option>ETHUSDT</option><option>EURUSD</option><option>NASDAQ</option><option>GOLD</option></select><select id="timeframe"><option>15m</option><option selected>1H</option><option>4H</option><option>1D</option><option>1W</option></select><button id="refresh" class="secondary">Refresh demo</button></div>
+          <canvas id="chart" height="280"></canvas><div class="chart-legend"><span><i class="bull"></i> Up candle</span><span><i class="bear"></i> Down candle</span><span>Wave labels are illustrative</span></div>
+        </article>
+        <article class="panel"><div class="panel-head"><div><h3>Wave scenario</h3><p>Current illustrative count</p></div><span class="tag purple">ELLIOTT</span></div>
+          <div class="wave-count"><div class="wave-number">③</div><div><b>Potential motive wave</b><small>Scenario, not a confirmed count</small></div></div>
+          <div class="level"><span>Invalidation level</span><b id="invalidation">—</b></div><div class="level"><span>Scenario target</span><b id="target">—</b></div>
+          <div class="level"><span>Alternative count</span><b>ABC correction</b></div>
+          <button class="primary full" id="analyze-btn">Run demo analysis</button>
+        </article>
+      </div>
+      <div class="content-grid lower-grid">
+        <article class="panel"><div class="panel-head"><div><h3>Latest signal</h3><p>Generated from demo data</p></div></div><div id="signal-card" class="empty-state">Run a demo analysis to view an illustrative setup.</div></article>
+        <article class="panel"><div class="panel-head"><div><h3>Risk snapshot</h3><p>Position sizing calculator</p></div></div><div class="risk-mini"><span>Account balance</span><b id="balance-preview">$1,000.00</b></div><div class="risk-mini"><span>Risk amount</span><b id="risk-preview">$10.00</b></div><div class="risk-mini"><span>Risk setting</span><b id="risk-preview-pct">1.00%</b></div><button class="secondary full" data-goto="risk">Open risk manager</button></article>
+      </div>
+    </section>
+    <section id="analysis" class="page">
+      <div class="section-intro"><h2>Elliott Wave analysis</h2><p>Review a structured scenario, invalidation and alternate count.</p></div>
+      <div class="notice">This is a demonstration framework. Reliable Elliott Wave counting requires market data, tested rules and human review; the demo output is not a trading recommendation.</div>
+      <div class="panel analysis-layout"><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option><option>ETHUSDT</option><option>EURUSD</option><option>NASDAQ</option><option>GOLD</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>15m</option><option>1H</option><option>4H</option><option>1D</option><option>1W</option></select></div><div><label>Analysis style</label><select><option>Conservative</option><option>Balanced</option><option>Aggressive</option></select></div><button class="primary" id="analysis-run">Generate scenario</button></div>
+      <div id="analysis-result" class="panel empty-state">Choose an instrument and generate a demo scenario.</div>
+    </section>
+    <section id="signals" class="page">
+      <div class="section-intro"><h2>Trading signals</h2><p>Illustrative setups only. No broker connection or automatic execution.</p></div>
+      <div class="panel"><div class="panel-head"><div><h3>Signal history</h3><p>Signals created during this browser session</p></div><span class="tag">DEMO</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
+    </section>
+    <section id="risk" class="page">
+      <div class="section-intro"><h2>Risk manager</h2><p>Calculate position size before considering a trade.</p></div>
+      <div class="panel risk-form">
+        <div class="field"><label>Account balance (USD)</label><input id="balance" type="number" min="0" step="0.01" value="1000"></div>
+        <div class="field"><label>Risk per trade (%)</label><input id="risk-percent" type="number" min="0.1" max="5" step="0.1" value="1"></div>
+        <div class="field"><label>Entry price</label><input id="entry" type="number" min="0" step="any" value="100"></div>
+        <div class="field"><label>Stop-loss price</label><input id="stop" type="number" min="0" step="any" value="98"></div>
+        <button class="primary" id="calculate">Calculate position size</button>
+        <div id="risk-output" class="calc-output"><span>Risk amount</span><strong>$10.00</strong><span>Position quantity</span><strong>5.0000 units</strong><small>Illustrative calculation excluding fees, slippage, leverage and contract specifications.</small></div>
+      </div>
+    </section>
+    <section id="plans" class="page">
+      <div class="section-intro"><h2>Plans & billing</h2><p>Subscription layout prepared. Payments are not connected in this build.</p></div>
+      <div class="plan-grid">
+        <article class="plan"><span class="tag">STARTER</span><h3>Monthly</h3><div class="price">Set price <small>/ month</small></div><p>Core wave dashboard and analysis workspace.</p><ul><li>Market watchlist</li><li>Wave scenario workspace</li><li>Risk calculator</li></ul><button class="secondary full" disabled>Payment setup required</button></article>
+        <article class="plan featured"><span class="tag purple">POPULAR</span><h3>Yearly</h3><div class="price">Set price <small>/ year</small></div><p>For active users who want ongoing analysis.</p><ul><li>All Starter features</li><li>Expanded analysis history</li><li>Alert framework</li></ul><button class="primary full" disabled>Payment setup required</button></article>
+        <article class="plan"><span class="tag">LIFETIME</span><h3>Lifetime</h3><div class="price">Set price <small>/ once</small></div><p>One-time purchase concept, subject to final terms.</p><ul><li>Lifetime account entitlement</li><li>Feature updates as defined</li><li>Up to 2 registered devices</li></ul><button class="secondary full" disabled>Payment setup required</button></article>
+      </div>
+    </section>
+    <section id="settings" class="page">
+      <div class="section-intro"><h2>Settings</h2><p>Local demo preferences.</p></div>
+      <div class="panel settings-panel"><div><b>Account</b><p>Demo user · Authentication not connected</p></div><div><b>Device limit</b><p>Target policy: maximum 2 devices per subscription. Enforcement requires server-side authentication.</p></div><div><b>Market data</b><p>No provider connected. Add a licensed market-data source before enabling live analysis.</p></div><div><b>Execution</b><p>Broker API and order execution are intentionally disabled.</p></div></div>
+    </section>
+    <footer>WavePilot AI · Educational software prototype · Trading involves risk.</footer>
+  </main>
+</div>
+<script src="app.js"></script>
+</body></html>
