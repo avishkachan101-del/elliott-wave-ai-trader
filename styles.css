@@ -115,3 +115,27 @@
 .trade-wait-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .trade-wait-grid>div{background:#111e2e;border:1px solid #293d56;border-radius:8px;padding:11px}
 .trade-wait-grid small,.trade-wait-grid b{display:block}.trade-wait-grid small{font-size:9px;letter-spacing:1px;color:#91a5bf;font-weight:800}.trade-wait-grid b{font-size:20px;color:#a8b6c9;margin-top:5px}
+
+
+/* Customer-facing signal summary */
+.signal-widget{display:flex;flex-direction:column;gap:12px}
+.signal-context{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#eaf1ff;font-size:12px}
+.signal-context b{font:800 15px Manrope;letter-spacing:.4px}
+.signal-context span{font-size:10px;color:#94a6bf}
+.signal-widget .trade-plan{margin:0}
+.wait-card{border:1px solid #735a32!important;border-top:3px solid #e7b75e!important;background:linear-gradient(145deg,#211d17,#101a29 75%)!important}
+.wait-card .trade-plan-head h3{display:flex;align-items:center;gap:9px;color:#f4d28f}
+.wait-tag{color:#f4d28f!important;background:#392d18!important;border-color:#755a2e!important}
+.wait-pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e7b75e;box-shadow:0 0 0 4px #e7b75e22}
+.wait-market-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
+.wait-market-row>div{background:#111e2e;border:1px solid #3a4658;border-radius:9px;padding:12px}
+.wait-market-row small,.wait-market-row b{display:block}
+.wait-market-row small{font-size:9px;letter-spacing:.8px;color:#9aabc2;font-weight:800}
+.wait-market-row b{font:750 15px Manrope;color:#f0d39a;margin-top:6px;overflow-wrap:anywhere}
+.wait-card .trade-wait-message{display:flex;flex-direction:column;gap:5px}
+.wait-card .trade-wait-message b{color:#f5d79f}
+.wait-card .trade-wait-message span{font-size:11px;line-height:1.6}
+.wait-level-grid>div{border-left:3px solid #64748b}
+.wait-level-grid>div b{color:#9eacc0}
+.wait-card .trade-plan-note{line-height:1.7}
+@media(max-width:650px){.signal-context{align-items:flex-start;flex-direction:column}.wait-market-row{grid-template-columns:1fr 1fr}.wait-market-row b{font-size:13px}}
