@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WavePilot AI — Elliott Wave Trading Intelligence</title>
-<link rel="stylesheet" href="styles.css?v=limit-entry-signal1">
+<link rel="stylesheet" href="styles.css?v=wave-dashboard-live20261220">
 </head>
 <body>
 <div class="app-shell">
@@ -18,11 +18,11 @@
     <div class="nav-label">ACCOUNT</div>
     <button class="nav" data-page="plans">◇ <span>Plans & Billing</span></button>
     <button class="nav" data-page="settings">⚙ <span>Settings</span></button>
-    <div class="sidebar-bottom"><div class="status-dot"></div><span>Demo environment</span><small>v0.1.0</small></div>
+    <div class="sidebar-bottom"><div class="status-dot"></div><span>Live market data</span><small>v0.1.0</small></div>
   </aside>
   <main class="main">
     <header class="topbar"><div><div class="eyebrow">MARKET INTELLIGENCE</div><h1 id="page-title">Overview</h1></div>
-      <div class="top-actions"><button id="alert-toggle" class="alert-toggle" type="button" aria-pressed="false">🔔 Enable entry alerts</button><span class="demo-pill">● DEMO MODE</span><div class="avatar">A</div></div>
+      <div class="top-actions"><button id="alert-toggle" class="alert-toggle" type="button" aria-pressed="false">🔔 Enable entry alerts</button><span class="demo-pill">● LIVE DATA · PREVIEW</span><div class="avatar">A</div></div>
     </header>
     <section id="overview" class="page active">
       <div class="welcome"><div><div class="eyebrow">YOUR MARKET, DECODED</div><h2>Trade with a clearer wave count.</h2><p>Explore Elliott Wave scenarios, levels and risk in one workspace.</p></div><div class="welcome-icon">〽</div></div>
@@ -46,13 +46,13 @@
         </article>
       </div>
       <div class="content-grid lower-grid">
-        <article class="panel"><div class="panel-head"><div><h3>Latest signal</h3><p>Most recent live scanner result</p></div></div><div id="signal-card" class="empty-state">Run a demo analysis to view an illustrative setup.</div></article>
+        <article class="panel"><div class="panel-head"><div><h3>Latest signal</h3><p>Most recent live scanner result</p></div></div><div id="signal-card" class="empty-state">Run a live market scan to view the latest scanner result.</div></article>
         <article class="panel"><div class="panel-head"><div><h3>Risk snapshot</h3><p>Position sizing calculator</p></div></div><div class="risk-mini"><span>Account balance</span><b id="balance-preview">$1,000.00</b></div><div class="risk-mini"><span>Risk amount</span><b id="risk-preview">$10.00</b></div><div class="risk-mini"><span>Risk setting</span><b id="risk-preview-pct">1.00%</b></div><button class="secondary full" data-goto="risk">Open risk manager</button></article>
       </div>
     </section>
     <section id="analysis" class="page">
       <div class="section-intro"><h2>Elliott Wave analysis</h2><p>Review a structured scenario, invalidation and alternate count.</p></div>
-      <div class="notice">This is a demonstration framework. Reliable Elliott Wave counting requires market data, tested rules and human review; the demo output is not a trading recommendation.</div>
+      <div class="notice">Experimental live-market analysis. Elliott Wave counts are estimates and require testing and human review; results are not trading recommendations.</div>
       <div class="panel analysis-layout"><div><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div><label>Analysis style</label><select><option>Conservative</option><option>Balanced</option><option>Aggressive</option></select></div><button class="primary" id="analysis-run">Scan live candles</button></div>
       <div id="analysis-result" class="panel empty-state">Choose BTCUSDT or ETHUSDT and scan recent market candles. The scanner reports rule checks, not guaranteed wave counts.</div><div id="wave-live-result" class="panel empty-state">Live candle analysis has not run yet.</div>
       <article class="panel auto-scan-panel">
@@ -64,7 +64,7 @@
     </section>
     <section id="signals" class="page">
       <div class="section-intro"><h2>Trading signals</h2><p>Illustrative setups only. No broker connection or automatic execution.</p></div>
-      <div class="panel"><div class="panel-head"><div><h3>Signal history</h3><p>Signals created during this browser session</p></div><span class="tag">DEMO</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
+      <div class="panel"><div class="panel-head"><div><h3>Signal history</h3><p>Signals created during this browser session</p></div><span class="tag">SESSION LOG</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
     </section>
     <section id="order-planner" class="page">
       <div class="section-intro"><h2>Limit Order Planner</h2><p>Build and review a risk-managed order before sending anything to an exchange.</p></div>
@@ -111,10 +111,10 @@
       </div>
     </section>
     <section id="settings" class="page">
-      <div class="section-intro"><h2>Settings</h2><p>Local demo preferences.</p></div>
-      <div class="panel settings-panel"><div><b>Account</b><p>Demo user · Authentication not connected</p></div><div><b>Device limit</b><p>Target policy: maximum 2 devices per subscription. Enforcement requires server-side authentication.</p></div><div><b>Market data</b><p>No provider connected. Add a licensed market-data source before enabling live analysis.</p></div><div><b>Execution</b><p>Broker API and order execution are intentionally disabled.</p></div></div>
+      <div class="section-intro"><h2>Settings</h2><p>Local preferences.</p></div>
+      <div class="panel settings-panel"><div><b>Account</b><p>Preview account · Authentication not connected</p></div><div><b>Device limit</b><p>Target policy: maximum 2 devices per subscription. Enforcement requires server-side authentication.</p></div><div><b>Market data</b><p>No provider connected. Add a licensed market-data source before enabling live analysis.</p></div><div><b>Execution</b><p>Broker API and order execution are intentionally disabled.</p></div></div>
     </section>
-    <footer>WavePilot AI · Educational software prototype · Trading involves risk.</footer>
+    <footer>WavePilot AI · Live market data preview · Exchange execution and payments are not connected. Trading involves risk.</footer>
   </main>
 </div>
 <script src="wave-engine.js?v=fibquality1"></script>
