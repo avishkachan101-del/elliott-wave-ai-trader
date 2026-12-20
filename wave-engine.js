@@ -1,0 +1,57 @@
+/* WavePilot AI - transparent Elliott Wave rule-checking prototype.
+   This is a heuristic swing-structure scanner, not a trained AI model. */
+(function(){
+  function pivots(bars, depth=3){
+    const out=[];
+    for(let i=depth;i<bars.length-depth;i++){
+      let high=true,low=true;
+      for(let j=i-depth;j<=i+depth;j++){
+        if(j===i)continue;
+        if(bars[j].high>=bars[i].high)high=false;
+        if(bars[j].low<=bars[i].low)low=false;
+      }
+      if(high)out.push({index:i,price:bars[i].high,type:'H',time:bars[i].time});
+      if(low)out.push({index:i,price:bars[i].low,type:'L',time:bars[i].time});
+    }
+    out.sort((a,b)=>a.index-b.index);
+    const clean=[];
+    for(const p of out){
+      const last=clean[clean.length-1];
+      if(last&&last.type===p.type){
+        if((p.type==='H'&&p.price>last.price)||(p.type==='L'&&p.price<last.price))clean[clean.length-1]=p;
+      }else clean.push(p);
+    }
+    return clean;
+  }
+  function inspect(points,direction){
+    if(points.length!==6)return null;
+    const types=direction==='bullish'?['L','H','L','H','L','H']:['H','L','H','L','H','L'];
+    if(points.some((p,i)=>p.type!==types[i]))return null;
+    const [p0,p1,p2,p3,p4,p5]=points.map(p=>p.price);
+    const w1=Math.abs(p1-p0),w2=Math.abs(p2-p1),w3=Math.abs(p3-p2),w4=Math.abs(p4-p3),w5=Math.abs(p5-p4);
+    if(!w1||!w2||!w3||!w4||!w5)return null;
+    const retrace2=w2/w1;
+    const retrace4=w4/w3;
+    const wave3NotShortest=w3>=Math.min(w1,w5);
+    const noWave4Overlap=direction==='bullish'?p4>p1:p4<p1;
+    const rules={wave2WithinStart:retrace2<1,wave3NotShortest,noWave4Overlap};
+    const passed=Object.values(rules).filter(Boolean).length;
+    if(passed<3)return null;
+    return {direction,points,waves:{w1,w2,w3,w4,w5},fib:{wave2Retracement:retrace2,wave3Extension:w3/w1,wave4Retracement:retrace4},rules,score:Math.round(passed/3*100)};
+  }
+  function analyze(bars){
+    if(!Array.isArray(bars)||bars.length<80)throw new Error('At least 80 candles are needed for a preliminary swing scan.');
+    const swings=pivots(bars,3),candidates=[];
+    for(let i=Math.max(0,swings.length-24);i<=swings.length-6;i++){
+      const segment=swings.slice(i,i+6);
+      const bull=inspect(segment,'bullish'),bear=inspect(segment,'bearish');
+      if(bull)candidates.push(bull);
+      if(bear)candidates.push(bear);
+    }
+    candidates.sort((a,b)=>b.points[5].index-a.points[5].index);
+    const best=candidates[0]||null;
+    return {barCount:bars.length,pivotCount:swings.length,pivots:swings.slice(-12),candidate:best,
+      lastClose:bars[bars.length-1].close,updatedAt:bars[bars.length-1].time};
+  }
+  window.WavePilotEngine={analyze};
+})();
