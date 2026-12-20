@@ -25,7 +25,7 @@
     </header>
     <section id="overview" class="page active">
       <div class="welcome"><div><div class="eyebrow">YOUR MARKET, DECODED</div><h2>Trade with a clearer wave count.</h2><p>Explore Elliott Wave scenarios, levels and risk in one workspace.</p></div><div class="welcome-icon">〽</div></div>
-      <div class="notice"><b>Demo data:</b> This build uses simulated prices and illustrative analysis. It does not provide live market data or execute trades.</div>
+      <div class="notice"><b>Data status:</b> The chart below is provided by TradingView. Wave scenarios and trading signals in this prototype remain simulated and are not trading recommendations.</div>
       <div class="metric-grid">
         <article class="metric"><span>Market bias</span><strong id="bias-metric">NEUTRAL</strong><small>Illustrative scenario</small></article>
         <article class="metric"><span>Wave confidence</span><strong id="confidence-metric">—</strong><small>Demo scoring only</small></article>
@@ -33,9 +33,9 @@
         <article class="metric"><span>Active alerts</span><strong>0</strong><small>No live alerts connected</small></article>
       </div>
       <div class="content-grid">
-        <article class="panel chart-panel"><div class="panel-head"><div><h3>Market structure</h3><p>Illustrative candlestick-style price path</p></div><span class="tag">SIMULATED</span></div>
-          <div class="toolbar"><select id="asset"><option>BTCUSDT</option><option>ETHUSDT</option><option>EURUSD</option><option>NASDAQ</option><option>GOLD</option></select><select id="timeframe"><option>15m</option><option selected>1H</option><option>4H</option><option>1D</option><option>1W</option></select><button id="refresh" class="secondary">Refresh demo</button></div>
-          <canvas id="chart" height="280"></canvas><div class="chart-legend"><span><i class="bull"></i> Up candle</span><span><i class="bear"></i> Down candle</span><span>Wave labels are illustrative</span></div>
+        <article class="panel chart-panel"><div class="panel-head"><div><h3>Market structure</h3><p>Interactive market chart powered by TradingView</p></div><span class="tag">TRADINGVIEW</span></div>
+          <div class="toolbar"><select id="asset"><option>BTCUSDT</option><option>ETHUSDT</option><option>EURUSD</option><option>NASDAQ</option><option>GOLD</option></select><select id="timeframe"><option>15m</option><option selected>1H</option><option>4H</option><option>1D</option><option>1W</option></select><button id="refresh" class="secondary">Reload chart</button></div>
+          <div id="tradingview-chart" aria-label="TradingView market chart"><div class="chart-loading">Loading TradingView chart…</div></div><div class="chart-legend"><span><i class="bull"></i> Up candle</span><span><i class="bear"></i> Down candle</span><span>Wave labels are illustrative</span></div>
         </article>
         <article class="panel"><div class="panel-head"><div><h3>Wave scenario</h3><p>Current illustrative count</p></div><span class="tag purple">ELLIOTT</span></div>
           <div class="wave-count"><div class="wave-number">③</div><div><b>Potential motive wave</b><small>Scenario, not a confirmed count</small></div></div>
