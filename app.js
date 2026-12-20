@@ -4,7 +4,7 @@ const forexPairs = ['EURUSD','GBPUSD','USDJPY','USDCHF','USDCAD','AUDUSD','NZDUS
 const tvForex = {EURUSD:'FX:EURUSD',GBPUSD:'FX:GBPUSD',USDJPY:'FX:USDJPY',USDCHF:'FX:USDCHF',USDCAD:'FX:USDCAD',AUDUSD:'FX:AUDUSD',NZDUSD:'FX:NZDUSD',EURGBP:'FX:EURGBP',EURJPY:'FX:EURJPY',EURCHF:'FX:EURCHF',EURAUD:'FX:EURAUD',EURNZD:'FX:EURNZD',EURCAD:'FX:EURCAD',GBPJPY:'FX:GBPJPY',GBPCHF:'FX:GBPCHF',GBPAUD:'FX:GBPAUD',GBPCAD:'FX:GBPCAD',GBPNZD:'FX:GBPNZD',AUDJPY:'FX:AUDJPY',AUDCAD:'FX:AUDCAD',AUDCHF:'FX:AUDCHF',AUDNZD:'FX:AUDNZD',CADJPY:'FX:CADJPY',CADCHF:'FX:CADCHF',NZDJPY:'FX:NZDJPY',NZDCAD:'FX:NZDCAD',NZDCHF:'FX:NZDCHF',USDTRY:'FX_IDC:USDTRY',USDZAR:'FX_IDC:USDZAR',USDMXN:'FX_IDC:USDMXN',USDSEK:'FX:USDSEK',USDNOK:'FX:USDNOK',USDPLN:'FX:USDPLN'};
 const tvIntervals = {'1m':'1','3m':'3','5m':'5','15m':'15','30m':'30','1h':'60','2h':'120','4h':'240','6h':'360','8h':'480','12h':'720','1d':'D','3d':'3D','1w':'W','1M':'M'};
 let tvWidget=null,tvScriptPromise=null,spotSymbols=[],futureSymbols=[];
-const fmt=n=>{const value=Number(n);if(!Number.isFinite(value))return '—';const abs=Math.abs(value);const digits=abs>=1000?2:abs>=1?4:abs>=0.01?6:8;return value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:digits});};
+const fmt=n=>{const value=Number(n);if(!Number.isFinite(value))return '—';const abs=Math.abs(value);const digits=abs>=1000?2:abs>=1?4:abs>=0.01?8:10;return value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:digits});};
 function marketMode(){return $('market-type')?.value||'spot';}
 function selectedAsset(){return $('asset')?.value||'BTCUSDT';}
 function selectedTime(){return $('timeframe')?.value||'1h';}
