@@ -37,25 +37,74 @@
       if((bullish&&entry<=plan.stop)||(!bullish&&entry>=plan.stop)){i++;continue;}
       const risk=Math.abs(entry-plan.stop);
       if(!(risk>0)){i++;continue;}
-      const target=entry+(bullish?1:-1)*risk*3;
-      let exit=null,exitIndex=-1,result='open';
+      const sign=bullish?1:-1;
+      const targets=[1,2,3].map(r=>entry+sign*risk*r);
+      let exit=null,exitIndex=-1,result='open',tp1Touched=false,tp2Touched=false;
+      let maxFavorable=0,maxAdverse=0;
       for(let j=i+1;j<bars.length;j++){
-        const b=bars[j],hitStop=bullish?b.low<=plan.stop:b.high>=plan.stop;
-        const hitTarget=bullish?b.high>=target:b.low<=target;
-        // Conservative same-candle rule: if SL and TP are both touched, count SL first.
+        const b=bars[j];
+        const favorable=bullish?b.high-entry:entry-b.low;
+        const adverse=bullish?entry-b.low:b.high-entry;
+        maxFavorable=Math.max(maxFavorable,favorable);
+        maxAdverse=Math.max(maxAdverse,adverse);
+        if(bullish?(b.high>=targets[0]):(b.low<=targets[0]))tp1Touched=true;
+        if(bullish?(b.high>=targets[1]):(b.low<=targets[1]))tp2Touched=true;
+        const hitStop=bullish?b.low<=plan.stop:b.high>=plan.stop;
+        const hitTarget=bullish?b.high>=targets[2]:b.low<=targets[2];
+        // Conservative same-candle rule: if SL and TP3 are both touched, count SL first.
         if(hitStop){exit=plan.stop;exitIndex=j;result='sl';break;}
-        if(hitTarget){exit=target;exitIndex=j;result='tp3';break;}
+        if(hitTarget){exit=targets[2];exitIndex=j;result='tp3';break;}
       }
       if(exit===null){break;}
       const grossR=(bullish?exit-entry:entry-exit)/risk;
       const feeCostR=((entry+exit)*(feePercent/100))/risk;
-      trades.push({direction:plan.direction,entry,stop:plan.stop,target,exit,result,grossR,netR:grossR-feeCostR,entryTime:entryBar.time,exitTime:bars[exitIndex].time});
+      trades.push({
+        direction:plan.direction,grade:candidate.fibQuality?.grade||'Unknown',
+        entry,stop:plan.stop,target:targets[2],tp1:targets[0],tp2:targets[1],
+        exit,result,grossR,netR:grossR-feeCostR,feeCostR,
+        noFeeR:grossR,entryTime:entryBar.time,exitTime:bars[exitIndex].time,
+        tp1Touched,tp2Touched,mfeR:maxFavorable/risk,maeR:maxAdverse/risk
+      });
       i=exitIndex+1;
     }
     return trades;
   }
+  function renderDiagnostics(trades) {
+    const groups=[
+      ['BUY / LONG',trades.filter(t=>t.direction==='bullish')],
+      ['SELL / SHORT',trades.filter(t=>t.direction==='bearish')],
+      ['Grade A',trades.filter(t=>t.grade==='A')],
+      ['Grade B',trades.filter(t=>t.grade==='B')]
+    ];
+    const stats=list=>{
+      const wins=list.filter(t=>t.result==='tp3').length;
+      return {n:list.length,win:list.length?((wins/list.length)*100).toFixed(1)+'%':'—',
+        net:list.length?list.reduce((s,t)=>s+t.netR,0).toFixed(2)+'R':'—',
+        avg:list.length?(list.reduce((s,t)=>s+t.netR,0)/list.length).toFixed(2)+'R':'—'};
+    };
+    const summary=groups.map(([name,list])=>{
+      const s=stats(list);
+      return '<tr><td>'+name+'</td><td>'+s.n+'</td><td>'+s.win+'</td><td>'+s.net+'</td><td>'+s.avg+'</td></tr>';
+    }).join('');
+    const tp1=trades.filter(t=>t.tp1Touched).length,tp2=trades.filter(t=>t.tp2Touched).length;
+    const avgMfe=trades.length?trades.reduce((s,t)=>s+t.mfeR,0)/trades.length:0;
+    const avgMae=trades.length?trades.reduce((s,t)=>s+t.maeR,0)/trades.length:0;
+    const noFee=trades.reduce((s,t)=>s+t.noFeeR,0),fees=trades.reduce((s,t)=>s+t.feeCostR,0);
+    const el=$('backtest-diagnostics'); if(!el)return;
+    el.innerHTML='<h3>Backtest Diagnostics</h3>'+
+      '<p class="backtest-summary">These are path diagnostics for the simulated trades. TP1/TP2 indicate whether price touched those levels at any point before the trade closed; they are not partial exits.</p>'+
+      '<div class="metric-grid backtest-metrics">'+
+      '<div class="metric"><span>Trades that touched TP1</span><strong>'+tp1+'/'+trades.length+'</strong></div>'+
+      '<div class="metric"><span>Trades that touched TP2</span><strong>'+tp2+'/'+trades.length+'</strong></div>'+
+      '<div class="metric"><span>Average MFE</span><strong>'+avgMfe.toFixed(2)+'R</strong></div>'+
+      '<div class="metric"><span>Average MAE</span><strong>'+avgMae.toFixed(2)+'R</strong></div>'+
+      '<div class="metric"><span>Result before fees</span><strong>'+noFee.toFixed(2)+'R</strong></div>'+
+      '<div class="metric"><span>Estimated fees</span><strong>'+fees.toFixed(2)+'R</strong></div></div>'+
+      '<h4>Direction and grade breakdown</h4><div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Group</th><th>Trades</th><th>Win rate</th><th>Net result</th><th>Average</th></tr></thead><tbody>'+summary+'</tbody></table></div>'+
+      '<p class="backtest-summary">MFE = maximum favourable movement; MAE = maximum adverse movement, both measured in initial-risk units (R). A TP touch does not mean the strategy would have exited profitably because this backtest currently exits only at TP3 or SL. Small samples are not statistically reliable.</p>';
+  }
   function render(trades,bars,feePercent) {
-    const wins=trades.filter(t=>t.result==='tp3').length,losses=trades.length-wins;
+    const wins=trades.filter(t=>t.result==='tp3').length;
     const net=trades.reduce((s,t)=>s+t.netR,0),gross=trades.reduce((s,t)=>s+t.grossR,0);
     let equity=0,peak=0,maxDD=0;
     for(const t of trades){equity+=t.netR;peak=Math.max(peak,equity);maxDD=Math.max(maxDD,peak-equity);}
@@ -65,9 +114,10 @@
       ['Net result',net.toFixed(2)+'R'],['Max drawdown',maxDD.toFixed(2)+'R'],
       ['Gross result',gross.toFixed(2)+'R'],['Average / trade',avg.toFixed(2)+'R']
     ].map(([label,value])=>'<div class="metric"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
-    const rows=trades.slice().reverse().map(t=>'<tr><td>'+new Date(t.entryTime).toLocaleString()+'</td><td>'+t.direction.toUpperCase()+'</td><td>'+fmt(t.entry)+'</td><td>'+fmt(t.exit)+'</td><td class="'+(t.netR>=0?'positive':'negative')+'">'+t.netR.toFixed(2)+'R</td><td>'+t.result.toUpperCase()+'</td></tr>').join('');
-    $('backtest-results').innerHTML=trades.length?'<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Entry time</th><th>Side</th><th>Entry</th><th>Exit</th><th>Net R</th><th>Outcome</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty-state">No completed trades found in this sample. Try a different timeframe or symbol.</div>';
+    const rows=trades.slice().reverse().map(t=>'<tr><td>'+new Date(t.entryTime).toLocaleString()+'</td><td>'+t.direction.toUpperCase()+'</td><td>'+t.grade+'</td><td>'+fmt(t.entry)+'</td><td>'+fmt(t.exit)+'</td><td class="'+(t.netR>=0?'positive':'negative')+'">'+t.netR.toFixed(2)+'R</td><td>'+(t.tp1Touched?'Yes':'No')+'</td><td>'+(t.tp2Touched?'Yes':'No')+'</td><td>'+t.result.toUpperCase()+'</td></tr>').join('');
+    $('backtest-results').innerHTML=trades.length?'<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Entry time</th><th>Side</th><th>Grade</th><th>Entry</th><th>Exit</th><th>Net R</th><th>TP1 touched</th><th>TP2 touched</th><th>Outcome</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty-state">No completed trades found in this sample. Try a different timeframe or symbol.</div>';
     $('backtest-summary').textContent='Sample: '+bars.length+' Binance candles · Grade A/B filter ON · Grade C blocked · '+feePercent.toFixed(3)+'% estimated fee per side · TP3-only exits · SL takes priority when both levels occur in one candle. Open positions at the end of the sample are excluded.';
+    renderDiagnostics(trades);
   }
   async function run() {
     if(state.running)return;
