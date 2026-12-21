@@ -65,6 +65,29 @@
     const fibQuality={grade:fibPassed===3?'A':fibPassed===2?'B':'C',passed:fibPassed,total:3,checks:fibChecks};
     return {direction,points,waves:{w1,w2,w3,w4,w5},fib,fibQuality,rules,structuralChecksPassed:4,structuralChecksTotal:4};
   }
+  // Count structural rule outcomes independently across alternating six-pivot sequences.
+  // Descriptive diagnostics only; these are not predictive accuracy measurements.
+  function diagnose(swings){
+    const report={sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}}};
+    for(let i=Math.max(0,swings.length-30);i<=swings.length-6;i++){
+      const pts=swings.slice(i,i+6); if(pts.length!==6)continue;
+      for(const direction of ['bullish','bearish']){
+        const expected=direction==='bullish'?['L','H','L','H','L','H']:['H','L','H','L','H','L'];
+        if(pts.some((p,j)=>p.type!==expected[j]))continue;
+        const [p0,p1,p2,p3,p4,p5]=pts.map(p=>p.price);
+        const w1=Math.abs(p1-p0),w2=Math.abs(p2-p1),w3=Math.abs(p3-p2),w4=Math.abs(p4-p3),w5=Math.abs(p5-p4);
+        if(![w1,w2,w3,w4,w5].every(x=>Number.isFinite(x)&&x>0))continue;
+        const rules={wave2WithinStart:direction==='bullish'?p2>p0:p2<p0,wave3NotShortest:w3>=Math.min(w1,w5),noWave4Overlap:direction==='bullish'?p4>p1:p4<p1,wave5ExtendsWave3:direction==='bullish'?p5>p3:p5<p3};
+        report.sequences++; if(direction==='bullish')report.bullishSequences++;else report.bearishSequences++;
+        for(const [key,passed] of Object.entries(rules))report.ruleChecks[key][passed?'passed':'failed']++;
+        if(Object.values(rules).every(Boolean)){
+          report.fullyValid++; const fib=[w2/w1>=.382&&w2/w1<=.786,w3/w1>=1.618&&w3/w1<=2.618,w4/w3>=.236&&w4/w3<=.5].filter(Boolean).length;
+          if(fib===3)report.gradeA++;else if(fib===2)report.gradeB++;else report.gradeC++;
+        }
+      }
+    }
+    return report;
+  }
   function findABC(swings,impulse){
     const after=swings.filter(p=>p.index>impulse.points[5].index);
     const expected=impulse.direction==='bullish'?['L','H','L']:['H','L','H'];
@@ -82,6 +105,7 @@
   function analyze(bars){
     if(!validBars(bars))throw new Error('At least 80 valid OHLC candles are required for a preliminary swing scan.');
     const swings=pivots(bars,3),candidates=[];
+    const diagnostics=diagnose(swings);
     for(let i=Math.max(0,swings.length-30);i<=swings.length-6;i++){
       const segment=swings.slice(i,i+6);
       for(const direction of ['bullish','bearish']){
@@ -95,7 +119,7 @@
       bearish:candidates.find(c=>c.direction==='bearish')||null
     };
     const best=candidates[0]||null;
-    return {barCount:bars.length,pivotCount:swings.length,pivots:swings.slice(-12),
+    return {barCount:bars.length,pivotCount:swings.length,pivots:swings.slice(-12),diagnostics,
       candidate:best,comparison,correction:best?findABC(swings,best):null,
       lastClose:bars[bars.length-1].close,updatedAt:bars[bars.length-1].time};
   }
