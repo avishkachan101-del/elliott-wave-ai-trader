@@ -2,6 +2,7 @@
   const KEY = 'wavepilot.paper-journal.v1';
   const $ = id => document.getElementById(id);
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const makeId = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2));
   const read = () => {
     try { const value = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(value) ? value : []; }
     catch (error) { console.warn('WavePilot journal could not be read:', error); return []; }
@@ -11,6 +12,21 @@
     catch (error) { alert('Could not save the journal in this browser. Check available site storage.'); return false; }
   };
   const price = value => Number(value).toLocaleString('en-US', {maximumFractionDigits: 8});
+  const seedConfirmedTrades = () => {
+    const rows = read();
+    const imports = [
+      {id:'wp-import-signal-01-cfgusdt',signalNumber:1,symbol:'CFGUSDT',timeframe:'15m',market:'spot',direction:'bearish',entryType:'market',entry:0.0519,stop:0.0526,tp1:0.0512,tp2:0.0505,tp3:0.0499,result:'tp3',source:'manual_import',note:'Imported from the user-provided TradingView chart. Price moved below TP3; exact signal timestamp was not supplied.'},
+      {id:'wp-import-signal-02-btcusdt',signalNumber:2,symbol:'BTCUSDT',timeframe:'15m',market:'spot',direction:'bearish',entryType:'market',entry:45987.63,stop:46313.33,tp1:45661.92,tp2:45336.22,tp3:45010.52,result:'tp3',source:'manual_import',note:'Imported from the user-provided TradingView chart. Price moved below TP3; exact signal timestamp was not supplied.'}
+    ];
+    let changed = false;
+    for (const item of imports) {
+      if (!rows.some(row => row.id === item.id || (row.symbol === item.symbol && row.timeframe === item.timeframe && row.entry === item.entry && row.stop === item.stop))) {
+        rows.push({...item,key:[item.symbol,item.timeframe,item.direction,item.entryType,item.entry,item.stop].join('|'),createdAt:new Date().toISOString()});
+        changed = true;
+      }
+    }
+    if (changed) write(rows);
+  };
   function render() {
     const rows = read(), wins = rows.filter(x => ['tp1','tp2','tp3'].includes(x.result)).length;
     const losses = rows.filter(x => x.result === 'sl').length, closed = wins + losses;
@@ -19,22 +35,35 @@
     $('journal-losses').textContent = losses;
     $('journal-winrate').textContent = closed ? (wins / closed * 100).toFixed(1) + '%' : '—';
     const root = $('journal-list');
-    if (!rows.length) { root.className = 'journal-list empty-state'; root.textContent = 'No paper setups recorded. Run a scan and choose Track Market Entry or Track Limit Entry.'; return; }
+    if (!rows.length) { root.className = 'journal-list empty-state'; root.textContent = 'No signals recorded yet. Valid scanner signals will be saved automatically.'; return; }
     root.className = 'journal-list';
     root.innerHTML = rows.slice().reverse().map(row => {
       const result = row.result || 'open';
-      return '<article class="journal-row"><div class="journal-row-top"><div><b>'+escapeHtml(row.symbol)+' · '+escapeHtml(row.timeframe)+'</b><small>'+escapeHtml(row.direction.toUpperCase())+' · '+escapeHtml(row.entryType.toUpperCase())+' ENTRY · '+escapeHtml(new Date(row.createdAt).toLocaleString())+'</small></div><button type="button" class="journal-remove" data-journal-remove="'+escapeHtml(row.id)+'" aria-label="Remove journal row">×</button></div><div class="journal-prices"><span>Entry <b>'+price(row.entry)+'</b></span><span>SL <b>'+price(row.stop)+'</b></span><span>TP1 <b>'+price(row.tp1)+'</b></span><span>TP2 <b>'+price(row.tp2)+'</b></span><span>TP3 <b>'+price(row.tp3)+'</b></span></div><label class="journal-result-label">Observed outcome <select data-journal-result="'+escapeHtml(row.id)+'"><option value="open" '+(result==='open'?'selected':'')+'>Still monitoring</option><option value="tp1" '+(result==='tp1'?'selected':'')+'>TP1 reached</option><option value="tp2" '+(result==='tp2'?'selected':'')+'>TP2 reached</option><option value="tp3" '+(result==='tp3'?'selected':'')+'>Final TP reached</option><option value="sl" '+(result==='sl'?'selected':'')+'>Stop loss reached</option><option value="unfilled" '+(result==='unfilled'?'selected':'')+'>Limit not filled</option><option value="expired" '+(result==='expired'?'selected':'')+'>Expired / cancelled</option></select></label></article>';
+      const origin = row.source === 'manual_import' ? 'MANUALLY IMPORTED · SIGNAL TIME NOT SUPPLIED' : row.source === 'auto' ? 'AUTO-RECORDED SIGNAL' : 'MANUALLY TRACKED';
+      const outcomeLabel = ({open:'Still monitoring',tp1:'TP1 reached',tp2:'TP2 reached',tp3:'Final TP reached',sl:'Stop loss reached',unfilled:'Limit not filled',expired:'Expired / cancelled'})[result] || result.toUpperCase();
+      return '<article class="journal-row"><div class="journal-row-top"><div><b>'+(row.signalNumber?'Signal #'+escapeHtml(row.signalNumber)+' · ':'')+escapeHtml(row.symbol)+' · '+escapeHtml(row.timeframe)+'</b><small>'+escapeHtml(row.direction.toUpperCase())+' · '+escapeHtml(row.entryType.toUpperCase())+' ENTRY · '+origin+'</small></div><button type="button" class="journal-remove" data-journal-remove="'+escapeHtml(row.id)+'" aria-label="Remove journal row">×</button></div><div class="journal-prices"><span>Entry <b>'+price(row.entry)+'</b></span><span>SL <b>'+price(row.stop)+'</b></span><span>TP1 <b>'+price(row.tp1)+'</b></span><span>TP2 <b>'+price(row.tp2)+'</b></span><span>TP3 <b>'+price(row.tp3)+'</b></span></div><label class="journal-result-label">Observed outcome <select data-journal-result="'+escapeHtml(row.id)+'"><option value="open" '+(result==='open'?'selected':'')+'>Still monitoring</option><option value="tp1" '+(result==='tp1'?'selected':'')+'>TP1 reached</option><option value="tp2" '+(result==='tp2'?'selected':'')+'>TP2 reached</option><option value="tp3" '+(result==='tp3'?'selected':'')+'>Final TP reached</option><option value="sl" '+(result==='sl'?'selected':'')+'>Stop loss reached</option><option value="unfilled" '+(result==='unfilled'?'selected':'')+'>Limit not filled</option><option value="expired" '+(result==='expired'?'selected':'')+'>Expired / cancelled</option></select></label><small class="journal-note">'+escapeHtml(row.note || outcomeLabel)+'</small></article>';
     }).join('');
+  }
+  function addManualSetup(data, button) {
+    const rows = read();
+    const key = [data.symbol,data.timeframe,data.direction,data.entryType,data.entry,data.stop].join('|');
+    if (rows.some(row => row.key === key)) { if(button){button.textContent='✓ Already recorded';button.disabled=true;} return false; }
+    rows.push({id:makeId(),key,symbol:data.symbol,timeframe:data.timeframe,market:data.market,direction:data.direction,entryType:data.entryType,entry:Number(data.entry),stop:Number(data.stop),tp1:Number(data.tp1),tp2:Number(data.tp2),tp3:Number(data.tp3),result:'open',source:'manual',createdAt:new Date().toISOString()});
+    if (write(rows)) { render(); if(button){button.textContent='✓ Added to journal';button.disabled=true;} return true; }
+    return false;
+  }
+  function trackSignal(data) {
+    if (!data || !data.symbol || !data.timeframe || !['bullish','bearish'].includes(data.direction)) return false;
+    const rows = read();
+    const key = ['auto',data.market,data.symbol,data.timeframe,data.direction,data.entry,data.stop,data.tp3].join('|');
+    if (rows.some(row => row.key === key)) return false;
+    rows.push({id:makeId(),key,symbol:data.symbol,timeframe:data.timeframe,market:data.market,direction:data.direction,entryType:'market',entry:Number(data.entry),stop:Number(data.stop),tp1:Number(data.tp1),tp2:Number(data.tp2),tp3:Number(data.tp3),result:'open',source:'auto',createdAt:new Date().toISOString(),note:'Automatically saved when the scanner produced a valid setup. Check the chart and update the observed outcome.'});
+    if (write(rows)) { render(); return true; }
+    return false;
   }
   document.addEventListener('click', event => {
     const add = event.target.closest('[data-journal-add]');
-    if (add) {
-      const d = add.dataset, rows = read();
-      const key = [d.symbol,d.timeframe,d.direction,d.entryType,d.entry,d.stop].join('|');
-      if (rows.some(row => row.key === key)) { alert('This exact setup is already in your journal.'); return; }
-      rows.push({id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),key,symbol:d.symbol,timeframe:d.timeframe,market:d.market,direction:d.direction,entryType:d.entryType,entry:Number(d.entry),stop:Number(d.stop),tp1:Number(d.tp1),tp2:Number(d.tp2),tp3:Number(d.tp3),result:'open',createdAt:new Date().toISOString()});
-      if (write(rows)) { render(); add.textContent = '✓ Added to journal'; add.disabled = true; }
-    }
+    if (add) { const d=add.dataset; addManualSetup({symbol:d.symbol,timeframe:d.timeframe,market:d.market,direction:d.direction,entryType:d.entryType,entry:d.entry,stop:d.stop,tp1:d.tp1,tp2:d.tp2,tp3:d.tp3},add); }
     const remove = event.target.closest('[data-journal-remove]');
     if (remove && confirm('Remove this paper journal record?')) { write(read().filter(row => row.id !== remove.dataset.journalRemove)); render(); }
   });
@@ -44,5 +73,7 @@
     const rows = read(), row = rows.find(item => item.id === select.dataset.journalResult);
     if (row) { row.result = select.value; if (write(rows)) render(); }
   });
+  seedConfirmedTrades();
+  window.WavePilotJournal = {trackSignal,render};
   render();
 })();
