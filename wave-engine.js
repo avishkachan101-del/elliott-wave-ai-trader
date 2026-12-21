@@ -65,6 +65,31 @@
     const fibQuality={grade:fibPassed===3?'A':fibPassed===2?'B':'C',passed:fibPassed,total:3,checks:fibChecks};
     return {direction,points,waves:{w1,w2,w3,w4,w5},fib,fibQuality,rules,structuralChecksPassed:4,structuralChecksTotal:4};
   }
+  // Shared trade-plan builder used by live signals and historical backtests.
+  // Keeps grade filtering, invalidation, ATR buffer and stop calculations identical.
+  function buildTradePlan(bars,candidate){
+    if(!candidate||!Array.isArray(bars)||bars.length<20)return null;
+    const grade=candidate.fibQuality?.grade||'C';
+    if(!['A','B'].includes(grade))return {valid:false,reasonType:'filter',reason:'Signal Filter blocked this setup: Fibonacci grade '+grade+' ('+(candidate.fibQuality?.passed??0)+'/3). Only Grade A or B candidates can receive an entry plan.',currentPrice:bars[bars.length-1].close,invalidation:candidate.points?.[5]?.price??null};
+    const p=candidate.points,entry=bars[bars.length-1].close,bullish=candidate.direction==='bullish';
+    const recent=bars.slice(-15);let tr=0;
+    for(let i=1;i<recent.length;i++){const b=recent[i],prev=recent[i-1].close;tr+=Math.max(b.high-b.low,Math.abs(b.high-prev),Math.abs(b.low-prev));}
+    const atr=tr/Math.max(1,recent.length-1),buffer=Math.max(atr*0.5,entry*0.001);
+    const invalidation=p[5].price;
+    if((bullish&&entry<=invalidation)||(!bullish&&entry>=invalidation))return {valid:false,reasonType:'invalidation',reason:'Current price has crossed the Wave 5 invalidation level. This wave count is no longer valid for an entry; wait for a fresh structure.',currentPrice:entry,invalidation,direction:candidate.direction};
+    const stop=bullish?invalidation-buffer:invalidation+buffer,risk=Math.abs(entry-stop);
+    if(!(risk>0&&Number.isFinite(risk)))return null;
+    const sign=bullish?1:-1,limitEntry=entry-sign*atr*0.5,limitValid=bullish?limitEntry>stop:limitEntry<stop;
+    const limitRisk=limitValid?Math.abs(limitEntry-stop):null;
+    return {valid:true,direction:candidate.direction,entry,stop,invalidation,
+      tp1:entry+sign*risk,tp2:entry+sign*risk*2,tp3:entry+sign*risk*3,
+      limitEntry:limitValid?limitEntry:null,limitStop:limitValid?stop:null,
+      limitTp1:limitValid?limitEntry+sign*limitRisk:null,
+      limitTp2:limitValid?limitEntry+sign*limitRisk*2:null,
+      limitTp3:limitValid?limitEntry+sign*limitRisk*3:null,
+      riskDistance:risk,atr,rr1:'1:1',rr2:'1:2',rr3:'1:3',
+      note:'Market reference uses the latest candle closing price. The optional limit idea is placed 0.5 ATR toward a pullback and must remain beyond the Wave 5 stop. Targets use 1R, 2R and 3R multiples.'};
+  }
   // Count structural rule outcomes independently across alternating six-pivot sequences.
   // Descriptive diagnostics only; these are not predictive accuracy measurements.
   // Independent rule audit plus an isolated Wave 4 test.
@@ -178,5 +203,5 @@
       candidate:best,comparison,correction:best?findABC(swings,best):null,
       lastClose:bars[bars.length-1].close,updatedAt:bars[bars.length-1].time};
   }
-  window.WavePilotEngine={analyze};
+  window.WavePilotEngine={analyze,buildTradePlan};
 })();
