@@ -21,7 +21,7 @@
     return '<div class="metric"><span>'+label+'</span><strong>'+value+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</div>';
   }
   function runValidation(bars) {
-    const report={snapshots:0,noCount:0,bullish:0,bearish:0,gradeA:0,gradeB:0,gradeC:0,abcCandidate:0,abcForming:0,abcNotFound:0,lastTime:null,diagnostics:{sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}}}};
+    const report={snapshots:0,noCount:0,bullish:0,bearish:0,gradeA:0,gradeB:0,gradeC:0,abcCandidate:0,abcForming:0,abcNotFound:0,lastTime:null,diagnostics:{sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},directionRuleChecks:{bullish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},bearish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}}}}};
     // Each snapshot uses only candles available at that historical point. Step 5 limits duplicate observations.
     for(let end=80;end<=bars.length;end+=5) {
       const windowBars=bars.slice(0,end);
@@ -33,6 +33,7 @@
         const total=report.diagnostics;
         ['sequences','bullishSequences','bearishSequences','fullyValid','gradeA','gradeB','gradeC'].forEach(key=>total[key]+=d[key]||0);
         Object.keys(total.ruleChecks).forEach(key=>{total.ruleChecks[key].passed+=d.ruleChecks[key].passed;total.ruleChecks[key].failed+=d.ruleChecks[key].failed;});
+        ['bullish','bearish'].forEach(side=>Object.keys(total.directionRuleChecks[side]).forEach(key=>{const src=d.directionRuleChecks?.[side]?.[key];if(src){total.directionRuleChecks[side][key].passed+=src.passed;total.directionRuleChecks[side][key].failed+=src.failed;}}));
       }
       const candidate=result.candidate;
       if(!candidate){report.noCount++;continue;}
@@ -77,7 +78,7 @@
       metric('Grade B · valid sequences',fmt(d.gradeB))+
       metric('Grade C · valid sequences',fmt(d.gradeC))+'</div>'+
       '<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Structural rule</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-      '<div class="notice"><b>How to interpret:</b> Rule audit counts each alternating six-pivot sequence at every rolling snapshot and evaluates each structural rule independently. The same evolving pattern may be counted repeatedly. These are rule-consistency observations, not predictive accuracy, win probability, or proof of profitability. Fibonacci grades are preference bands, not probabilities.</div>';
+      '<h3>Wave 4 overlap investigation</h3><p class="muted">Wave 4 overlap results split by impulse direction. Counts are rolling observations, not unique patterns.</p>'+['bullish','bearish'].map(side=>{const x=d.directionRuleChecks[side].noWave4Overlap;const total=x.passed+x.failed;return '<div class="metric-grid backtest-metrics">'+metric(side==='bullish'?'Bullish Wave 4 · passed': 'Bearish Wave 4 · passed',fmt(x.passed))+metric(side==='bullish'?'Bullish Wave 4 · failed':'Bearish Wave 4 · failed',fmt(x.failed))+metric(side==='bullish'?'Bullish Wave 4 · pass rate':'Bearish Wave 4 · pass rate',total?(x.passed/total*100).toFixed(1)+'%':'—')+'</div>';}).join('')+'<div class="notice"><b>How to interpret:</b> Rule audit counts each alternating six-pivot sequence at every rolling snapshot and evaluates each structural rule independently. The same evolving pattern may be counted repeatedly. These are rule-consistency observations, not predictive accuracy, win probability, or proof of profitability. Fibonacci grades are preference bands, not probabilities. No live signal rules were changed.</div>';
   }
   async function run() {
     if(state.running)return;
