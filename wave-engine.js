@@ -75,6 +75,8 @@
         const expected=direction==='bullish'?['L','H','L','H','L','H']:['H','L','H','L','H','L'];
         if(pts.some((p,j)=>p.type!==expected[j]))continue;
         const [p0,p1,p2,p3,p4,p5]=pts.map(p=>p.price);
+        const impulseShape=direction==='bullish'?p1>p0&&p2<p1&&p3>p1&&p4<p3:p1<p0&&p2>p1&&p3<p1&&p4>p3;
+        if(!impulseShape)continue;
         const w1=Math.abs(p1-p0),w2=Math.abs(p2-p1),w3=Math.abs(p3-p2),w4=Math.abs(p4-p3),w5=Math.abs(p5-p4);
         if(![w1,w2,w3,w4,w5].every(x=>Number.isFinite(x)&&x>0))continue;
         const rules={wave2WithinStart:direction==='bullish'?p2>p0:p2<p0,wave3NotShortest:w3>=Math.min(w1,w5),noWave4Overlap:direction==='bullish'?p4>p1:p4<p1,wave5ExtendsWave3:direction==='bullish'?p5>p3:p5<p3};
