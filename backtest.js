@@ -42,7 +42,7 @@
     const direction=candidate.direction;
     const trendAlignment=trend==='neutral'?'Neutral':trend===direction?'Aligned':'Countertrend';
     const momentum=rsi===null?'Unavailable':rsi>=55?'Bullish':rsi<=45?'Bearish':'Neutral';
-    const momentumAlignment=momentum==='Unavailable'||momentum==='Neutral'?'Neutral':momentum===direction?'Aligned':'Countertrend';
+    const momentumAlignment=momentum==='Unavailable'||momentum==='Neutral'?'Neutral':momentum.toLowerCase()===direction?'Aligned':'Countertrend';
     const pivotIndex=candidate.points?.[5]?.index;
     const wave5Age=Number.isInteger(pivotIndex)?Math.max(0,endIndex-pivotIndex):null;
     return {trend,trendAlignment,rsi,momentum,momentumAlignment,wave5Age};
