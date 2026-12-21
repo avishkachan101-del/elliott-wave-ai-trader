@@ -1,3 +1,4 @@
+// WavePilot Backtest Diagnostics v2 — deployment marker 2026-12-21
 (() => {
   const $ = id => document.getElementById(id);
   const fmt = n => Number(n).toLocaleString('en-US',{maximumFractionDigits:4});
