@@ -21,13 +21,19 @@
     return '<div class="metric"><span>'+label+'</span><strong>'+value+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</div>';
   }
   function runValidation(bars) {
-    const report={snapshots:0,noCount:0,bullish:0,bearish:0,gradeA:0,gradeB:0,gradeC:0,abcCandidate:0,abcForming:0,abcNotFound:0,lastTime:null};
+    const report={snapshots:0,noCount:0,bullish:0,bearish:0,gradeA:0,gradeB:0,gradeC:0,abcCandidate:0,abcForming:0,abcNotFound:0,lastTime:null,diagnostics:{sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}}}};
     // Each snapshot uses only candles available at that historical point. Step 5 limits duplicate observations.
     for(let end=80;end<=bars.length;end+=5) {
       const windowBars=bars.slice(0,end);
       const result=window.WavePilotEngine.analyze(windowBars);
       report.snapshots++;
       report.lastTime=windowBars[windowBars.length-1].time;
+      const d=result.diagnostics;
+      if(d){
+        const total=report.diagnostics;
+        ['sequences','bullishSequences','bearishSequences','fullyValid','gradeA','gradeB','gradeC'].forEach(key=>total[key]+=d[key]||0);
+        Object.keys(total.ruleChecks).forEach(key=>{total.ruleChecks[key].passed+=d.ruleChecks[key].passed;total.ruleChecks[key].failed+=d.ruleChecks[key].failed;});
+      }
       const candidate=result.candidate;
       if(!candidate){report.noCount++;continue;}
       if(candidate.direction==='bullish')report.bullish++;
@@ -58,7 +64,20 @@
       metric('ABC not found',report.abcNotFound)
     ].join('');
     $('wave-validation-summary').textContent='Sample: '+bars.length+' '+market+' candles · '+symbol+' · '+interval+' · one scan snapshot every 5 candles after the first 80. Each snapshot is evaluated using only candles available up to that point; later candles are not used to confirm earlier pivots.';
-    $('wave-validation-results').innerHTML='<div class="notice"><b>How to interpret:</b> These numbers measure how often the current rule engine finds structurally eligible patterns in rolling historical snapshots. The same evolving pattern can appear in multiple snapshots, so counts are observations, not unique trades. Grade A/B/C are Fibonacci preference grades, not probabilities. This report does not establish predictive accuracy or profitability.</div>';
+    const d=report.diagnostics;
+    const labels={wave2WithinStart:'Wave 2 stays within Wave 1 origin',wave3NotShortest:'Wave 3 is not the shortest impulse wave',noWave4Overlap:'Wave 4 does not overlap Wave 1 territory',wave5ExtendsWave3:'Wave 5 extends beyond Wave 3'};
+    const rows=Object.entries(d.ruleChecks).map(([key,val])=>{const total=val.passed+val.failed;return '<tr><td>'+labels[key]+'</td><td>'+fmt(val.passed)+'</td><td>'+fmt(val.failed)+'</td><td>'+(total?(val.passed/total*100).toFixed(1)+'%':'—')+'</td></tr>';}).join('');
+    $('wave-validation-results').innerHTML=
+      '<h3>Structural rule audit</h3><div class="metric-grid backtest-metrics">'+
+      metric('Alternating 6-pivot sequences',fmt(d.sequences))+
+      metric('Fully valid structural sequences',fmt(d.fullyValid))+
+      metric('Bullish sequences',fmt(d.bullishSequences))+
+      metric('Bearish sequences',fmt(d.bearishSequences))+
+      metric('Grade A · valid sequences',fmt(d.gradeA))+
+      metric('Grade B · valid sequences',fmt(d.gradeB))+
+      metric('Grade C · valid sequences',fmt(d.gradeC))+'</div>'+
+      '<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Structural rule</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<div class="notice"><b>How to interpret:</b> Rule audit counts each alternating six-pivot sequence at every rolling snapshot and evaluates each structural rule independently. The same evolving pattern may be counted repeatedly. These are rule-consistency observations, not predictive accuracy, win probability, or proof of profitability. Fibonacci grades are preference bands, not probabilities.</div>';
   }
   async function run() {
     if(state.running)return;
