@@ -44,12 +44,13 @@
     const [p0,p1,p2,p3,p4,p5]=points.map(p=>p.price);
     const directional=direction==='bullish'
       ? p1>p0&&p2<p1&&p2>p0&&p3>p1&&p4<p3&&p4>p1&&p5>p3
-      : p1<p0&&p2>p1&&p2<p0&&p3<p1&&p4>p3&&p4<p0&&p5<p3;
+      : p1<p0&&p2>p1&&p2<p0&&p3<p1&&p4>p3&&p4<p1&&p5<p3;
     if(!directional)return null;
     const w1=Math.abs(p1-p0),w2=Math.abs(p2-p1),w3=Math.abs(p3-p2),w4=Math.abs(p4-p3),w5=Math.abs(p5-p4);
     if(!w1||!w2||!w3||!w4||!w5)return null;
     const retrace2=w2/w1,retrace4=w4/w3,wave3NotShortest=w3>=Math.min(w1,w5);
-    const noWave4Overlap=direction==='bullish'?p4>p1:p4<p0;
+    // Wave 4 must stay outside Wave 1 price territory: above Wave 1 high in a bull impulse, below Wave 1 low in a bear impulse.
+    const noWave4Overlap=direction==='bullish'?p4>p1:p4<p1;
     const wave5ExtendsWave3=direction==='bullish'?p5>p3:p5<p3;
     const rules={wave2WithinStart:retrace2<1,wave3NotShortest,noWave4Overlap,wave5ExtendsWave3};
     if(Object.values(rules).filter(Boolean).length!==4)return null;
