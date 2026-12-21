@@ -19,6 +19,9 @@
     return rows.map(r=>({time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5])}));
   }
   function makePlan(bars,candidate) {
+    const grade=candidate.fibQuality?.grade||'C';
+    // Match the live Signal Filter: backtest only Grade A/B candidates.
+    if(!['A','B'].includes(grade))return null;
     const bullish=candidate.direction==='bullish', entry=bars[bars.length-1].close;
     const recent=bars.slice(-15); let tr=0;
     for(let i=1;i<recent.length;i++){
@@ -76,7 +79,7 @@
     ].map(([label,value])=>'<div class="metric"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
     const rows=trades.slice().reverse().map(t=>'<tr><td>'+new Date(t.entryTime).toLocaleString()+'</td><td>'+t.direction.toUpperCase()+'</td><td>'+fmt(t.entry)+'</td><td>'+fmt(t.exit)+'</td><td class="'+(t.netR>=0?'positive':'negative')+'">'+t.netR.toFixed(2)+'R</td><td>'+t.result.toUpperCase()+'</td></tr>').join('');
     $('backtest-results').innerHTML=trades.length?'<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Entry time</th><th>Side</th><th>Entry</th><th>Exit</th><th>Net R</th><th>Outcome</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty-state">No completed trades found in this sample. Try a different timeframe or symbol.</div>';
-    $('backtest-summary').textContent='Sample: '+bars.length+' Binance candles · '+feePercent.toFixed(3)+'% estimated fee per side · TP3-only exits · SL takes priority when both levels occur in one candle. Open positions at the end of the sample are excluded.';
+    $('backtest-summary').textContent='Sample: '+bars.length+' Binance candles · Grade A/B filter ON · Grade C blocked · '+feePercent.toFixed(3)+'% estimated fee per side · TP3-only exits · SL takes priority when both levels occur in one candle. Open positions at the end of the sample are excluded.';
   }
   async function run() {
     if(state.running)return;
