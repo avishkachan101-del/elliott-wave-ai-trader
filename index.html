@@ -96,6 +96,15 @@
         <div id="backtest-metrics" class="metric-grid backtest-metrics"></div>
         <div id="backtest-results" class="backtest-results empty-state">Backtest results will appear here.</div>
       </article>
+      <article class="panel backtest-panel">
+        <div class="panel-head"><div><h3>Historical Wave Validation</h3><p>Measure how often the current wave rules find patterns in rolling historical snapshots.</p></div><span class="tag purple">STRUCTURAL TEST</span></div>
+        <p class="notice">Uses the same market, symbol, timeframe and candle count selected above. Each snapshot uses only candles available at that historical point. This is not an accuracy or profitability score.</p>
+        <button class="secondary" id="wave-validation-run">Run historical wave validation</button>
+        <div id="wave-validation-status" class="scan-status">Ready. Configure the sample in Backtest settings above.</div>
+        <div id="wave-validation-summary" class="backtest-summary">No historical validation has been run yet.</div>
+        <div id="wave-validation-metrics" class="metric-grid backtest-metrics"></div>
+        <div id="wave-validation-results" class="backtest-results"></div>
+      </article>
     </section>
     <section id="order-planner" class="page">
       <div class="section-intro"><h2>Limit Order Planner</h2><p>Build and review a risk-managed order before sending anything to an exchange.</p></div>
@@ -153,4 +162,5 @@
 <script src="limit-order.js?v=limitpreview1"></script>
 <script src="signal-journal.js?v=journal1"></script>
 <script src="backtest.js?v=signal-filter-ab-20261221"></script>
+<script src="wave-validation.js?v=rolling-validation-20261221"></script>
 </body></html>
