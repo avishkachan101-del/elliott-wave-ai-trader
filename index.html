@@ -80,7 +80,7 @@
     </section>
     <section id="backtest" class="page">
       <div class="section-intro"><h2>Historical Backtesting</h2><p>Test the Elliott Wave rule engine against historical Binance candles.</p></div>
-      <div class="notice"><b>Research mode:</b> This is a historical simulation, not a forecast. It uses the current heuristic wave rules, enters at the next candle open, targets 3R, and applies a conservative stop-first rule when TP and SL are both touched in one candle. Fees are estimates; slippage, funding and spread are not included.</div>
+      <div class="notice"><b>Research mode:</b> This is a historical simulation, not a forecast. It uses the current heuristic wave rules with the Grade A/B Signal Filter (Grade C blocked), enters at the next candle open, targets 3R, and applies a conservative stop-first rule when TP and SL are both touched in one candle. Fees are estimates; slippage, funding and spread are not included.</div>
       <article class="panel backtest-panel">
         <div class="panel-head"><div><h3>Backtest settings</h3><p>Start with BTCUSDT Spot and a 1-hour chart.</p></div><span class="tag purple">BETA</span></div>
         <div class="backtest-controls">
@@ -149,8 +149,8 @@
   </main>
 </div>
 <script src="wave-engine.js?v=fibquality1"></script>
-<script src="app.js?v=wave-score-fix-20261221"></script>
+<script src="app.js?v=signal-filter-ab-20261221"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
 <script src="signal-journal.js?v=journal1"></script>
-<script src="backtest.js?v=backtest1"></script>
+<script src="backtest.js?v=signal-filter-ab-20261221"></script>
 </body></html>
