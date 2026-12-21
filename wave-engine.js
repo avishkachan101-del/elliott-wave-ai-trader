@@ -34,7 +34,10 @@
     };
     const fibPassed=Object.values(fibChecks).filter(Boolean).length;
     const fibQuality={grade:fibPassed===3?'A':fibPassed===2?'B':'C',passed:fibPassed,total:3,checks:fibChecks};
-    return {direction,points,waves:{w1,w2,w3,w4,w5},fib,fibQuality,rules,score:100};
+    // Heuristic structure/Fibonacci quality score only; never a win probability.
+    // All four hard Elliott checks must pass before a candidate reaches this point.
+    const qualityScore=60+(fibPassed*10);
+    return {direction,points,waves:{w1,w2,w3,w4,w5},fib,fibQuality,rules,score:qualityScore,scoreLabel:'heuristic-quality-not-probability'};
   }
   function findABC(swings,impulse){
     const after=swings.filter(p=>p.index>impulse.points[5].index),expected=impulse.direction==='bullish'?['L','H','L']:['H','L','H'];
