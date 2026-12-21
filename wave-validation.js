@@ -21,7 +21,7 @@
     return '<div class="metric"><span>'+label+'</span><strong>'+value+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</div>';
   }
   function runValidation(bars) {
-    const report={snapshots:0,noCount:0,bullish:0,bearish:0,gradeA:0,gradeB:0,gradeC:0,abcCandidate:0,abcForming:0,abcNotFound:0,lastTime:null,diagnostics:{sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},directionRuleChecks:{bullish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},bearish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}}},wave4Overlap:{bullish:{count:0,sumPct:0,maxPct:0,examples:[]},bearish:{count:0,sumPct:0,maxPct:0,examples:[]}}}};
+    const report={snapshots:0,noCount:0,bullish:0,bearish:0,gradeA:0,gradeB:0,gradeC:0,abcCandidate:0,abcForming:0,abcNotFound:0,lastTime:null,diagnostics:{sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},directionRuleChecks:{bullish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},bearish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}}},wave4Isolated:{bullish:{passed:0,failed:0},bearish:{passed:0,failed:0}},wave4Overlap:{bullish:{count:0,sumPct:0,maxPct:0,examples:[]},bearish:{count:0,sumPct:0,maxPct:0,examples:[]}}}};
     // Each snapshot uses only candles available at that historical point. Step 5 limits duplicate observations.
     for(let end=80;end<=bars.length;end+=5) {
       const windowBars=bars.slice(0,end);
@@ -34,7 +34,8 @@
         ['sequences','bullishSequences','bearishSequences','fullyValid','gradeA','gradeB','gradeC'].forEach(key=>total[key]+=d[key]||0);
         Object.keys(total.ruleChecks).forEach(key=>{total.ruleChecks[key].passed+=d.ruleChecks[key].passed;total.ruleChecks[key].failed+=d.ruleChecks[key].failed;});
         ['bullish','bearish'].forEach(side=>Object.keys(total.directionRuleChecks[side]).forEach(key=>{const src=d.directionRuleChecks?.[side]?.[key];if(src){total.directionRuleChecks[side][key].passed+=src.passed;total.directionRuleChecks[side][key].failed+=src.failed;}}));
-        ['bullish','bearish'].forEach(side=>{const src=d.wave4Overlap?.[side],dst=total.wave4Overlap[side];if(src){dst.count+=src.count;dst.sumPct+=src.sumPct;dst.maxPct=Math.max(dst.maxPct,src.maxPct);src.examples.forEach(ex=>{const key=ex.pivotIndices.join('-');if(dst.examples.length<3&&!dst.examples.some(x=>x.pivotIndices.join('-')===key))dst.examples.push(ex);});}});
+        ['bullish','bearish'].forEach(side=>{const src=d.wave4Isolated?.[side],dst=total.wave4Isolated[side];if(src){dst.passed+=src.passed;dst.failed+=src.failed;}});
+        ['bullish','bearish'].forEach(side=>{const src=d.wave4Overlap?.[side],dst=total.wave4Overlap[side];if(src){dst.count+=src.count;dst.sumPct+=src.sumPct;dst.maxPct=Math.max(dst.maxPct,src.maxPct);src.examples.forEach(ex=>{const key=ex.pivotIndices.join('-');if(!dst.examples.some(x=>x.pivotIndices.join('-')===key)){dst.examples.push(ex);dst.examples.sort((a,b)=>b.overlapPct-a.overlapPct);dst.examples=dst.examples.slice(0,3);}});}});
       }
       const candidate=result.candidate;
       if(!candidate){report.noCount++;continue;}
@@ -69,6 +70,35 @@
     const d=report.diagnostics;
     const labels={wave2WithinStart:'Wave 2 stays within Wave 1 origin',wave3NotShortest:'Wave 3 is not the shortest impulse wave',noWave4Overlap:'Wave 4 does not overlap Wave 1 territory',wave5ExtendsWave3:'Wave 5 extends beyond Wave 3'};
     const rows=Object.entries(d.ruleChecks).map(([key,val])=>{const total=val.passed+val.failed;return '<tr><td>'+labels[key]+'</td><td>'+fmt(val.passed)+'</td><td>'+fmt(val.failed)+'</td><td>'+(total?(val.passed/total*100).toFixed(1)+'%':'—')+'</td></tr>';}).join('');
+    const isolatedRows=['bullish','bearish'].map(side=>{
+      const x=d.wave4Isolated[side],total=x.passed+x.failed;
+      const title=side==='bullish'?'Bullish':'Bearish';
+      return '<div class="metric-grid backtest-metrics">'+
+        metric(title+' · Wave 4 eligible checks',fmt(total))+
+        metric(title+' · Wave 4 passed',fmt(x.passed))+
+        metric(title+' · Wave 4 failed',fmt(x.failed))+
+        metric(title+' · isolated pass rate',total?(x.passed/total*100).toFixed(1)+'%':'—')+
+      '</div>';
+    }).join('');
+    const overlapSections=['bullish','bearish'].map(side=>{
+      const x=d.wave4Overlap[side],avg=x.count?x.sumPct/x.count:0;
+      const title=side==='bullish'?'Bullish':'Bearish';
+      const samples=x.examples.length?x.examples.map((ex,i)=>
+        '<tr><td>'+(i+1)+'</td><td>'+ex.pivotIndices.map(fmt).join(' → ')+'</td>'+
+        '<td>'+Number(ex.wave1End).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
+        '<td>'+Number(ex.wave4Price).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
+        '<td>'+Number(ex.overlapAmount).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
+        '<td>'+ex.overlapPct.toFixed(3)+'%</td></tr>'
+      ).join(''):'<tr><td colspan="6">No eligible overlap examples captured</td></tr>';
+      return '<h4>'+title+' Wave 4 · isolated overlap depth</h4>'+
+        '<div class="metric-grid backtest-metrics">'+
+        metric('Average overlap · Wave 1 range',avg.toFixed(3)+'%')+
+        metric('Maximum overlap · Wave 1 range',x.maxPct.toFixed(3)+'%')+
+        metric('Rolling overlap observations',fmt(x.count))+'</div>'+
+        '<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr>'+
+        '<th>Example</th><th>All six pivot indices</th><th>Wave 1 end</th><th>Wave 4 price</th><th>Overlap amount</th><th>Overlap %</th>'+
+        '</tr></thead><tbody>'+samples+'</tbody></table></div>';
+    }).join('');
     $('wave-validation-results').innerHTML=
       '<h3>Structural rule audit</h3><div class="metric-grid backtest-metrics">'+
       metric('Alternating 6-pivot sequences',fmt(d.sequences))+
@@ -79,7 +109,10 @@
       metric('Grade B · valid sequences',fmt(d.gradeB))+
       metric('Grade C · valid sequences',fmt(d.gradeC))+'</div>'+
       '<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Structural rule</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-      '<h3>Wave 4 overlap investigation</h3><p class="muted">Wave 4 overlap results split by impulse direction. Counts are rolling observations, not unique patterns.</p>'+['bullish','bearish'].map(side=>{const x=d.directionRuleChecks[side].noWave4Overlap;const total=x.passed+x.failed;return '<div class="metric-grid backtest-metrics">'+metric(side==='bullish'?'Bullish Wave 4 · passed': 'Bearish Wave 4 · passed',fmt(x.passed))+metric(side==='bullish'?'Bullish Wave 4 · failed':'Bearish Wave 4 · failed',fmt(x.failed))+metric(side==='bullish'?'Bullish Wave 4 · pass rate':'Bearish Wave 4 · pass rate',total?(x.passed/total*100).toFixed(1)+'%':'—')+'</div>';}).join('')+['bullish','bearish'].map(side=>{const x=d.wave4Overlap[side],avg=x.count?x.sumPct/x.count:0;const title=side==='bullish'?'Bullish':'Bearish';const samples=x.examples.length?x.examples.map((ex,i)=>'<tr><td>'+ (i+1)+'</td><td>'+fmt(ex.pivotIndices[1])+' / '+fmt(ex.pivotIndices[4])+'</td><td>'+Number(ex.wave1End).toLocaleString('en-US',{maximumFractionDigits:6})+'</td><td>'+Number(ex.wave4Price).toLocaleString('en-US',{maximumFractionDigits:6})+'</td><td>'+Number(ex.overlapAmount).toLocaleString('en-US',{maximumFractionDigits:6})+'</td><td>'+ex.overlapPct.toFixed(3)+'%</td></tr>').join(''):'<tr><td colspan="6">No examples captured</td></tr>';return '<h4>'+title+' Wave 4 · overlap depth</h4><div class="metric-grid backtest-metrics">'+metric('Average overlap · Wave 1 range',avg.toFixed(3)+'%')+metric('Maximum overlap · Wave 1 range',x.maxPct.toFixed(3)+'%')+metric('Rolling overlap observations',fmt(x.count))+'</div><div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Example</th><th>Wave 1 / Wave 4 pivot index</th><th>Wave 1 end</th><th>Wave 4 price</th><th>Overlap amount</th><th>Overlap %</th></tr></thead><tbody>'+samples+'</tbody></table></div>';}).join('')+'<div class="notice"><b>How to interpret:</b> Overlap amount is measured beyond the Wave 1 price boundary and divided by the Wave 1 range. Examples are representative pivot sequences and may recur in rolling snapshots. This is diagnostic evidence, not predictive accuracy or profitability. No live signal rules were changed.</div>';
+      '<h3>Wave 4 isolated investigation</h3>'+
+      '<p class="muted">This test evaluates Wave 4 only when the same six-pivot sequence already passes Wave 2 origin, Wave 3 length and Wave 5 extension checks. This avoids mixing Wave 4 overlap with sequences that fail other core rules.</p>'+
+      isolatedRows+overlapSections+
+      '<div class="notice"><b>How to interpret:</b> The main structural table tests each rule independently. The isolated Wave 4 section uses only sequences that pass the other three core checks. Counts are rolling observations, so a sequence may recur across snapshots. These are structural diagnostics, not prediction accuracy or profitability. Live signal rules have not been changed.</div>';
   }
   async function run() {
     if(state.running)return;
