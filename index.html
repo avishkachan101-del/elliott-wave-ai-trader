@@ -13,6 +13,7 @@
     <button class="nav active" data-page="overview">▦ <span>Overview</span></button>
     <button class="nav" data-page="analysis">⌁ <span>Wave Analysis</span></button>
     <button class="nav" data-page="signals">◈ <span>Trading Signals</span></button>
+    <button class="nav" data-page="backtest">▤ <span>Backtesting</span></button>
     <button class="nav" data-page="risk">◉ <span>Risk Manager</span></button>
     <button class="nav" data-page="order-planner">⇄ <span>Limit Order</span></button>
     <div class="nav-label">ACCOUNT</div>
@@ -77,6 +78,25 @@
         <div id="journal-list" class="journal-list empty-state">No paper setups recorded. Run a scan and choose Track Market Entry or Track Limit Entry.</div>
       </article>
     </section>
+    <section id="backtest" class="page">
+      <div class="section-intro"><h2>Historical Backtesting</h2><p>Test the Elliott Wave rule engine against historical Binance candles.</p></div>
+      <div class="notice"><b>Research mode:</b> This is a historical simulation, not a forecast. It uses the current heuristic wave rules, enters at the next candle open, targets 3R, and applies a conservative stop-first rule when TP and SL are both touched in one candle. Fees are estimates; slippage, funding and spread are not included.</div>
+      <article class="panel backtest-panel">
+        <div class="panel-head"><div><h3>Backtest settings</h3><p>Start with BTCUSDT Spot and a 1-hour chart.</p></div><span class="tag purple">BETA</span></div>
+        <div class="backtest-controls">
+          <div class="field"><label for="backtest-market">Market</label><select id="backtest-market"><option value="spot">Binance Spot</option><option value="futures">Binance USDⓈ-M Futures</option></select></div>
+          <div class="field"><label for="backtest-symbol">Symbol</label><input id="backtest-symbol" value="BTCUSDT" maxlength="20"></div>
+          <div class="field"><label for="backtest-timeframe">Timeframe</label><select id="backtest-timeframe"></select></div>
+          <div class="field"><label for="backtest-candles">Historical candles</label><select id="backtest-candles"><option value="500">500</option><option value="1000" selected>1,000</option><option value="1500">1,500</option></select></div>
+          <div class="field"><label for="backtest-fee">Estimated fee per side (%)</label><input id="backtest-fee" type="number" min="0" max="1" step="0.001" value="0.1"></div>
+        </div>
+        <button class="primary" id="backtest-run">Run historical backtest</button>
+        <div id="backtest-status" class="scan-status">Ready. Historical candles will be downloaded from Binance when you run the test.</div>
+        <div id="backtest-summary" class="backtest-summary">No backtest has been run yet.</div>
+        <div id="backtest-metrics" class="metric-grid backtest-metrics"></div>
+        <div id="backtest-results" class="backtest-results empty-state">Backtest results will appear here.</div>
+      </article>
+    </section>
     <section id="order-planner" class="page">
       <div class="section-intro"><h2>Limit Order Planner</h2><p>Build and review a risk-managed order before sending anything to an exchange.</p></div>
       <div class="notice"><b>Preview mode:</b> This tool only calculates an order plan. It does not connect to Binance, place orders, or move funds.</div>
@@ -132,4 +152,5 @@
 <script src="app.js?v=signal-journal-20261221"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
 <script src="signal-journal.js?v=journal1"></script>
+<script src="backtest.js?v=backtest1"></script>
 </body></html>
