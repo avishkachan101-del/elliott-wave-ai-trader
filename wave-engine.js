@@ -68,7 +68,9 @@
   // Count structural rule outcomes independently across alternating six-pivot sequences.
   // Descriptive diagnostics only; these are not predictive accuracy measurements.
   function diagnose(swings){
-    const report={sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}}};
+    const ruleKeys=['wave2WithinStart','wave3NotShortest','noWave4Overlap','wave5ExtendsWave3'];
+    const blankChecks=()=>Object.fromEntries(ruleKeys.map(k=>[k,{passed:0,failed:0}]));
+    const report={sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:blankChecks(),directionRuleChecks:{bullish:blankChecks(),bearish:blankChecks()}};
     for(let i=Math.max(0,swings.length-30);i<=swings.length-6;i++){
       const pts=swings.slice(i,i+6); if(pts.length!==6)continue;
       for(const direction of ['bullish','bearish']){
@@ -81,7 +83,7 @@
         if(![w1,w2,w3,w4,w5].every(x=>Number.isFinite(x)&&x>0))continue;
         const rules={wave2WithinStart:direction==='bullish'?p2>p0:p2<p0,wave3NotShortest:w3>=Math.min(w1,w5),noWave4Overlap:direction==='bullish'?p4>p1:p4<p1,wave5ExtendsWave3:direction==='bullish'?p5>p3:p5<p3};
         report.sequences++; if(direction==='bullish')report.bullishSequences++;else report.bearishSequences++;
-        for(const [key,passed] of Object.entries(rules))report.ruleChecks[key][passed?'passed':'failed']++;
+        for(const [key,passed] of Object.entries(rules)){const outcome=passed?'passed':'failed';report.ruleChecks[key][outcome]++;report.directionRuleChecks[direction][key][outcome]++;}
         if(Object.values(rules).every(Boolean)){
           report.fullyValid++; const fib=[w2/w1>=.382&&w2/w1<=.786,w3/w1>=1.618&&w3/w1<=2.618,w4/w3>=.236&&w4/w3<=.5].filter(Boolean).length;
           if(fib===3)report.gradeA++;else if(fib===2)report.gradeB++;else report.gradeC++;
