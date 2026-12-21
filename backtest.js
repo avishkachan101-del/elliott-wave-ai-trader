@@ -55,7 +55,7 @@
         if(hitStop){exit=plan.stop;exitIndex=j;result='sl';break;}
         if(hitTarget){exit=target;exitIndex=j;result='tp3';break;}
       }
-      if(exit===null){i++;continue;}
+      if(exit===null){break;}
       const grossR=(bullish?exit-entry:entry-exit)/risk;
       const feeCostR=((entry+exit)*(feePercent/100))/risk;
       trades.push({direction:plan.direction,entry,stop:plan.stop,target,exit,result,grossR,netR:grossR-feeCostR,entryTime:entryBar.time,exitTime:bars[exitIndex].time});
