@@ -67,15 +67,15 @@
       <div class="section-intro"><h2>Trading signals</h2><p>Illustrative setups only. No broker connection or automatic execution.</p></div>
       <div class="panel"><div class="panel-head"><div><h3>Latest scanner result</h3><p>Most recent result from the current browser session</p></div><span class="tag">LIVE SCAN</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
       <article class="panel journal-panel">
-        <div class="panel-head"><div><h3>Paper Signal Journal</h3><p>Save setups and manually record what price reached.</p></div><span class="tag purple">PAPER TRACKING</span></div>
-        <div class="notice journal-notice"><b>Local demo journal:</b> Records are saved only in this browser on this device. No exchange orders are placed and outcomes are not detected automatically. Update each result yourself after checking the chart.</div>
+        <div class="panel-head"><div><h3>Paper Signal Journal</h3><p>Valid scanner setups are saved automatically; record the observed outcome after checking the chart.</p></div><span class="tag purple">PAPER TRACKING</span></div>
+        <div class="notice journal-notice"><b>Local paper journal:</b> Valid signals are saved automatically in this browser on this device. No exchange orders are placed and outcomes are not detected automatically. Update each result yourself after checking the chart.</div>
         <div class="journal-metrics">
           <div class="metric"><span>Recorded setups</span><strong id="journal-total">0</strong></div>
           <div class="metric"><span>TP outcomes</span><strong id="journal-wins">0</strong></div>
           <div class="metric"><span>SL outcomes</span><strong id="journal-losses">0</strong></div>
           <div class="metric"><span>Win rate · closed only</span><strong id="journal-winrate">—</strong></div>
         </div>
-        <div id="journal-list" class="journal-list empty-state">No paper setups recorded. Run a scan and choose Track Market Entry or Track Limit Entry.</div>
+        <div id="journal-list" class="journal-list empty-state">No signals recorded yet. Valid scanner signals will be saved automatically.</div>
       </article>
     </section>
     <section id="backtest" class="page">
@@ -161,7 +161,7 @@
 <script src="wave-engine.js?v=wave4-isolated-audit-v5-20261221"></script>
 <script src="app.js?v=shared-trade-plan-v1-20261221"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
-<script src="signal-journal.js?v=journal1"></script>
+<script src="signal-journal.js?v=journal2-auto-track"></script>
 <script src="backtest.js?v=entry-quality-v1-20261221"></script>
 <script src="wave-validation.js?v=wave4-isolated-audit-v5-20261221"></script>
 </body></html>
