@@ -95,7 +95,7 @@ function updateSignalWidgets(plan,asset,time,mode,reason,currentPrice=null){
  const journalActions=plan&&plan.valid?'<div class="journal-add-actions"><b>Record this setup for paper tracking</b><button type="button" class="secondary" data-journal-add data-entry-type="market" data-symbol="'+asset+'" data-timeframe="'+time+'" data-market="'+mode+'" data-direction="'+plan.direction+'" data-entry="'+plan.entry+'" data-stop="'+plan.stop+'" data-tp1="'+plan.tp1+'" data-tp2="'+plan.tp2+'" data-tp3="'+plan.tp3+'">＋ Track Market Entry</button>'+(plan.limitEntry?'<button type="button" class="secondary" data-journal-add data-entry-type="limit" data-symbol="'+asset+'" data-timeframe="'+time+'" data-market="'+mode+'" data-direction="'+plan.direction+'" data-entry="'+plan.limitEntry+'" data-stop="'+plan.limitStop+'" data-tp1="'+plan.limitTp1+'" data-tp2="'+plan.limitTp2+'" data-tp3="'+plan.limitTp3+'">＋ Track Limit Entry</button>':'')+'</div>':'';
  const latest=$('signal-card'),history=$('signal-history');
  if(latest){latest.className='signal-widget';latest.innerHTML=html+journalActions;}
- if(history){history.className='signal-widget';history.innerHTML=html;}
+ if(history){history.className='signal-widget';history.innerHTML=html+journalActions;}
 }
 function calculateRisk(){
  const bal=Number($('balance').value),risk=Number($('risk-percent').value),entry=Number($('entry').value),stop=Number($('stop').value);
