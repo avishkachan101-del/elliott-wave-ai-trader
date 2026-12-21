@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WavePilot AI — Elliott Wave Trading Intelligence</title>
-<link rel="stylesheet" href="styles.css?v=limit-status-20261220">
+<link rel="stylesheet" href="styles.css?v=signal-journal-20261221">
 </head>
 <body>
 <div class="app-shell">
@@ -64,7 +64,18 @@
     </section>
     <section id="signals" class="page">
       <div class="section-intro"><h2>Trading signals</h2><p>Illustrative setups only. No broker connection or automatic execution.</p></div>
-      <div class="panel"><div class="panel-head"><div><h3>Signal history</h3><p>Signals created during this browser session</p></div><span class="tag">SESSION LOG</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
+      <div class="panel"><div class="panel-head"><div><h3>Latest scanner result</h3><p>Most recent result from the current browser session</p></div><span class="tag">LIVE SCAN</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
+      <article class="panel journal-panel">
+        <div class="panel-head"><div><h3>Paper Signal Journal</h3><p>Save setups and manually record what price reached.</p></div><span class="tag purple">PAPER TRACKING</span></div>
+        <div class="notice journal-notice"><b>Local demo journal:</b> Records are saved only in this browser on this device. No exchange orders are placed and outcomes are not detected automatically. Update each result yourself after checking the chart.</div>
+        <div class="journal-metrics">
+          <div class="metric"><span>Recorded setups</span><strong id="journal-total">0</strong></div>
+          <div class="metric"><span>TP outcomes</span><strong id="journal-wins">0</strong></div>
+          <div class="metric"><span>SL outcomes</span><strong id="journal-losses">0</strong></div>
+          <div class="metric"><span>Win rate · closed only</span><strong id="journal-winrate">—</strong></div>
+        </div>
+        <div id="journal-list" class="journal-list empty-state">No paper setups recorded. Run a scan and choose Track Market Entry or Track Limit Entry.</div>
+      </article>
     </section>
     <section id="order-planner" class="page">
       <div class="section-intro"><h2>Limit Order Planner</h2><p>Build and review a risk-managed order before sending anything to an exchange.</p></div>
@@ -120,4 +131,5 @@
 <script src="wave-engine.js?v=fibquality1"></script>
 <script src="app.js?v=limit-status-20261220"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
+<script src="signal-journal.js?v=journal1"></script>
 </body></html>
