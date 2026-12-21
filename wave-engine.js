@@ -67,26 +67,76 @@
   }
   // Count structural rule outcomes independently across alternating six-pivot sequences.
   // Descriptive diagnostics only; these are not predictive accuracy measurements.
+  // Independent rule audit plus an isolated Wave 4 test.
+  // The isolated test only evaluates Wave 4 after Wave 2, Wave 3 and Wave 5 checks pass.
   function diagnose(swings){
     const ruleKeys=['wave2WithinStart','wave3NotShortest','noWave4Overlap','wave5ExtendsWave3'];
     const blankChecks=()=>Object.fromEntries(ruleKeys.map(k=>[k,{passed:0,failed:0}]));
-    const report={sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:blankChecks(),directionRuleChecks:{bullish:blankChecks(),bearish:blankChecks()},wave4Overlap:{bullish:{count:0,sumPct:0,maxPct:0,examples:[]},bearish:{count:0,sumPct:0,maxPct:0,examples:[]}}};
+    const report={
+      sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,
+      ruleChecks:blankChecks(),
+      directionRuleChecks:{bullish:blankChecks(),bearish:blankChecks()},
+      wave4Isolated:{bullish:{passed:0,failed:0},bearish:{passed:0,failed:0}},
+      wave4Overlap:{
+        bullish:{count:0,sumPct:0,maxPct:0,examples:[]},
+        bearish:{count:0,sumPct:0,maxPct:0,examples:[]}
+      }
+    };
     for(let i=Math.max(0,swings.length-30);i<=swings.length-6;i++){
-      const pts=swings.slice(i,i+6); if(pts.length!==6)continue;
+      const pts=swings.slice(i,i+6);
+      if(pts.length!==6)continue;
       for(const direction of ['bullish','bearish']){
         const expected=direction==='bullish'?['L','H','L','H','L','H']:['H','L','H','L','H','L'];
         if(pts.some((p,j)=>p.type!==expected[j]))continue;
         const [p0,p1,p2,p3,p4,p5]=pts.map(p=>p.price);
-        const impulseShape=direction==='bullish'?p1>p0&&p2<p1&&p3>p1&&p4<p3:p1<p0&&p2>p1&&p3<p1&&p4>p3;
+        const impulseShape=direction==='bullish'
+          ?p1>p0&&p2<p1&&p3>p1&&p4<p3
+          :p1<p0&&p2>p1&&p3<p1&&p4>p3;
         if(!impulseShape)continue;
         const w1=Math.abs(p1-p0),w2=Math.abs(p2-p1),w3=Math.abs(p3-p2),w4=Math.abs(p4-p3),w5=Math.abs(p5-p4);
         if(![w1,w2,w3,w4,w5].every(x=>Number.isFinite(x)&&x>0))continue;
-        const rules={wave2WithinStart:direction==='bullish'?p2>p0:p2<p0,wave3NotShortest:w3>=Math.min(w1,w5),noWave4Overlap:direction==='bullish'?p4>p1:p4<p1,wave5ExtendsWave3:direction==='bullish'?p5>p3:p5<p3};
-        report.sequences++; if(direction==='bullish')report.bullishSequences++;else report.bearishSequences++;
-        for(const [key,passed] of Object.entries(rules)){const outcome=passed?'passed':'failed';report.ruleChecks[key][outcome]++;report.directionRuleChecks[direction][key][outcome]++;}
-        if(!rules.noWave4Overlap){const amount=direction==='bullish'?p1-p4:p4-p1;const pct=amount/w1*100;const bucket=report.wave4Overlap[direction];bucket.count++;bucket.sumPct+=pct;bucket.maxPct=Math.max(bucket.maxPct,pct);if(bucket.examples.length<3)bucket.examples.push({pivotIndices:pts.map(p=>p.index),wave1Start:p0,wave1End:p1,wave4Price:p4,overlapAmount:amount,overlapPct:pct});}
+        const rules={
+          wave2WithinStart:direction==='bullish'?p2>p0:p2<p0,
+          wave3NotShortest:w3>=Math.min(w1,w5),
+          noWave4Overlap:direction==='bullish'?p4>p1:p4<p1,
+          wave5ExtendsWave3:direction==='bullish'?p5>p3:p5<p3
+        };
+        report.sequences++;
+        if(direction==='bullish')report.bullishSequences++;else report.bearishSequences++;
+        for(const [key,passed] of Object.entries(rules)){
+          const outcome=passed?'passed':'failed';
+          report.ruleChecks[key][outcome]++;
+          report.directionRuleChecks[direction][key][outcome]++;
+        }
+        // Isolate Wave 4: exclude sequences that already fail another core impulse rule.
+        const eligibleForWave4=rules.wave2WithinStart&&rules.wave3NotShortest&&rules.wave5ExtendsWave3;
+        if(eligibleForWave4){
+          const isolated=report.wave4Isolated[direction];
+          if(rules.noWave4Overlap) isolated.passed++;
+          else {
+            isolated.failed++;
+            const amount=direction==='bullish'?p1-p4:p4-p1;
+            const pct=amount/w1*100;
+            const bucket=report.wave4Overlap[direction];
+            bucket.count++;
+            bucket.sumPct+=pct;
+            bucket.maxPct=Math.max(bucket.maxPct,pct);
+            const example={
+              pivotIndices:pts.map(p=>p.index),
+              wave1Start:p0,wave1End:p1,wave4Price:p4,
+              overlapAmount:amount,overlapPct:pct
+            };
+            const key=example.pivotIndices.join('-');
+            if(!bucket.examples.some(x=>x.pivotIndices.join('-')===key)){
+              bucket.examples.push(example);
+              bucket.examples.sort((a,b)=>b.overlapPct-a.overlapPct);
+              bucket.examples=bucket.examples.slice(0,3);
+            }
+          }
+        }
         if(Object.values(rules).every(Boolean)){
-          report.fullyValid++; const fib=[w2/w1>=.382&&w2/w1<=.786,w3/w1>=1.618&&w3/w1<=2.618,w4/w3>=.236&&w4/w3<=.5].filter(Boolean).length;
+          report.fullyValid++;
+          const fib=[w2/w1>=.382&&w2/w1<=.786,w3/w1>=1.618&&w3/w1<=2.618,w4/w3>=.236&&w4/w3<=.5].filter(Boolean).length;
           if(fib===3)report.gradeA++;else if(fib===2)report.gradeB++;else report.gradeC++;
         }
       }
