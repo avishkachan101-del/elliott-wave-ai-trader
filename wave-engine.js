@@ -70,7 +70,7 @@
   function diagnose(swings){
     const ruleKeys=['wave2WithinStart','wave3NotShortest','noWave4Overlap','wave5ExtendsWave3'];
     const blankChecks=()=>Object.fromEntries(ruleKeys.map(k=>[k,{passed:0,failed:0}]));
-    const report={sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:blankChecks(),directionRuleChecks:{bullish:blankChecks(),bearish:blankChecks()}};
+    const report={sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:blankChecks(),directionRuleChecks:{bullish:blankChecks(),bearish:blankChecks()},wave4Overlap:{bullish:{count:0,sumPct:0,maxPct:0,examples:[]},bearish:{count:0,sumPct:0,maxPct:0,examples:[]}}};
     for(let i=Math.max(0,swings.length-30);i<=swings.length-6;i++){
       const pts=swings.slice(i,i+6); if(pts.length!==6)continue;
       for(const direction of ['bullish','bearish']){
@@ -84,6 +84,7 @@
         const rules={wave2WithinStart:direction==='bullish'?p2>p0:p2<p0,wave3NotShortest:w3>=Math.min(w1,w5),noWave4Overlap:direction==='bullish'?p4>p1:p4<p1,wave5ExtendsWave3:direction==='bullish'?p5>p3:p5<p3};
         report.sequences++; if(direction==='bullish')report.bullishSequences++;else report.bearishSequences++;
         for(const [key,passed] of Object.entries(rules)){const outcome=passed?'passed':'failed';report.ruleChecks[key][outcome]++;report.directionRuleChecks[direction][key][outcome]++;}
+        if(!rules.noWave4Overlap){const amount=direction==='bullish'?p1-p4:p4-p1;const pct=amount/w1*100;const bucket=report.wave4Overlap[direction];bucket.count++;bucket.sumPct+=pct;bucket.maxPct=Math.max(bucket.maxPct,pct);if(bucket.examples.length<3)bucket.examples.push({pivotIndices:pts.map(p=>p.index),wave1Start:p0,wave1End:p1,wave4Price:p4,overlapAmount:amount,overlapPct:pct});}
         if(Object.values(rules).every(Boolean)){
           report.fullyValid++; const fib=[w2/w1>=.382&&w2/w1<=.786,w3/w1>=1.618&&w3/w1<=2.618,w4/w3>=.236&&w4/w3<=.5].filter(Boolean).length;
           if(fib===3)report.gradeA++;else if(fib===2)report.gradeB++;else report.gradeC++;
