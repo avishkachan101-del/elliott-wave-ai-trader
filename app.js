@@ -31,7 +31,7 @@ function buildTradePlan(bars,candidate){
  if(!candidate||!Array.isArray(bars)||bars.length<20)return null;
  const grade=candidate.fibQuality?.grade||'C';
  // Conservative signal gate: only Fibonacci grades A/B may receive an entry plan.
- if(!['A','B'].includes(grade))return {valid:false,reasonType:'filter',reason:'Signal Filter blocked this setup: Fibonacci grade '+grade+' ('+(candidate.fibQuality?.passed??0)+'/3). Only Grade A or B candidates can receive an entry plan.'};
+ if(!['A','B'].includes(grade))return {valid:false,reasonType:'filter',reason:'Signal Filter blocked this setup: Fibonacci grade '+grade+' ('+(candidate.fibQuality?.passed??0)+'/3). Only Grade A or B candidates can receive an entry plan.',currentPrice:bars[bars.length-1].close,invalidation:candidate.points?.[5]?.price??null};
  const p=candidate.points,entry=bars[bars.length-1].close, bullish=candidate.direction==='bullish';
  // 14-period ATR; use completed candle ranges from the same exchange feed.
  const recent=bars.slice(-15);let tr=0;
