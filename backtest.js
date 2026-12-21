@@ -19,21 +19,9 @@
     return rows.map(r=>({time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5])}));
   }
   function makePlan(bars,candidate) {
-    const grade=candidate.fibQuality?.grade||'C';
-    // Match the live Signal Filter: backtest only Grade A/B candidates.
-    if(!['A','B'].includes(grade))return null;
-    const bullish=candidate.direction==='bullish', entry=bars[bars.length-1].close;
-    const recent=bars.slice(-15); let tr=0;
-    for(let i=1;i<recent.length;i++){
-      const b=recent[i],prev=recent[i-1].close;
-      tr+=Math.max(b.high-b.low,Math.abs(b.high-prev),Math.abs(b.low-prev));
-    }
-    const atr=tr/Math.max(1,recent.length-1),wave5=candidate.points[5].price;
-    if((bullish&&entry<=wave5)||(!bullish&&entry>=wave5))return null;
-    const buffer=Math.max(atr*.5,entry*.001),stop=bullish?wave5-buffer:wave5+buffer;
-    const risk=Math.abs(entry-stop);
-    if(!(risk>0&&Number.isFinite(risk)))return null;
-    return {direction:candidate.direction,stop,risk};
+    const shared=window.WavePilotEngine.buildTradePlan(bars,candidate);
+    if(!shared||!shared.valid)return null;
+    return {direction:shared.direction,stop:shared.stop,risk:shared.riskDistance};
   }
   function simulate(bars,feePercent) {
     const trades=[]; let i=80;
