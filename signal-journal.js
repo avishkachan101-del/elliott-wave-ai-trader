@@ -59,7 +59,7 @@
     const rows = read();
     // Imported legacy examples are displayed for reference but excluded from live-test performance metrics.
     const measured = rows.filter(x => x.source !== 'manual_import');
-    const verifiedRows = measured.filter(x => x.reviewStatus === 'outcome_found');
+    const verifiedRows = measured.filter(x => x.reviewStatus === 'outcome_found' && (x.source !== 'auto' || x.signalTimeSource === 'scanner_recorded_at'));
     const wins = verifiedRows.filter(x => ['tp1','tp2','tp3'].includes(x.result)).length;
     const losses = verifiedRows.filter(x => x.result === 'sl').length, closed = wins + losses;
     $('journal-total').textContent = measured.length;
@@ -72,7 +72,7 @@
     root.innerHTML = rows.slice().reverse().map(row => {
       const result = row.result || 'open';
       const origin = row.source === 'manual_import' ? 'MANUALLY IMPORTED · SIGNAL TIME NOT SUPPLIED' : row.source === 'auto' ? 'AUTO-RECORDED SIGNAL' : 'MANUALLY TRACKED';
-      const verified = row.reviewStatus === 'outcome_found';
+      const verified = row.reviewStatus === 'outcome_found' && (row.source !== 'auto' || row.signalTimeSource === 'scanner_recorded_at');
       const outcomeLabel = row.source === 'manual_import' ? 'Imported example · not verified' : row.reviewStatus === 'needs_timestamp_check' || (row.source === 'auto' && row.signalTimeSource !== 'scanner_recorded_at') ? 'Signal time required' : row.reviewStatus === 'waiting_for_limit' ? 'Waiting for limit entry' : verified ? ({tp1:'TP1 reached',tp2:'TP2 reached',tp3:'TP3 reached',sl:'Stop loss reached'})[result] || 'Outcome recorded' : row.reviewStatus === 'review_error' ? 'Review unavailable' : row.entryType === 'limit' && !row.filledAt ? 'Awaiting limit entry' : 'Monitoring · awaiting outcome';
       const outcomeTone = row.source === 'manual_import' || row.reviewStatus === 'needs_timestamp_check' || (row.source === 'auto' && row.signalTimeSource !== 'scanner_recorded_at') || row.reviewStatus === 'review_error' ? 'neutral' : row.reviewStatus === 'waiting_for_limit' ? 'pending' : verified && result === 'sl' ? 'loss' : verified && ['tp1','tp2','tp3'].includes(result) ? 'win' : 'monitoring';
       const outcomeMeta = verified ? 'BINANCE HISTORICAL DATA · FIRST HIT' : row.reviewStatus === 'needs_timestamp_check' || (row.source === 'auto' && row.signalTimeSource !== 'scanner_recorded_at') ? 'SIGNAL TIME NOT CONFIRMED · REVIEW PAUSED' : row.reviewStatus === 'review_error' ? 'DATA CHECK REQUIRED' : row.source === 'manual_import' ? 'MANUAL IMPORT · EXCLUDED FROM STATS' : 'AUTOMATIC MONITORING';
