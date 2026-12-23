@@ -37,6 +37,12 @@
     row.tp2 = 0.06537429;
     row.tp3 = 0.06705429;
     row.limitTestMigrated = true;
+    // Discard any result produced from the earlier MARKET plan; it must not carry over to the LIMIT test.
+    row.result = 'open';
+    row.filledAt = null;
+    row.fillPrice = null;
+    row.outcomeAt = null;
+    row.reviewedAt = null;
     row.reviewStatus = 'needs_timestamp_check';
     row.note = 'Converted to the user-selected OPUSDT 15m LIMIT paper test. Assumed fill was based on the reported candle low 0.0618. Historical review is paused until the original signal timestamp is verified.';
     write(rows);
@@ -45,8 +51,9 @@
     const rows = read();
     // Imported legacy examples are displayed for reference but excluded from live-test performance metrics.
     const measured = rows.filter(x => x.source !== 'manual_import');
-    const wins = measured.filter(x => ['tp1','tp2','tp3'].includes(x.result)).length;
-    const losses = measured.filter(x => x.result === 'sl').length, closed = wins + losses;
+    const verifiedRows = measured.filter(x => x.reviewStatus === 'outcome_found');
+    const wins = verifiedRows.filter(x => ['tp1','tp2','tp3'].includes(x.result)).length;
+    const losses = verifiedRows.filter(x => x.result === 'sl').length, closed = wins + losses;
     $('journal-total').textContent = measured.length;
     $('journal-wins').textContent = wins;
     $('journal-losses').textContent = losses;
