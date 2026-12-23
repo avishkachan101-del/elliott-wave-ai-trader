@@ -37,7 +37,8 @@
     row.tp2 = 0.06537429;
     row.tp3 = 0.06705429;
     row.limitTestMigrated = true;
-    row.note = 'Converted to the user-selected OPUSDT 15m LIMIT paper test. Assumed fill was based on the reported candle low 0.0618. Signal timestamp retained from the original automatic journal record; verify it matches the original scan time before relying on historical review.';
+    row.reviewStatus = 'needs_timestamp_check';
+    row.note = 'Converted to the user-selected OPUSDT 15m LIMIT paper test. Assumed fill was based on the reported candle low 0.0618. Historical review is paused until the original signal timestamp is verified.';
     write(rows);
   };
   function render() {
@@ -56,8 +57,8 @@
     root.innerHTML = rows.slice().reverse().map(row => {
       const result = row.result || 'open';
       const origin = row.source === 'manual_import' ? 'MANUALLY IMPORTED · SIGNAL TIME NOT SUPPLIED' : row.source === 'auto' ? 'AUTO-RECORDED SIGNAL' : 'MANUALLY TRACKED';
-      const outcomeLabel = ({open:'Still monitoring',tp1:'TP1 reached',tp2:'TP2 reached',tp3:'Final TP reached',sl:'Stop loss reached',unfilled:'Limit not filled',expired:'Expired / cancelled'})[result] || result.toUpperCase();
-      return '<article class="journal-row"><div class="journal-row-top"><div><b>'+(row.signalNumber?'Signal #'+escapeHtml(row.signalNumber)+' · ':'')+escapeHtml(row.symbol)+' · '+escapeHtml(row.timeframe)+'</b><small>'+escapeHtml(row.direction.toUpperCase())+' · '+escapeHtml(row.entryType.toUpperCase())+' ENTRY · '+origin+'</small></div><button type="button" class="journal-remove" data-journal-remove="'+escapeHtml(row.id)+'" aria-label="Remove journal row">×</button></div><div class="journal-prices"><span>Entry <b>'+price(row.entry)+'</b></span><span>SL <b>'+price(row.stop)+'</b></span><span>TP1 <b>'+price(row.tp1)+'</b></span><span>TP2 <b>'+price(row.tp2)+'</b></span><span>TP3 <b>'+price(row.tp3)+'</b></span></div><label class="journal-result-label">Observed outcome <select data-journal-result="'+escapeHtml(row.id)+'"><option value="open" '+(result==='open'?'selected':'')+'>Still monitoring</option><option value="tp1" '+(result==='tp1'?'selected':'')+'>TP1 reached</option><option value="tp2" '+(result==='tp2'?'selected':'')+'>TP2 reached</option><option value="tp3" '+(result==='tp3'?'selected':'')+'>Final TP reached</option><option value="sl" '+(result==='sl'?'selected':'')+'>Stop loss reached</option><option value="unfilled" '+(result==='unfilled'?'selected':'')+'>Limit not filled</option><option value="expired" '+(result==='expired'?'selected':'')+'>Expired / cancelled</option></select></label><small class="journal-note">'+escapeHtml(row.note || outcomeLabel)+'</small></article>';
+      const outcomeLabel = row.source === 'manual_import' ? 'Imported example · not automatically verified' : row.reviewStatus === 'needs_timestamp_check' ? 'Timestamp check required' : row.reviewStatus === 'waiting_for_limit' ? 'Waiting for limit entry' : ({open:'Awaiting automatic review',tp1:'TP1 reached',tp2:'TP2 reached',tp3:'TP3 reached',sl:'Stop loss reached',unfilled:'Limit not filled',expired:'Expired / cancelled'})[result] || result.toUpperCase();
+      return '<article class="journal-row"><div class="journal-row-top"><div><b>'+(row.signalNumber?'Signal #'+escapeHtml(row.signalNumber)+' · ':'')+escapeHtml(row.symbol)+' · '+escapeHtml(row.timeframe)+'</b><small>'+escapeHtml(row.direction.toUpperCase())+' · '+escapeHtml(row.entryType.toUpperCase())+' ENTRY · '+origin+'</small></div><button type="button" class="journal-remove" data-journal-remove="'+escapeHtml(row.id)+'" aria-label="Remove journal row">×</button></div><div class="journal-prices"><span>Entry <b>'+price(row.entry)+'</b></span><span>SL <b>'+price(row.stop)+'</b></span><span>TP1 <b>'+price(row.tp1)+'</b></span><span>TP2 <b>'+price(row.tp2)+'</b></span><span>TP3 <b>'+price(row.tp3)+'</b></span></div><div class="journal-result-label"><span>Observed outcome</span><b class="journal-outcome-value">'+escapeHtml(outcomeLabel)+'</b></div><small class="journal-note">'+escapeHtml(row.note || outcomeLabel)+'</small></article>';
     }).join('');
   }
   function addManualSetup(data, button) {
@@ -82,12 +83,6 @@
     if (add) { const d=add.dataset; addManualSetup({symbol:d.symbol,timeframe:d.timeframe,market:d.market,direction:d.direction,entryType:d.entryType,entry:d.entry,stop:d.stop,tp1:d.tp1,tp2:d.tp2,tp3:d.tp3},add); }
     const remove = event.target.closest('[data-journal-remove]');
     if (remove && confirm('Remove this paper journal record?')) { write(read().filter(row => row.id !== remove.dataset.journalRemove)); render(); }
-  });
-  document.addEventListener('change', event => {
-    const select = event.target.closest('[data-journal-result]');
-    if (!select) return;
-    const rows = read(), row = rows.find(item => item.id === select.dataset.journalResult);
-    if (row) { row.result = select.value; if (write(rows)) render(); }
   });
   seedConfirmedTrades();
   migrateKnownOpusdtLimitTest();
