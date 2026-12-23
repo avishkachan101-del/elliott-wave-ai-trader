@@ -53,12 +53,15 @@
     controls.innerHTML = '<button id="journal-review-button" class="primary" type="button">Review historical outcomes</button><span id="journal-review-status" role="status">Checks saved paper signals against closed Binance candles. No exchange orders are placed.</span>';
     list.parentNode.insertBefore(controls, list);
     $('journal-review-button').addEventListener('click', review);
+    // Automatically check new/ongoing paper signals when the journal opens and while the tab stays visible.
+    window.setTimeout(review, 1200);
+    window.setInterval(() => { if (!document.hidden) review(); }, 60000);
   }
   async function review() {
     const button = $('journal-review-button'), status = $('journal-review-status');
     if (button.disabled) return;
     const rows = read();
-    const pending = rows.filter(r => r.result === 'open' && r.source !== 'manual_import');
+    const pending = rows.filter(r => r.result === 'open' && r.source !== 'manual_import' && r.reviewStatus !== 'needs_timestamp_check');
     if (!pending.length) { status.textContent = 'No eligible open signals to review. New signals will appear here when saved.'; return; }
     button.disabled = true;
     let reviewed = 0, outcomes = 0, waiting = 0, errors = 0;
