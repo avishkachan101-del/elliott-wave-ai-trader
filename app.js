@@ -99,7 +99,7 @@ function calculateRisk(){
  $('risk-output').innerHTML='<span>Risk amount</span><strong>$'+fmt(amount)+'</strong><span>Stop distance</span><strong>'+fmt(Math.abs(entry-stop))+'</strong><span>Position quantity</span><strong>'+qty.toFixed(6)+' units</strong><small>Illustrative calculation excluding fees, slippage, leverage, lot sizes and contract specifications. Verify with your exchange before use.</small>';
  $('risk-preview').textContent='$'+fmt(amount);$('risk-preview-pct').textContent=risk.toFixed(2)+'%';$('balance-preview').textContent='$'+fmt(bal);$('risk-metric').textContent=risk.toFixed(1)+'%';
 }
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));const labels={overview:'Overview',analysis:'Wave Analysis',signals:'Trading Signals',backtest:'Backtesting',risk:'Risk Manager',plans:'Plans & Billing',settings:'Settings'};$('page-title').textContent=labels[id]||'Overview';if(id==='overview')setTimeout(()=>{if(tvWidget&&tvWidget.resize)try{tvWidget.resize()}catch(e){}},100);}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));const labels={overview:'Overview',analysis:'Wave Analysis',signals:'Trading Signals',risk:'Risk Manager',plans:'Plans & Billing',settings:'Settings'};$('page-title').textContent=labels[id]||'Overview';if(id==='overview')setTimeout(()=>{if(tvWidget&&tvWidget.resize)try{tvWidget.resize()}catch(e){}},100);}
 
 let autoScanRunning=false;
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
