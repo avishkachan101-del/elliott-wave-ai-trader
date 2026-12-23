@@ -21,7 +21,9 @@
     ];
     let changed = false;
     for (const item of imports) {
-      if (!rows.some(row => row.id === item.id || (row.symbol === item.symbol && row.timeframe === item.timeframe && row.entry === item.entry && row.stop === item.stop))) {
+      if (!rows.some(row => row.id === item.id ||
+        (row.symbol === item.symbol && row.timeframe === item.timeframe && row.entry === item.entry && row.stop === item.stop) ||
+        (item.symbol === 'OPUSDT' && row.symbol === 'OPUSDT' && row.timeframe === '15m' && Number(row.stop) === 0.06033429))) {
         rows.push({...item,key:[item.symbol,item.timeframe,item.direction,item.entryType,item.entry,item.stop].join('|'),createdAt:new Date().toISOString()});
         changed = true;
       }
