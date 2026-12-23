@@ -13,8 +13,8 @@
     if (!market) throw new Error('This market is not supported by automatic review.');
     if (!intervals.has(row.timeframe)) throw new Error('Unsupported timeframe: ' + row.timeframe);
     const base = market === 'futures' ? 'https://fapi.binance.com/fapi/v1/klines' : 'https://api.binance.com/api/v3/klines';
-    const start = Date.parse(row.createdAt);
-    if (!Number.isFinite(start)) throw new Error('Signal timestamp is missing.');
+    const start = Date.parse(row.signalTime);
+    if (!Number.isFinite(start) || row.signalTimeSource !== 'scanner_recorded_at') throw new Error('A confirmed signal timestamp is required before historical outcome review.');
     const url = base + '?symbol=' + encodeURIComponent(row.symbol) + '&interval=' + encodeURIComponent(row.timeframe) + '&startTime=' + (start + 1) + '&limit=1000';
     const response = await fetch(url);
     if (!response.ok) throw new Error('Binance data request failed (' + response.status + ').');
@@ -61,7 +61,7 @@
     const button = $('journal-review-button'), status = $('journal-review-status');
     if (button.disabled) return;
     const rows = read();
-    const pending = rows.filter(r => r.result === 'open' && r.source !== 'manual_import' && r.reviewStatus !== 'needs_timestamp_check');
+    const pending = rows.filter(r => r.result === 'open' && r.source === 'auto' && r.signalTimeSource === 'scanner_recorded_at' && Number.isFinite(Date.parse(r.signalTime)));
     if (!pending.length) { status.textContent = 'No eligible open signals to review. New signals will appear here when saved.'; return; }
     button.disabled = true;
     let reviewed = 0, outcomes = 0, waiting = 0, errors = 0;
