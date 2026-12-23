@@ -29,22 +29,29 @@
   };
   const migrateKnownOpusdtLimitTest = () => {
     const rows = read();
-    const row = rows.find(x => x.symbol === 'OPUSDT' && x.timeframe === '15m' && x.source === 'auto' && x.entryType === 'market' && Number(x.entry) === 0.0622 && Number(x.stop) === 0.06033429);
-    if (!row || row.limitTestMigrated) return;
+    const row = rows.find(x => x.symbol === 'OPUSDT' && x.timeframe === '15m' && x.source === 'auto' && Number(x.stop) === 0.06033429);
+    if (!row) return;
+    // Always repair this known test row: an older cached reviewer may have stored a false MARKET SL outcome.
+    const changed = row.entryType !== 'limit' || Number(row.entry) !== 0.06201429 ||
+      Number(row.tp1) !== 0.06369429 || Number(row.tp2) !== 0.06537429 ||
+      Number(row.tp3) !== 0.06705429 || row.result !== 'open' ||
+      row.reviewStatus !== 'needs_timestamp_check' || row.signalTime != null;
+    if (!changed) return;
     row.entryType = 'limit';
     row.entry = 0.06201429;
     row.tp1 = 0.06369429;
     row.tp2 = 0.06537429;
     row.tp3 = 0.06705429;
     row.limitTestMigrated = true;
-    // Discard any result produced from the earlier MARKET plan; it must not carry over to the LIMIT test.
     row.result = 'open';
+    row.signalTime = null;
+    row.signalTimeSource = null;
     row.filledAt = null;
     row.fillPrice = null;
     row.outcomeAt = null;
     row.reviewedAt = null;
     row.reviewStatus = 'needs_timestamp_check';
-    row.note = 'Converted to the user-selected OPUSDT 15m LIMIT paper test. Assumed fill was based on the reported candle low 0.0618. Historical review is paused until the original signal timestamp is verified.';
+    row.note = 'OPUSDT 15m LIMIT paper test. The earlier MARKET SL result was discarded. Historical review is paused because the original signal timestamp has not been confirmed; the reported price touch is not proof of an exchange fill.';
     write(rows);
   };
   function render() {
@@ -65,10 +72,10 @@
       const result = row.result || 'open';
       const origin = row.source === 'manual_import' ? 'MANUALLY IMPORTED · SIGNAL TIME NOT SUPPLIED' : row.source === 'auto' ? 'AUTO-RECORDED SIGNAL' : 'MANUALLY TRACKED';
       const verified = row.reviewStatus === 'outcome_found';
-      const outcomeLabel = row.source === 'manual_import' ? 'Imported example · not verified' : row.reviewStatus === 'needs_timestamp_check' ? 'Timestamp check required' : row.reviewStatus === 'waiting_for_limit' ? 'Waiting for limit entry' : verified ? ({tp1:'TP1 reached',tp2:'TP2 reached',tp3:'TP3 reached',sl:'Stop loss reached'})[result] || 'Outcome recorded' : row.reviewStatus === 'review_error' ? 'Review unavailable' : row.entryType === 'limit' && !row.filledAt ? 'Awaiting limit entry' : 'Monitoring · awaiting outcome';
-      const outcomeTone = row.source === 'manual_import' || row.reviewStatus === 'needs_timestamp_check' || row.reviewStatus === 'review_error' ? 'neutral' : row.reviewStatus === 'waiting_for_limit' ? 'pending' : verified && result === 'sl' ? 'loss' : verified && ['tp1','tp2','tp3'].includes(result) ? 'win' : 'monitoring';
-      const outcomeMeta = verified ? 'BINANCE HISTORICAL DATA · FIRST HIT' : row.reviewStatus === 'needs_timestamp_check' ? 'AUTOMATIC REVIEW PAUSED' : row.reviewStatus === 'review_error' ? 'DATA CHECK REQUIRED' : row.source === 'manual_import' ? 'MANUAL IMPORT · EXCLUDED FROM STATS' : 'AUTOMATIC MONITORING';
-      return '<article class="journal-row"><div class="journal-row-top"><div><b>'+(row.signalNumber?'Signal #'+escapeHtml(row.signalNumber)+' · ':'')+escapeHtml(row.symbol)+' · '+escapeHtml(row.timeframe)+'</b><small>'+escapeHtml(row.direction.toUpperCase())+' · '+escapeHtml(row.entryType.toUpperCase())+' ENTRY · '+origin+'</small></div><button type="button" class="journal-remove" data-journal-remove="'+escapeHtml(row.id)+'" aria-label="Remove journal row">×</button></div><div class="journal-prices"><span>Entry <b>'+price(row.entry)+'</b></span><span>SL <b>'+price(row.stop)+'</b></span><span>TP1 <b>'+price(row.tp1)+'</b></span><span>TP2 <b>'+price(row.tp2)+'</b></span><span>TP3 <b>'+price(row.tp3)+'</b></span></div><div class="journal-outcome-card '+outcomeTone+'"><div class="journal-outcome-heading"><span>OBSERVED OUTCOME</span><span class="journal-outcome-source">'+escapeHtml(outcomeMeta)+'</span></div><div class="journal-outcome-main"><b>'+escapeHtml(outcomeLabel)+'</b><span class="journal-outcome-indicator">'+(verified ? 'VERIFIED' : row.reviewStatus === 'needs_timestamp_check' ? 'ON HOLD' : row.reviewStatus === 'review_error' ? 'CHECK' : row.source === 'manual_import' ? 'UNVERIFIED' : 'LIVE CHECK')+'</span></div></div><small class="journal-note">'+escapeHtml(row.note || outcomeLabel)+'</small></article>';
+      const outcomeLabel = row.source === 'manual_import' ? 'Imported example · not verified' : row.reviewStatus === 'needs_timestamp_check' || (row.source === 'auto' && row.signalTimeSource !== 'scanner_recorded_at') ? 'Signal time required' : row.reviewStatus === 'waiting_for_limit' ? 'Waiting for limit entry' : verified ? ({tp1:'TP1 reached',tp2:'TP2 reached',tp3:'TP3 reached',sl:'Stop loss reached'})[result] || 'Outcome recorded' : row.reviewStatus === 'review_error' ? 'Review unavailable' : row.entryType === 'limit' && !row.filledAt ? 'Awaiting limit entry' : 'Monitoring · awaiting outcome';
+      const outcomeTone = row.source === 'manual_import' || row.reviewStatus === 'needs_timestamp_check' || (row.source === 'auto' && row.signalTimeSource !== 'scanner_recorded_at') || row.reviewStatus === 'review_error' ? 'neutral' : row.reviewStatus === 'waiting_for_limit' ? 'pending' : verified && result === 'sl' ? 'loss' : verified && ['tp1','tp2','tp3'].includes(result) ? 'win' : 'monitoring';
+      const outcomeMeta = verified ? 'BINANCE HISTORICAL DATA · FIRST HIT' : row.reviewStatus === 'needs_timestamp_check' || (row.source === 'auto' && row.signalTimeSource !== 'scanner_recorded_at') ? 'SIGNAL TIME NOT CONFIRMED · REVIEW PAUSED' : row.reviewStatus === 'review_error' ? 'DATA CHECK REQUIRED' : row.source === 'manual_import' ? 'MANUAL IMPORT · EXCLUDED FROM STATS' : 'AUTOMATIC MONITORING';
+      return '<article class="journal-row"><div class="journal-row-top"><div><b>'+(row.signalNumber?'Signal #'+escapeHtml(row.signalNumber)+' · ':'')+escapeHtml(row.symbol)+' · '+escapeHtml(row.timeframe)+'</b><small>'+escapeHtml(row.direction.toUpperCase())+' · '+escapeHtml(row.entryType.toUpperCase())+' ENTRY · '+origin+'</small></div><button type="button" class="journal-remove" data-journal-remove="'+escapeHtml(row.id)+'" aria-label="Remove journal row">×</button></div><div class="journal-prices"><span>Entry <b>'+price(row.entry)+'</b></span><span>SL <b>'+price(row.stop)+'</b></span><span>TP1 <b>'+price(row.tp1)+'</b></span><span>TP2 <b>'+price(row.tp2)+'</b></span><span>TP3 <b>'+price(row.tp3)+'</b></span></div><div class="journal-outcome-card '+outcomeTone+'"><div class="journal-outcome-heading"><span>OBSERVED OUTCOME</span><span class="journal-outcome-source">'+escapeHtml(outcomeMeta)+'</span></div><div class="journal-outcome-main"><b>'+escapeHtml(outcomeLabel)+'</b><span class="journal-outcome-indicator">'+(verified ? 'VERIFIED' : row.reviewStatus === 'needs_timestamp_check' || (row.source === 'auto' && row.signalTimeSource !== 'scanner_recorded_at') ? 'ON HOLD' : row.reviewStatus === 'review_error' ? 'CHECK' : row.source === 'manual_import' ? 'UNVERIFIED' : 'LIVE CHECK')+'</span></div></div><small class="journal-note">'+escapeHtml(row.note || outcomeLabel)+'</small></article>';
     }).join('');
   }
   function addManualSetup(data, button) {
@@ -84,7 +91,7 @@
     const rows = read();
     const key = ['auto',data.market,data.symbol,data.timeframe,data.direction,data.entry,data.stop,data.tp3].join('|');
     if (rows.some(row => row.key === key || (row.source==='auto' && row.result==='open' && row.market===data.market && row.symbol===data.symbol && row.timeframe===data.timeframe && row.direction===data.direction && Date.now()-Date.parse(row.createdAt)<15*60*1000))) return false;
-    rows.push({id:makeId(),key,symbol:data.symbol,timeframe:data.timeframe,market:data.market,direction:data.direction,entryType:'market',entry:Number(data.entry),stop:Number(data.stop),tp1:Number(data.tp1),tp2:Number(data.tp2),tp3:Number(data.tp3),result:'open',source:'auto',createdAt:new Date().toISOString(),note:'Automatically saved when the scanner produced a valid setup. Check the chart and update the observed outcome.'});
+    rows.push({id:makeId(),key,symbol:data.symbol,timeframe:data.timeframe,market:data.market,direction:data.direction,entryType:'market',entry:Number(data.entry),stop:Number(data.stop),tp1:Number(data.tp1),tp2:Number(data.tp2),tp3:Number(data.tp3),result:'open',source:'auto',createdAt:new Date().toISOString(),signalTime:new Date().toISOString(),signalTimeSource:'scanner_recorded_at',note:'Automatically saved when the scanner produced a valid setup. The recorded scan time is used as the historical review start.'});
     if (write(rows)) { render(); return true; }
     return false;
   }
