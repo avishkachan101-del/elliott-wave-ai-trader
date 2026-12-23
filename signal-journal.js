@@ -27,10 +27,26 @@
     }
     if (changed) write(rows);
   };
+  const migrateKnownOpusdtLimitTest = () => {
+    const rows = read();
+    const row = rows.find(x => x.symbol === 'OPUSDT' && x.timeframe === '15m' && x.source === 'auto' && x.entryType === 'market' && Number(x.entry) === 0.0622 && Number(x.stop) === 0.06033429);
+    if (!row || row.limitTestMigrated) return;
+    row.entryType = 'limit';
+    row.entry = 0.06201429;
+    row.tp1 = 0.06369429;
+    row.tp2 = 0.06537429;
+    row.tp3 = 0.06705429;
+    row.limitTestMigrated = true;
+    row.note = 'Converted to the user-selected OPUSDT 15m LIMIT paper test. Assumed fill was based on the reported candle low 0.0618. Signal timestamp retained from the original automatic journal record; verify it matches the original scan time before relying on historical review.';
+    write(rows);
+  };
   function render() {
-    const rows = read(), wins = rows.filter(x => ['tp1','tp2','tp3'].includes(x.result)).length;
-    const losses = rows.filter(x => x.result === 'sl').length, closed = wins + losses;
-    $('journal-total').textContent = rows.length;
+    const rows = read();
+    // Imported legacy examples are displayed for reference but excluded from live-test performance metrics.
+    const measured = rows.filter(x => x.source !== 'manual_import');
+    const wins = measured.filter(x => ['tp1','tp2','tp3'].includes(x.result)).length;
+    const losses = measured.filter(x => x.result === 'sl').length, closed = wins + losses;
+    $('journal-total').textContent = measured.length;
     $('journal-wins').textContent = wins;
     $('journal-losses').textContent = losses;
     $('journal-winrate').textContent = closed ? (wins / closed * 100).toFixed(1) + '%' : '—';
@@ -74,6 +90,7 @@
     if (row) { row.result = select.value; if (write(rows)) render(); }
   });
   seedConfirmedTrades();
+  migrateKnownOpusdtLimitTest();
   window.WavePilotJournal = {trackSignal,render};
   render();
 })();
