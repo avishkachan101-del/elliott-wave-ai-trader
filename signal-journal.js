@@ -35,7 +35,8 @@
     const changed = row.entryType !== 'limit' || Number(row.entry) !== 0.06201429 ||
       Number(row.tp1) !== 0.06369429 || Number(row.tp2) !== 0.06537429 ||
       Number(row.tp3) !== 0.06705429 || row.result !== 'open' ||
-      row.reviewStatus !== 'needs_timestamp_check' || row.signalTime != null;
+      row.reviewStatus !== 'needs_timestamp_check' || row.signalTime != null ||
+      row.filledAt != null || row.fillPrice != null || row.outcomeAt != null || row.reviewedAt != null;
     if (!changed) return;
     row.entryType = 'limit';
     row.entry = 0.06201429;
