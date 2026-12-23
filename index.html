@@ -66,8 +66,8 @@
       <div class="section-intro"><h2>Trading signals</h2><p>Illustrative setups only. No broker connection or automatic execution.</p></div>
       <div class="panel"><div class="panel-head"><div><h3>Latest scanner result</h3><p>Most recent result from the current browser session</p></div><span class="tag">LIVE SCAN</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
       <article class="panel journal-panel">
-        <div class="panel-head"><div><h3>Paper Signal Journal</h3><p>Valid scanner setups are saved automatically; record the observed outcome after checking the chart.</p></div><span class="tag purple">PAPER TRACKING</span></div>
-        <div class="notice journal-notice"><b>Local paper journal:</b> Valid signals are saved automatically in this browser on this device. No exchange orders are placed and outcomes are not detected automatically. Update each result yourself after checking the chart.</div>
+        <div class="panel-head"><div><h3>Paper Signal Journal</h3><p>Valid scanner setups are saved automatically; historical outcomes are reviewed against closed Binance candles.</p></div><span class="tag purple">PAPER TRACKING</span></div>
+        <div class="notice journal-notice"><b>Local paper journal:</b> Signals are saved in this browser and checked against closed Binance candles. Historical OHLC checks are estimates, not proof of execution; no exchange orders are placed.</div>
         <div class="journal-metrics">
           <div class="metric"><span>Recorded setups</span><strong id="journal-total">0</strong></div>
           <div class="metric"><span>TP outcomes</span><strong id="journal-wins">0</strong></div>
@@ -131,6 +131,6 @@
 <script src="wave-engine.js?v=original-signal-engine-20261223"></script>
 <script src="app.js?v=original-signal-engine-20261223"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
-<script src="signal-journal.js?v=journal2-auto-track"></script>
+<script src="signal-journal.js?v=limit-migration-reset-20261223"></script>
 <script src="journal-review.js?v=historical-review-20261223"></script>
 </body></html>
