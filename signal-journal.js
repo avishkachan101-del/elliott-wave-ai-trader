@@ -16,7 +16,8 @@
     const rows = read();
     const imports = [
       {id:'wp-import-signal-01-cfgusdt',signalNumber:1,symbol:'CFGUSDT',timeframe:'15m',market:'spot',direction:'bearish',entryType:'market',entry:0.0519,stop:0.0526,tp1:0.0512,tp2:0.0505,tp3:0.0499,result:'tp3',source:'manual_import',note:'Imported from the user-provided TradingView chart. Price moved below TP3; exact signal timestamp was not supplied.'},
-      {id:'wp-import-signal-02-btcusdt',signalNumber:2,symbol:'BTCUSDT',timeframe:'15m',market:'spot',direction:'bearish',entryType:'market',entry:45987.63,stop:46313.33,tp1:45661.92,tp2:45336.22,tp3:45010.52,result:'tp3',source:'manual_import',note:'Imported from the user-provided TradingView chart. Price moved below TP3; exact signal timestamp was not supplied.'}
+      {id:'wp-import-signal-02-btcusdt',signalNumber:2,symbol:'BTCUSDT',timeframe:'15m',market:'spot',direction:'bearish',entryType:'market',entry:45987.63,stop:46313.33,tp1:45661.92,tp2:45336.22,tp3:45010.52,result:'tp3',source:'manual_import',note:'Imported from the user-provided TradingView chart. Price moved below TP3; exact signal timestamp was not supplied.'},
+      {id:'wp-opusdt-15m-limit-paper-test',signalNumber:3,symbol:'OPUSDT',timeframe:'15m',market:'futures',direction:'bullish',entryType:'limit',entry:0.06201429,stop:0.06033429,tp1:0.06369429,tp2:0.06537429,tp3:0.06705429,result:'open',source:'manual_import',reviewStatus:'needs_timestamp_check',signalTime:null,signalTimeSource:null,filledAt:null,fillPrice:null,outcomeAt:null,reviewedAt:null,note:'Restored OPUSDT 15m bullish LIMIT paper test from the user-confirmed levels. Earlier MARKET stop-loss result was discarded. Signal timestamp and limit fill are not independently verified, so historical outcome review is paused.'}
     ];
     let changed = false;
     for (const item of imports) {
