@@ -50,8 +50,8 @@
       let high=true,low=true;
       for(let j=i-depth;j<=i+depth;j++){
         if(j===i)continue;
-        if(bars[j].high>=bars[i].high)high=false;
-        if(bars[j].low<=bars[i].low)low=false;
+        if(bars[j].high>bars[i].high)high=false;
+        if(bars[j].low<bars[i].low)low=false;
       }
       if(high&&low)continue; // Ambiguous outside-bar pivot: skip rather than invent an order.
       if(high)raw.push({index:i,price:bars[i].high,type:'H',time:bars[i].time,depth});
