@@ -152,3 +152,42 @@
   }
   window.WavePilotStrategies={analyze};
 })();
+
+/* Browser UI: fetches a fresh closed-candle sample and presents the selector output. */
+document.addEventListener('DOMContentLoaded',()=>{
+  const button=document.getElementById('strategy-run');
+  const status=document.getElementById('strategy-status');
+  const results=document.getElementById('strategy-results');
+  if(!button||!status||!results)return;
+  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt=value=>Number.isFinite(Number(value))?Number(value).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
+  button.addEventListener('click',async()=>{
+    const market=document.getElementById('analysis-market')?.value||'spot';
+    const symbol=document.getElementById('analysis-asset')?.value||'BTCUSDT';
+    const interval=document.getElementById('analysis-time')?.value||'15m';
+    if(market==='forex'){status.textContent='Forex scanning is unavailable until a licensed OHLC data provider is connected. No Forex signal was generated.';results.textContent='WAIT · Forex data provider required.';return;}
+    button.disabled=true;button.textContent='Analyzing strategies…';status.textContent='Downloading Binance candles and removing any still-forming candle…';results.textContent='Calculating indicators and market regime…';
+    try{
+      const base=market==='futures'?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
+      const response=await fetch(base+'?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&limit=500');
+      if(!response.ok)throw new Error('Binance returned HTTP '+response.status);
+      const raw=await response.json(),now=Date.now();
+      const bars=raw.filter(k=>Number(k[6])<now).map(k=>({time:Number(k[0]),closeTime:Number(k[6]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));
+      if(bars.length<220)throw new Error('Only '+bars.length+' closed candles available; at least 220 are required.');
+      let wave=null;
+      try{if(window.WavePilotEngine?.analyze)wave=window.WavePilotEngine.analyze(bars);}catch(e){console.warn('Elliott input unavailable for selector:',e);}
+      const report=window.WavePilotStrategies.analyze(bars,wave);
+      const s=report.selector,selected=s.selected;
+      const decisionClass=s.decision==='BUY'?'success':s.decision==='SELL'?'danger':'warning';
+      const rows=report.ranked.length?report.ranked.map(x=>'<div class="strategy-row"><div><b>'+esc(x.label)+'</b><small>'+esc(x.reason)+'</small></div><span class="strategy-side '+(x.direction==='bullish'?'buy':'sell')+'">'+(x.direction==='bullish'?'BUY':'SELL')+'</span><span class="strategy-score">'+x.score+' pts</span></div>').join(''):'<div class="empty-state">No individual strategy triggered on the latest closed candle.</div>';
+      const levels=selected?'<div class="strategy-levels"><div><small>ENTRY REFERENCE</small><b>'+fmt(s.entry)+'</b></div><div><small>ATR STOP</small><b>'+fmt(s.stop)+'</b></div><div><small>TARGET 1 · 1R</small><b>'+fmt(s.target1)+'</b></div><div><small>TARGET 2 · 2R</small><b>'+fmt(s.target2)+'</b></div></div>':'';
+      results.className='strategy-output';
+      results.innerHTML='<div class="strategy-summary"><div><small>MARKET REGIME</small><b>'+esc(report.regime)+'</b></div><div><small>ADX</small><b>'+fmt(report.adx)+'</b></div><div><small>RSI 14</small><b>'+fmt(report.rsi)+'</b></div><div><small>ATR / PRICE</small><b>'+fmt(report.atrPercent)+'%</b></div><div><small>VOLUME / AVG</small><b>'+fmt(report.volumeRatio)+'x</b></div><div><small>STRATEGY SETUPS</small><b>'+report.counts.total+'</b></div></div>'+
+        '<div class="strategy-decision '+decisionClass+'"><div><small>INTELLIGENT SELECTOR</small><h3>'+esc(s.decision)+' · '+(selected?esc(selected.label):'NO TRADE')+'</h3><p>'+esc(s.reason)+'</p></div><span>'+s.agreement+' aligned</span></div>'+levels+
+        '<h4>Strategy diagnostics</h4><div class="strategy-list">'+rows+'</div>'+
+        '<p class="strategy-disclaimer">Closed candles only · '+bars.length+' candles · '+esc(symbol)+' · '+esc(interval)+' · '+(market==='futures'?'Binance USDⓈ-M Futures':'Binance Spot')+'. Scores are rule weights, not probabilities. Fees, slippage, funding and execution are not simulated in this live scan. No exchange orders are placed.</p>';
+      status.textContent='Scan complete · closed candles only · last closed candle '+new Date(report.lastCandleTime).toLocaleString()+'.';
+    }catch(error){status.textContent='Strategy scan failed: '+error.message;results.className='empty-state';results.textContent='No strategy decision generated. Correct the data issue and scan again.';}
+    finally{button.disabled=false;button.textContent='Run Intelligent Strategy Scan';}
+  });
+});
