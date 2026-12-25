@@ -5,6 +5,26 @@
 <title>WavePilot AI — Elliott Wave Trading Intelligence</title>
 <link rel="icon" type="image/webp" href="assets/wavepilot-logo.webp">
 <link rel="stylesheet" href="styles.css?v=wavepilot-brand-20261224">
+
+<style>
+.strategy-engine-panel{margin-top:16px}.strategy-engine-panel>#strategy-run{margin:4px 0 12px}.strategy-output{margin-top:14px}
+.strategy-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.strategy-summary>div,.strategy-levels>div{padding:11px;background:#0c1524;border:1px solid #2b3b55;border-radius:8px;min-width:0}
+.strategy-summary small,.strategy-levels small{display:block;font-size:9px;letter-spacing:.7px;color:#91a5bf;font-weight:800}
+.strategy-summary b,.strategy-levels b{display:block;margin-top:6px;font:750 14px Manrope;color:#edf4ff;overflow-wrap:anywhere}
+.strategy-decision{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;border:1px solid #806337;border-radius:10px;background:#2a2115;margin:12px 0}
+.strategy-decision.success{border-color:#286b58;background:#102820}.strategy-decision.danger{border-color:#80404d;background:#301a22}
+.strategy-decision small{font-size:9px;letter-spacing:1px;color:#9aabc2;font-weight:800}.strategy-decision h3{margin:5px 0;font:800 20px Manrope;color:#f2d39b}
+.strategy-decision.success h3{color:#aaf0d5}.strategy-decision.danger h3{color:#ffc0c9}
+.strategy-decision p{margin:0;color:#c1cbd9;font-size:11px;line-height:1.6}.strategy-decision>span{font-size:10px;color:#dce8f8;white-space:nowrap}
+.strategy-levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.strategy-output h4{margin:18px 0 9px}.strategy-list{display:grid;gap:8px}
+.strategy-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px;border:1px solid #2b3b55;background:#0c1524;border-radius:8px}
+.strategy-row b,.strategy-row small{display:block}.strategy-row b{font-size:11px;color:#eaf1ff}.strategy-row small{font-size:10px;color:#91a5bf;line-height:1.5;margin-top:4px}
+.strategy-side{font-size:9px;font-weight:900;padding:5px 7px;border-radius:5px}.strategy-side.buy{color:#aaf0d5;background:#12392f}.strategy-side.sell{color:#ffc0c9;background:#3b2029}
+.strategy-score{font-size:10px;color:#c3d2e5;white-space:nowrap}.strategy-disclaimer{font-size:10px;line-height:1.7;color:#879ab4;margin-top:13px}
+@media(max-width:650px){.strategy-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.strategy-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.strategy-row{grid-template-columns:minmax(0,1fr) auto}.strategy-score{grid-column:1/-1}.strategy-decision{align-items:flex-start;flex-direction:column}}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -56,6 +76,13 @@
       <div class="notice">Experimental live-market analysis. Elliott Wave counts are estimates and require testing and human review; results are not trading recommendations.</div>
       <div class="panel analysis-layout"><div><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div><label>Analysis style</label><select><option>Conservative</option><option>Balanced</option><option>Aggressive</option></select></div><button class="primary" id="analysis-run">Scan live candles</button></div>
       <div id="analysis-result" class="panel empty-state">Choose BTCUSDT or ETHUSDT and scan recent market candles. The scanner reports rule checks, not guaranteed wave counts.</div><div id="wave-live-result" class="panel empty-state">Live candle analysis has not run yet.</div>
+      <article class="panel strategy-engine-panel">
+        <div class="panel-head"><div><h3>Intelligent Multi-Strategy Engine</h3><p>Regime detection and independent strategy checks using closed Binance candles.</p></div><span class="tag purple">STRATEGY SELECTOR · BETA</span></div>
+        <div class="notice"><b>Decision policy:</b> EMA Trend, Donchian Breakout, Bollinger + RSI, VWAP Pullback, Liquidity Sweep, MACD Momentum and the existing Elliott Wave scanner are evaluated independently. Conflicting or weak evidence returns WAIT.</div>
+        <button class="primary" id="strategy-run" type="button">Run Intelligent Strategy Scan</button>
+        <div id="strategy-status" class="scan-status">Ready. Choose a Binance market, instrument and timeframe above.</div>
+        <div id="strategy-results" class="empty-state">No multi-strategy scan has run yet.</div>
+      </article>
       <article class="panel auto-scan-panel">
         <div class="panel-head"><div><h3>Automatic market scanner</h3><p>Scan the most active USDT pairs on the selected Binance market and timeframe.</p></div><span class="tag">BETA</span></div>
         <div class="auto-scan-controls"><div><label for="auto-scan-limit">Pairs to scan</label><select id="auto-scan-limit"><option value="10">Top 10</option><option value="20" selected>Top 20</option><option value="30">Top 30</option></select></div><button class="primary" id="auto-scan-run">Scan active pairs</button></div>
@@ -131,6 +158,7 @@
 </div>
 <script src="wave-engine.js?v=original-signal-engine-20261223"></script>
 <script src="app.js?v=original-signal-engine-20261223"></script>
+<script src="strategy-engine.js?v=intelligent-selector-v1"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
 <script src="signal-journal.js?v=manual-tracked-opusdt-20261223"></script>
 <script src="journal-review.js?v=timestamp-guard-20261223"></script>
