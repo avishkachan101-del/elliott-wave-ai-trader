@@ -68,7 +68,7 @@
       metric('ABC forming',report.abcForming),
       metric('ABC not found',report.abcNotFound)
     ].join('');
-    $('wave-validation-summary').textContent='Sample: '+bars.length+' '+market+' candles · '+symbol+' · '+interval+' · one scan snapshot every 5 candles after the first 80. Each snapshot is evaluated using only candles available up to that point; later candles are not used to confirm earlier pivots.';
+    $('wave-validation-summary').textContent='Sample: '+bars.length+' '+market+' candles · '+symbol+' · '+interval+' · one scan snapshot every 5 candles after the first 100. Each snapshot is evaluated using only candles available up to that point; later candles are not used to confirm earlier pivots.';
     const d=report.diagnostics;
     const labels={wave2WithinStart:'Wave 2 stays within Wave 1 origin',wave3NotShortest:'Wave 3 is not the shortest impulse wave',noWave4Overlap:'Wave 4 does not overlap Wave 1 territory',wave5ExtendsWave3:'Wave 5 extends beyond Wave 3'};
     const rows=Object.entries(d.ruleChecks).map(([key,val])=>{const total=val.passed+val.failed;return '<tr><td>'+labels[key]+'</td><td>'+fmt(val.passed)+'</td><td>'+fmt(val.failed)+'</td><td>'+(total?(val.passed/total*100).toFixed(1)+'%':'—')+'</td></tr>';}).join('');
