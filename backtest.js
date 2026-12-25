@@ -16,8 +16,10 @@
     const response=await fetch(endpoint(market,symbol,interval,limit));
     if(!response.ok)throw new Error('Binance market-data request failed (HTTP '+response.status+'). Check symbol, market and timeframe.');
     const rows=await response.json();
-    if(!Array.isArray(rows)||rows.length<100)throw new Error('Not enough historical candles returned. Choose another symbol or timeframe.');
-    return rows.map(r=>({time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5])}));
+    if(!Array.isArray(rows))throw new Error('Invalid historical candle response.');
+    const closed=rows.filter(r=>Number(r[6])<Date.now());
+    if(closed.length<100)throw new Error('At least 100 completed historical candles are required.');
+    return closed.map(r=>({time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5])}));
   }
   function makePlan(bars,candidate) {
     const shared=window.WavePilotEngine.buildTradePlan(bars,candidate);
