@@ -31,23 +31,49 @@ function buildTradePlan(bars,candidate){
  return window.WavePilotEngine?.buildTradePlan?.(bars,candidate)||null;
 }
 function displayMarketPrice(primary,secondary){const price=[primary,secondary].map(Number).find(value=>Number.isFinite(value)&&value>0);return price===undefined?'—':fmt(price);}
-function applyStrategyGuard(out,mode,asset,time){
+function applyStrategyGate(plan,bars,mode,asset,time){
+ if(!plan||!plan.valid)return plan;
  const prior=window.WavePilotStrategies?.lastReport;
- if(!out||!prior)return;
  const market=mode==='futures'?'futures':'spot';
- if(prior.market!==market||prior.symbol!==asset||prior.interval!==time)return;
+ const fail=(reason)=>({valid:false,reasonType:'strategy',reason,currentPrice:bars?.[bars.length-1]?.close,invalidation:plan.invalidation,direction:plan.direction});
+ if(!prior||prior.market!==market||prior.symbol!==asset||prior.interval!==time)
+  return fail('Independent strategy confirmation is missing. Run the Intelligent Strategy Scan for this exact market, pair and timeframe before this Elliott scenario can become eligible.');
+ if(Date.now()-Number(prior.scannedAt||0)>5*60*1000)
+  return fail('Independent strategy confirmation is stale. Run the Intelligent Strategy Scan again before reviewing this Elliott scenario.');
+ const lastTime=Number(bars?.[bars.length-1]?.time);
+ if(Number(prior.report?.lastCandleTime)!==lastTime)
+  return fail('The market candle has changed since the strategy scan. Refresh the Intelligent Strategy Scan to confirm the latest closed candle.');
+ const decision=prior.report?.selector?.decision;
+ const wave=prior.report?.strategies?.find(item=>item.id==='elliott-wave');
+ const expected=plan.direction==='bullish'?'BUY':'SELL';
+ if(decision!==expected||wave?.direction!==plan.direction)
+  return fail('The independent selector did not confirm the same Elliott Wave direction. Selector decision: '+(decision||'WAIT')+'. No entry is issued.');
+ return plan;
+}
+function applyStrategyGuard(out,mode,asset,time){
+ if(!out)return;
+ const prior=window.WavePilotStrategies?.lastReport;
+ const market=mode==='futures'?'futures':'spot';
+ const notice=document.createElement('div');
+ notice.className='notice strategy-guard-notice';
+ if(!prior||prior.market!==market||prior.symbol!==asset||prior.interval!==time){
+  notice.innerHTML='<b>INDEPENDENT CONFIRMATION REQUIRED · WAIT</b><br>Run the Intelligent Strategy Scan for this exact market, pair and timeframe. Elliott levels remain an unconfirmed scenario and cannot create an entry yet.';
+  out.prepend(notice);return;
+ }
  const decision=prior.report?.selector?.decision||'WAIT';
  const waveCandidate=prior.report?.strategies?.find(item=>item.id==='elliott-wave');
  const waveDirection=waveCandidate?.direction;
- const notice=document.createElement('div');
- notice.className='notice strategy-guard-notice';
- if(decision==='WAIT'){
-  notice.innerHTML='<b>INTELLIGENT SELECTOR: WAIT · NO TRADE</b><br>The independent strategy scan did not confirm this Elliott Wave setup. Treat the Elliott BUY/SELL levels below as an unconfirmed scenario, not an entry.';
+ const fresh=Date.now()-Number(prior.scannedAt||0)<=5*60*1000;
+ const sameCandle=Number(prior.report?.lastCandleTime)===Number(out.dataset.lastCandleTime||prior.report?.lastCandleTime);
+ if(!fresh||!sameCandle){
+  notice.innerHTML='<b>STRATEGY CHECK EXPIRED · WAIT</b><br>Run the Intelligent Strategy Scan again. Its confirmation must match the latest completed candle.';
+ }else if(decision==='WAIT'){
+  notice.innerHTML='<b>INTELLIGENT SELECTOR: WAIT · NO TRADE</b><br>The independent strategy scan did not confirm this Elliott Wave setup. Elliott levels are scenarios only, not entries.';
  }else{
   const agrees=(decision==='BUY'&&waveDirection==='bullish')||(decision==='SELL'&&waveDirection==='bearish');
   notice.innerHTML=agrees
-   ?'<b>STRATEGY CHECK: '+decision+' · DIRECTION ALIGNED</b><br>The independent selector and Elliott candidate point in the same direction. This is still experimental and not a validated trade signal.'
-   :'<b>STRATEGY CHECK: CONFLICT · NO TRADE</b><br>The independent selector does not align with the Elliott Wave scenario. Do not treat the Elliott levels as an entry.';
+   ?'<b>STRATEGY CHECK: '+decision+' · DIRECTION ALIGNED</b><br>The selector and Elliott Wave candidate agree on direction. This remains experimental and unvalidated.'
+   :'<b>STRATEGY CHECK: CONFLICT · NO TRADE</b><br>The selector does not confirm the Elliott Wave direction. No entry is issued.';
   if(!agrees)notice.classList.add('strategy-guard-warning');
  }
  out.prepend(notice);
@@ -60,7 +86,7 @@ function renderTradePlan(plan,waitMessage,currentPrice=null){
  const waiting=!plan||!plan.valid;
  if(waiting){
   const crossed=!!plan&&!plan.valid&&plan.reasonType==='invalidation';
-  const reasonLabel=crossed?'Impulse-origin invalidation':plan?.reasonType==='quality'?'Fibonacci quality filter':plan?.reasonType==='risk'?'Risk filter':'No valid Elliott Wave setup found';
+  const reasonLabel=crossed?'Impulse-origin invalidation':plan?.reasonType==='quality'?'Fibonacci quality filter':plan?.reasonType==='risk'?'Risk filter':plan?.reasonType==='stale'?'Stale wave-count filter':plan?.reasonType==='strategy'?'Independent strategy confirmation':'No valid Elliott Wave setup found';
   return '<section class="trade-plan unavailable wait-card"><div class="trade-plan-head"><div><div class="trade-plan-kicker">WAVEPILOT AI · LIVE SCAN RESULT</div><h3><span class="wait-pulse"></span> WAIT · NO VALID ENTRY</h3><p>There is no active BUY or SELL setup for this scan.</p></div><span class="trade-plan-tag wait-tag">WAIT</span></div><div class="trade-wait-message"><b>'+reasonLabel+'</b><span>'+(plan?.reason||waitMessage||'Wait until a new valid wave structure is confirmed.')+'</span></div><div class="wait-market-row"><div><small>CURRENT MARKET PRICE</small><b>'+displayMarketPrice(currentPrice,plan?.currentPrice)+'</b></div><div><small>IMPULSE ORIGIN INVALIDATION</small><b>'+(Number.isFinite(Number(plan?.invalidation))&&Number(plan.invalidation)>0?fmt(plan.invalidation):'—')+'</b></div></div><div class="trade-level-grid wait-level-grid"><div><small>ENTRY PRICE</small><b>—</b><span>No entry issued</span></div><div class="level-stop"><small>STOP LOSS</small><b>—</b><span>Not applicable</span></div><div class="level-target"><small>TAKE PROFIT 1</small><b>—</b><span>Not applicable</span></div><div class="level-target"><small>TAKE PROFIT 2</small><b>—</b><span>Not applicable</span></div><div class="level-target"><small>TAKE PROFIT 3</small><b>—</b><span>Not applicable</span></div><div><small>RISK / REWARD</small><b>—</b><span>No trade plan</span></div></div><p class="trade-plan-note">No prices are being invented. The scanner will wait for a fresh structure before considering another setup. This is an educational analysis, not a trading recommendation.</p></section>';
  }
  const side=plan.direction==='bullish'?'LONG':'SHORT',isLong=side==='LONG';
@@ -256,7 +282,7 @@ async function scanLiveCandles(){
   let livePrice=null;const tickerUrls=mode==='futures'?['https://fapi.binance.com/fapi/v1/ticker/price?symbol='+encodeURIComponent(asset),'https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+encodeURIComponent(asset)]:['https://api.binance.com/api/v3/ticker/price?symbol='+encodeURIComponent(asset),'https://api.binance.com/api/v3/ticker/24hr?symbol='+encodeURIComponent(asset)];for(const tickerUrl of tickerUrls){try{const tickerResponse=await fetch(tickerUrl);if(!tickerResponse.ok)continue;const ticker=await tickerResponse.json();const parsed=Number(ticker.price??ticker.markPrice??ticker.lastPrice);if(Number.isFinite(parsed)&&parsed>0){livePrice=parsed;break;}}catch(tickerError){console.warn('Market ticker endpoint unavailable:',tickerError);}}if(!(Number.isFinite(Number(livePrice))&&Number(livePrice)>0)){const candleClose=Number(bars[bars.length-1]?.close);livePrice=Number.isFinite(candleClose)&&candleClose>0?candleClose:null;}const analysisStyle=$('analysis-style')?.value||'conservative';const result=window.WavePilotEngine.analyze(bars,{style:analysisStyle}),candidate=result.candidate;const comparisonHtml=renderWaveComparison(result.comparison,result.candidates);
   summary.className='panel';summary.innerHTML='<div class="analysis-result"><h3>'+asset+' · '+time+' · Binance '+(mode==='futures'?'USDⓈ-M Futures':'Spot')+'</h3><p>Market candles loaded: '+result.barCount+' · Confirmed swing pivots: '+result.pivotCount+' · Last candle: '+new Date(result.updatedAt).toLocaleString()+'</p><p>Data source: Binance public '+(mode==='futures'?'USDⓈ-M Futures':'Spot')+' candles. Only completed candles are used; the still-forming candle is excluded.</p></div>';
   if(!candidate){const reason='No valid five-wave candidate was found in the latest candles. The scanner is waiting for a fresh structure.';updateSignalWidgets(null,asset,time,mode,reason,livePrice);out.className='panel';out.innerHTML=renderTradePlan(null,reason,livePrice)+comparisonHtml+'<div class="empty-state"><b>No valid overall five-wave candidate found in the latest swing sequence.</b><br>Neither side currently meets all implemented structural checks. This is a valid result; no forced BUY/SELL signal is generated.</div>';applyStrategyGuard(out,mode,asset,time);return;}
-  const correction=result.correction,p=candidate.points,f=candidate.fib;const waveMapHtml=renderWaveMap(bars,candidate,correction);const tradePlan=buildTradePlan(bars,candidate);updateSignalWidgets(tradePlan,asset,time,mode,null,livePrice);
+  const correction=result.correction,p=candidate.points,f=candidate.fib;const waveMapHtml=renderWaveMap(bars,candidate,correction);const rawTradePlan=buildTradePlan(bars,candidate);const tradePlan=applyStrategyGate(rawTradePlan,bars,mode,asset,time);updateSignalWidgets(tradePlan,asset,time,mode,null,livePrice);
   const correctionLabels=correction?.pattern==='contracting-triangle'?['A','B','C','D','E']:['A','B','C'];
   const correctionHtml=correction?'<h4>Correction pattern · '+(correction.pattern||'forming')+'</h4><p>'+correction.note+'</p>'+(correction.points.length?'<div class="wave-result-grid">'+correction.points.map((x,i)=>'<div class="wave-point"><small>Wave '+(correctionLabels[i]||i+1)+'</small><b>'+fmt(x.price)+'</b></div>').join('')+'</div>':'')+(correction.pattern==='contracting-triangle'?'<p>Upper boundary contracting: '+(correction.rules.upperBoundaryContracting?'Passed':'Not passed')+' · Lower boundary rising: '+(correction.rules.lowerBoundaryRising?'Passed':'Not passed')+'</p>':'<ul><li>Wave B stays within Wave 5 extreme: '+(correction.rules.bWithinWave5?'Passed':'Not passed')+'</li><li>Wave C extends beyond Wave A: '+(correction.rules.cBeyondA?'Passed':'Not passed')+'</li><li>Wave B retracement: '+(Number.isFinite(correction.rules.bRetracement)?(correction.rules.bRetracement*100).toFixed(1)+'%':'—')+'</li></ul>')+'<p><small>Correction patterns are simplified candidates and require manual Elliott Wave review.</small></p>':'';
   out.className='panel';out.innerHTML=renderTradePlan(tradePlan,null,livePrice)+comparisonHtml+waveMapHtml+'<div class="analysis-result"><h3>'+candidate.direction.toUpperCase()+' five-wave candidate</h3><p>Multi-degree Elliott Wave Engine v'+(result.version||'3')+' · Structural checks: '+(candidate.structuralChecksPassed??4)+'/'+(candidate.structuralChecksTotal??4)+' · Style '+result.analysisStyle.toUpperCase()+' · Degree depth '+candidate.degreeDepth+' · Heuristic structure score '+candidate.qualityScore+'/100 · Pivot age '+candidate.pivotAge+' candles. Score is not a probability or a confirmed wave count.</p><div class="wave-result-grid">'+p.map((x,i)=>'<div class="wave-point"><small>'+(i===0?'Origin':'Wave '+i)+'</small><b>'+fmt(x.price)+'</b></div>').join('')+'</div><h4>Fibonacci measurements</h4><p>Heuristic quality grade: <b class="quality-grade grade-'+(candidate.fibQuality?.grade||'C').toLowerCase()+'">'+(candidate.fibQuality?.grade||'C')+'</b> · '+(candidate.fibQuality?.passed??0)+'/3 preferred ranges matched.</p><ul><li>Wave 2 retracement: '+(f.wave2Retracement*100).toFixed(1)+'% · preferred 38.2%–78.6%: '+(candidate.fibQuality?.checks?.wave2Preferred?'Yes':'No')+'</li><li>Wave 3 / Wave 1: '+f.wave3Extension.toFixed(2)+'× · preferred 1.618×–2.618×: '+(candidate.fibQuality?.checks?.wave3Preferred?'Yes':'No')+'</li><li>Wave 4 retracement: '+(f.wave4Retracement*100).toFixed(1)+'% · preferred 23.6%–50%: '+(candidate.fibQuality?.checks?.wave4Preferred?'Yes':'No')+'</li></ul><h4>Rule checks</h4><ul><li>Wave 2 does not retrace beyond origin: '+(candidate.rules.wave2WithinStart?'Passed':'Failed')+'</li><li>Wave 3 is not the shortest motive wave: '+(candidate.rules.wave3NotShortest?'Passed':'Failed')+'</li><li>Wave 4 overlap check: '+(candidate.rules.noWave4Overlap?'Passed':'Failed')+'</li><li>Wave 5 extends beyond Wave 3: '+(candidate.rules.wave5ExtendsWave3?'Passed':'Failed')+'</li></ul>'+correctionHtml+'<p><b>Important:</b> Preliminary pivot-based analysis only. A passing checklist is not a probability of success or a confirmed wave count. Trade levels are rule-based educational estimates, not validated signals.</p></div>';
