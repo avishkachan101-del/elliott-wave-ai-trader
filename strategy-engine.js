@@ -211,12 +211,7 @@
   window.WavePilotStrategies={analyze};
 })();
 
-<style>
-    .strategy-wave-context{margin:12px 0;padding:12px;border:1px solid #2b3b55;border-radius:9px;background:#0c1524}
-    .strategy-wave-context h4{margin:0 0 8px}
-    .strategy-wave-context p{margin:5px 0;color:#b8c7da;font-size:11px;line-height:1.55}
-    .strategy-wave-context b{color:#edf4ff}
-  </style>
+
 /* Browser UI: fetches a fresh closed-candle sample and presents the selector output. */
 document.addEventListener('DOMContentLoaded',()=>{
   const button=document.getElementById('strategy-run');
@@ -263,7 +258,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       const levels=selected?'<div class="strategy-levels"><div><small>ENTRY REFERENCE</small><b>'+fmtPrice(s.entry)+'</b></div><div><small>ATR STOP</small><b>'+fmtPrice(s.stop)+'</b></div><div><small>TARGET 1 · 1R</small><b>'+fmtPrice(s.target1)+'</b></div><div><small>TARGET 2 · 2R</small><b>'+fmtPrice(s.target2)+'</b></div></div>':'';
       results.className='strategy-output';
       const wd=report.waveDiagnostics;
-      const wavePanel=wd?'<div class="strategy-wave-context"><h4>Elliott Wave + Fibonacci diagnostics</h4><p><b>Impulse:</b> '+esc(wd.direction)+' · Grade '+esc(wd.grade||'—')+' · Quality '+fmt(wd.qualityScore)+'</p><p><b>Higher timeframe:</b> '+(wd.higherTimeframe?esc(wd.higherTimeframe.trend)+(wd.higherTimeframe.aligned?' · aligned':wd.higherTimeframe.conflict?' · conflicting':' · mixed'):'Unavailable')+'</p><p><b>ABC:</b> '+(wd.correction?esc(wd.correction.status)+' · '+esc(wd.correction.pattern||'not classified'):'No confirmed correction')+'</p><p>'+esc(wd.correction?.note||'Correction diagnostics are not available for this scan.')+'</p></div>':'';
+      const wavePanel=wd?'<div class="strategy-wave-context" style="margin:12px 0;padding:12px;border:1px solid #2b3b55;border-radius:9px;background:#0c1524"><h4>Elliott Wave + Fibonacci diagnostics</h4><p><b>Impulse:</b> '+esc(wd.direction)+' · Grade '+esc(wd.grade||'—')+' · Quality '+fmt(wd.qualityScore)+'</p><p><b>Higher timeframe:</b> '+(wd.higherTimeframe?esc(wd.higherTimeframe.trend)+(wd.higherTimeframe.aligned?' · aligned':wd.higherTimeframe.conflict?' · conflicting':' · mixed'):'Unavailable')+'</p><p><b>ABC:</b> '+(wd.correction?esc(wd.correction.status)+' · '+esc(wd.correction.pattern||'not classified'):'No confirmed correction')+'</p><p>'+esc(wd.correction?.note||'Correction diagnostics are not available for this scan.')+'</p></div>':'';
       results.innerHTML='<div class="strategy-summary"><div><small>MARKET REGIME</small><b>'+esc(report.regime)+'</b></div><div><small>ADX</small><b>'+fmt(report.adx)+'</b></div><div><small>RSI 14</small><b>'+fmt(report.rsi)+'</b></div><div><small>ATR / PRICE</small><b>'+fmt(report.atrPercent)+'%</b></div><div><small>VOLUME / AVG</small><b>'+fmt(report.volumeRatio)+'x</b></div><div><small>STRATEGY SETUPS</small><b>'+report.counts.total+'</b></div></div>'+
         '<div class="strategy-decision '+decisionClass+'"><div><small>INTELLIGENT SELECTOR</small><h3>'+esc(s.decision)+' · '+(selected?esc(selected.label):'NO TRADE')+'</h3><p>'+esc(s.reason)+'</p></div><span>'+s.agreement+' aligned</span></div>'+levels+wavePanel+
         '<h4>Strategy diagnostics</h4><div class="strategy-list">'+rows+'</div>'+
