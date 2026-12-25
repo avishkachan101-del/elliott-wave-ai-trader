@@ -44,3 +44,33 @@ test('selector rejects duplicate or out-of-order candle timestamps', () => {
   bars[240]={...bars[240],time:bars[239].time};
   assert.throws(()=>strategies.analyze(bars,null),/strictly chronological/);
 });
+
+test('Elliott evidence uses higher-timeframe context as a weight, not a separate family', () => {
+  const wave={candidate:{direction:'bullish',fresh:true,fibQuality:{grade:'A'},qualityScore:84,
+    higherTimeframe:{trend:'bearish',aligned:false,conflict:true}},
+    correction:{status:'candidate',pattern:'zigzag',note:'ABC zigzag candidate.'},
+    fibonacciTargets:{wave3ExtensionFromWave2:[{ratio:1.618,price:120}],wave4RetracementFromWave3:[{ratio:0.382,price:118}],wave5ProjectionFromWave4:[{ratio:1,price:130}]}};
+  const report=strategies.analyze(flatBars(),wave);
+  const item=report.strategies.find(x=>x.id==='elliott-wave');
+  assert.equal(item.score,1);
+  assert.match(item.reason,/Higher timeframe conflicts/);
+  assert.equal(report.waveDiagnostics.correction.pattern,'zigzag');
+  assert.equal(report.waveDiagnostics.fibonacciTargets.wave3[0].ratio,1.618);
+  assert.ok(report.directionalEvidence.bullishFamilies.includes('wave'));
+});
+
+test('aligned higher-timeframe Elliott structure receives a modest weight increase', () => {
+  const wave={candidate:{direction:'bearish',fresh:true,fibQuality:{grade:'B'},
+    higherTimeframe:{trend:'bearish',aligned:true,conflict:false}}};
+  const report=strategies.analyze(flatBars(),wave);
+  const item=report.strategies.find(x=>x.id==='elliott-wave');
+  assert.equal(item.score,3);
+  assert.match(item.reason,/Higher timeframe aligns/);
+});
+
+test('stale or Grade C Elliott candidates do not enter the unified selector', () => {
+  const stale={candidate:{direction:'bullish',fresh:false,fibQuality:{grade:'A'}}};
+  const gradeC={candidate:{direction:'bullish',fresh:true,fibQuality:{grade:'C'}}};
+  assert.equal(strategies.analyze(flatBars(),stale).strategies.some(x=>x.id==='elliott-wave'),false);
+  assert.equal(strategies.analyze(flatBars(),gradeC).strategies.some(x=>x.id==='elliott-wave'),false);
+});
