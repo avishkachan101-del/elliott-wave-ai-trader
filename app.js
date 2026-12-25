@@ -55,7 +55,8 @@ function applyStrategyGuard(out,mode,asset,time){
  const market=mode==='futures'?'futures':'spot';
  if(prior.market!==market||prior.symbol!==asset||prior.interval!==time)return;
  const decision=prior.report?.selector?.decision||'WAIT';
- const waveDirection=prior.report?.selector?.selected?.direction;
+ const waveCandidate=prior.report?.strategies?.find(item=>item.id==='elliott-wave');
+ const waveDirection=waveCandidate?.direction;
  const notice=document.createElement('div');
  notice.className='notice strategy-guard-notice';
  if(decision==='WAIT'){
