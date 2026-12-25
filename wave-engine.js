@@ -53,6 +53,7 @@
         if(bars[j].high>=bars[i].high)high=false;
         if(bars[j].low<=bars[i].low)low=false;
       }
+      if(high&&low)continue; // Ambiguous outside-bar pivot: skip rather than invent an order.
       if(high)raw.push({index:i,price:bars[i].high,type:'H',time:bars[i].time,depth});
       if(low)raw.push({index:i,price:bars[i].low,type:'L',time:bars[i].time,depth});
     }
@@ -96,12 +97,12 @@
 
     const fibChecks={
       wave2Preferred:wave2Retracement>=0.382&&wave2Retracement<=0.786,
-      wave3Preferred:wave3Extension>=1.0, // 1.618–2.618 is preferred, but 1.0+ is structurally plausible.
-      wave3Ideal:wave3Extension>=1.618&&wave3Extension<=2.618,
+      wave3Minimum:wave3Extension>=1.0,
+      wave3Preferred:wave3Extension>=1.618&&wave3Extension<=2.618,
       wave4Preferred:wave4Retracement>=0.236&&wave4Retracement<=0.5,
       wave5Preferred:wave5Extension>=0.382&&wave5Extension<=1.618
     };
-    const fibPassed=[fibChecks.wave2Preferred,fibChecks.wave3Ideal,fibChecks.wave4Preferred].filter(Boolean).length;
+    const fibPassed=[fibChecks.wave2Preferred,fibChecks.wave3Preferred,fibChecks.wave4Preferred].filter(Boolean).length;
     const fibQuality={grade:fibPassed===3?'A':fibPassed===2?'B':'C',passed:fibPassed,total:3,checks:fibChecks};
     const atr=atrSeries(bars)[bars.length-1] || mean(bars.slice(-14).map(b=>b.high-b.low));
     const legQuality=[w1,w2,w3,w4,w5].map(v=>atr?v/atr:0);
@@ -114,7 +115,7 @@
       (close>ema50[ema50.length-1]&&ema50[ema50.length-1]>ema200[ema200.length-1]?'bullish':
        close<ema50[ema50.length-1]&&ema50[ema50.length-1]<ema200[ema200.length-1]?'bearish':'mixed');
     const trendAligned=trend===direction;
-    const qualityScore=clamp(45+fibPassed*7+(fibChecks.wave3Ideal?5:0)+(age<=depth*2+3?7:0)+(trendAligned?5:0)-shallowLegs*4,0,100);
+    const qualityScore=clamp(45+fibPassed*7+(fibChecks.wave3Preferred?5:0)+(age<=depth*2+3?7:0)+(trendAligned?5:0)-shallowLegs*4,0,100);
     return {
       direction,points,waves:{w1,w2,w3,w4,w5},
       fib:{wave2Retracement,wave3Extension,wave4Retracement,wave5Extension},
@@ -217,7 +218,7 @@
       b.points[5].index-a.points[5].index || b.qualityScore-a.qualityScore)[0]||null;
     const comparison={bullish:newestBySide('bullish'),bearish:newestBySide('bearish')};
     const best=candidates[0]||null;
-    const pivotSet=allSets.slice().sort((a,b)=>b.points.length-a.points.length)[0]||{points:[],depth:3};
+    const pivotSet=allSets.find(s=>s.depth===best?.degreeDepth)||allSets.slice().sort((a,b)=>b.points.length-a.points.length)[0]||{points:[],depth:3};
     const mergedPivots=allSets.flatMap(s=>s.points).sort((a,b)=>a.index-b.index);
     const pivotMap=new Map();for(const p of mergedPivots){const key=p.index+':'+p.type,old=pivotMap.get(key);if(!old||p.depth>old.depth)pivotMap.set(key,p);}
     const pivotsOut=[...pivotMap.values()].sort((a,b)=>a.index-b.index).slice(-30);
