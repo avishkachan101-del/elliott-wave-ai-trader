@@ -184,7 +184,6 @@
     const bullish=impulse.direction==='bullish';
     const expected=bullish?['L','H','L']:['H','L','H'];
     const wave5=impulse.points[5].price;
-    const direction=bullish?-1:1;
     const candidates=[];
     for(let i=0;i<=after.length-3;i++){
       const pts=after.slice(i,i+3);
