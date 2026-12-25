@@ -98,8 +98,8 @@
     const wave2Bars=bars.slice(points[1].index,points[2].index+1);
     const wave4Bars=bars.slice(points[3].index,points[4].index+1);
     if(!wave2Bars.length||!wave4Bars.length)return null;
-    const wave2Extreme=bullish?Math.min(...wave2Bars.map(b=>b.low)):Math.max(...wave2Bars.map(b=>b.high));
-    const wave4Extreme=bullish?Math.min(...wave4Bars.map(b=>b.low)):Math.max(...wave4Bars.map(b=>b.high));
+    const wave2Extreme=bullish?Math.min(p2,...wave2Bars.map(b=>b.low)):Math.max(p2,...wave2Bars.map(b=>b.high));
+    const wave4Extreme=bullish?Math.min(p4,...wave4Bars.map(b=>b.low)):Math.max(p4,...wave4Bars.map(b=>b.high));
     const wave2WithinStart=bullish?wave2Extreme>p0:wave2Extreme<p0;
     const wave3NotShortest=w3+1e-10>=Math.min(w1,w5);
     const noWave4Overlap=bullish?wave4Extreme>p1:wave4Extreme<p1;
@@ -142,7 +142,7 @@
     };
   }
 
-  function scanDiagnostics(pivotSets) {
+  function scanDiagnostics(pivotSets, bars) {
     const d={sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,
       ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},
       directionRuleChecks:{bullish:{},bearish:{}},
@@ -171,7 +171,7 @@
               if(bucket.examples.length<3)bucket.examples.push({pivotIndices:pts.map(p=>p.index),wave1End:p1,wave4Price:p4,overlapAmount:overlap,overlapPct});
             }
           }
-          const candidate=inspect(pts,side,Array(Math.max(100,pts[5].index+1)).fill(null).map((_,i)=>({close:1,high:1,low:1,open:1,time:i,volume:0})),depth);
+          const candidate=inspect(pts,side,bars,depth);
           if(candidate){d.fullyValid++;const g=candidate.fibQuality.grade;if(g==='A')d.gradeA++;else if(g==='B')d.gradeB++;else d.gradeC++;}
         }
       }
@@ -258,7 +258,7 @@
     const pivotMap=new Map();for(const p of mergedPivots){const key=p.index+':'+p.type,old=pivotMap.get(key);if(!old||p.depth>old.depth)pivotMap.set(key,p);}
     const allPivots=[...pivotMap.values()].sort((a,b)=>a.index-b.index);
     const pivotsOut=allPivots.slice(-30);
-    const diagnostics=scanDiagnostics(allSets.flatMap(s=>[{points:s.points,depth:s.depth}]));
+    const diagnostics=scanDiagnostics(allSets.flatMap(s=>[{points:s.points,depth:s.depth}]),bars);
     const atr=atrSeries(bars);
     return {version:VERSION,analysisStyle:style,barCount:bars.length,pivotCount:allPivots.length,pivots:pivotsOut,
       candidate:best, candidates:candidates.slice(0,12),comparison,
