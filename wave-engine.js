@@ -267,5 +267,5 @@
       note:'Illustrative scenario only. Invalidation is the impulse origin, not the Wave 5 endpoint. Independent confirmation and human review are still required.'};
   }
 
-  window.WavePilotEngine={version:VERSION,analyze,pivots,buildTradePlan};
+  window.WavePilotEngine={version:VERSION,analyze,pivots,evaluateCandidate:inspect,buildTradePlan};
 })();
