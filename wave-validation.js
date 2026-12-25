@@ -14,8 +14,10 @@
     const response=await fetch(endpoint(market,symbol,interval,limit));
     if(!response.ok)throw new Error('Binance candle request failed (HTTP '+response.status+').');
     const rows=await response.json();
-    if(!Array.isArray(rows)||rows.length<100)throw new Error('At least 100 historical candles are required.');
-    return rows.map(r=>({time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5])}));
+    if(!Array.isArray(rows))throw new Error('Invalid historical candle response.');
+    const closed=rows.filter(r=>Number(r[6])<Date.now());
+    if(closed.length<100)throw new Error('At least 100 completed historical candles are required.');
+    return closed.map(r=>({time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5])}));
   }
   function metric(label,value,detail='') {
     return '<div class="metric"><span>'+label+'</span><strong>'+value+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</div>';
@@ -23,7 +25,7 @@
   function runValidation(bars) {
     const report={snapshots:0,noCount:0,bullish:0,bearish:0,gradeA:0,gradeB:0,gradeC:0,abcCandidate:0,abcForming:0,abcNotFound:0,lastTime:null,diagnostics:{sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},directionRuleChecks:{bullish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},bearish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}}},wave4Isolated:{bullish:{passed:0,failed:0},bearish:{passed:0,failed:0}},wave4Overlap:{bullish:{count:0,sumPct:0,maxPct:0,examples:[]},bearish:{count:0,sumPct:0,maxPct:0,examples:[]}}}};
     // Each snapshot uses only candles available at that historical point. Step 5 limits duplicate observations.
-    for(let end=80;end<=bars.length;end+=5) {
+    for(let end=100;end<=bars.length;end+=5) {
       const windowBars=bars.slice(0,end);
       const result=window.WavePilotEngine.analyze(windowBars);
       report.snapshots++;
