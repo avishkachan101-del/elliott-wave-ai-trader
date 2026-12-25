@@ -183,7 +183,7 @@
     }
     // Five alternating converging swings after an impulse may form a triangle; it is not a full Elliott degree classifier.
     for(let i=0;i<=after.length-5;i++){
-      const pts=after.slice(i,i+5),types=bullish?['H','L','H','L','H']:['L','H','L','H','L'];
+      const pts=after.slice(i,i+5),types=bullish?['L','H','L','H','L']:['H','L','H','L','H'];
       if(pts.some((p,j)=>p.type!==types[j]))continue;
       const highs=pts.filter(p=>p.type==='H').map(p=>p.price),lows=pts.filter(p=>p.type==='L').map(p=>p.price);
       if(highs.length>=2&&lows.length>=2&&highs[highs.length-1]<highs[0]&&lows[lows.length-1]>lows[0])
@@ -221,10 +221,10 @@
     const pivotSet=allSets.find(s=>s.depth===best?.degreeDepth)||allSets.slice().sort((a,b)=>b.points.length-a.points.length)[0]||{points:[],depth:3};
     const mergedPivots=allSets.flatMap(s=>s.points).sort((a,b)=>a.index-b.index);
     const pivotMap=new Map();for(const p of mergedPivots){const key=p.index+':'+p.type,old=pivotMap.get(key);if(!old||p.depth>old.depth)pivotMap.set(key,p);}
-    const pivotsOut=[...pivotMap.values()].sort((a,b)=>a.index-b.index).slice(-30);
+    const allPivots=[...pivotMap.values()].sort((a,b)=>a.index-b.index);\n    const pivotsOut=allPivots.slice(-30);
     const diagnostics=scanDiagnostics(allSets.flatMap(s=>[{points:s.points,depth:s.depth}]));
     const atr=atrSeries(bars);
-    return {version:VERSION,barCount:bars.length,pivotCount:pivotsOut.length,pivots:pivotsOut,
+    return {version:VERSION,barCount:bars.length,pivotCount:allPivots.length,pivots:pivotsOut,
       candidate:best, candidates:candidates.slice(0,12),comparison,
       correction:best?findCorrections(pivotSet.points,best):null,
       diagnostics,lastClose:bars[bars.length-1].close,updatedAt:bars[bars.length-1].time,
