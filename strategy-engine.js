@@ -68,8 +68,15 @@
   }
   function analyze(inputBars,waveAnalysis=null){
     if(!Array.isArray(inputBars)||inputBars.length<220)throw new Error('At least 220 closed candles are required for the multi-strategy scan.');
-    const bars=inputBars.filter(b=>[b.open,b.high,b.low,b.close,b.volume,b.time].every(Number.isFinite));
+    const bars=inputBars.filter(b=>b&&[b.open,b.high,b.low,b.close,b.volume,b.time].every(Number.isFinite));
     if(bars.length<220)throw new Error('Not enough valid closed candles for strategy analysis.');
+    // Reject malformed or out-of-order OHLC data instead of silently scoring it.
+    for(let i=0;i<bars.length;i++){
+      const b=bars[i];
+      if(!(b.high>=Math.max(b.open,b.close,b.low)&&b.low<=Math.min(b.open,b.close,b.high)&&b.volume>=0))
+        throw new Error('Invalid OHLCV candle at index '+i+'.');
+      if(i&&b.time<=bars[i-1].time)throw new Error('Candles must be strictly chronological with no duplicate timestamps.');
+    }
     const closes=bars.map(b=>b.close),last=bars.length-1,price=closes[last];
     const e20=ema(closes,20),e50=ema(closes,50),e200=ema(closes,200),rsi=rsiSeries(closes),atr=atrSeries(bars);
     const a=atr[last],adx=adxAt(bars),bb=bollinger(closes),vwap=dailyVwap(bars);
@@ -132,29 +139,54 @@
     if(wave&&wave.fresh!==false&&wave.fibQuality&&['A','B'].includes(wave.fibQuality.grade))
       push(candidates,'elliott-wave','Elliott Wave structure',wave.direction,2,'Existing Elliott scanner found a structural candidate with Fibonacci grade '+wave.fibQuality.grade+'.');
     const bulls=candidates.filter(x=>x.direction==='bullish'),bears=candidates.filter(x=>x.direction==='bearish');
-    // Do not award the same liquidity sweep twice when both the legacy sweep rule and SMC identify it.
-    const evidenceWeight=(item,side)=>item.id==='smc'&&smc?.candidate?.liquiditySweep&&candidates.some(x=>x.id==='liquidity-sweep'&&x.direction===side)?Math.max(1,item.score-2):item.score;
-    const bullScore=bulls.reduce((sum,x)=>sum+evidenceWeight(x,'bullish'),0),bearScore=bears.reduce((sum,x)=>sum+evidenceWeight(x,'bearish'),0);
+    // Correlated indicators are grouped so one underlying market fact cannot masquerade as several confirmations.
+    const familyOf=id=>({
+      'ema-trend':'trend','vwap-pullback':'trend',
+      'donchian':'breakout','mean-reversion':'reversion',
+      'liquidity-sweep':'structure','smc':'structure',
+      'elliott-wave':'wave','macd-momentum':'momentum'
+    }[id]||id);
+    const scoreSide=side=>{
+      const groups=new Map();
+      for(const item of candidates.filter(x=>x.direction===side)){
+        const family=familyOf(item.id),prior=groups.get(family);
+        if(!prior||item.score>prior.score)groups.set(family,{family,score:item.score,items:[item]});
+        else if(item.score===prior.score)prior.items.push(item);
+      }
+      // SMC and the legacy sweep detector may describe the same sweep; retain only the strongest structure evidence.
+      const structure=groups.get('structure');
+      if(structure&&smc?.candidate?.liquiditySweep&&structure.items.some(x=>x.id==='smc')&&structure.items.some(x=>x.id==='liquidity-sweep')){
+        structure.score=Math.max(1,structure.score-1);
+      }
+      return {groups:[...groups.values()],score:[...groups.values()].reduce((sum,g)=>sum+g.score,0)};
+    };
+    const bullEvidence=scoreSide('bullish'),bearEvidence=scoreSide('bearish');
+    const bullScore=bullEvidence.score,bearScore=bearEvidence.score;
     const ranked=candidates.slice().sort((x,y)=>y.score-x.score);
     const dominant=bullScore>bearScore?'bullish':bearScore>bullScore?'bearish':null;
-    const agree=dominant?candidates.filter(x=>x.direction===dominant).length:0;
-    const opposing=dominant?candidates.filter(x=>x.direction!==dominant).length:0;
+    const aligned=dominant==='bullish'?bullEvidence:dominant==='bearish'?bearEvidence:null;
+    const opposingEvidence=dominant==='bullish'?bearEvidence:dominant==='bearish'?bullEvidence:null;
+    const agree=aligned?.groups.length||0;
+    const opposing=opposingEvidence?.groups.length||0;
     const best=dominant?ranked.find(x=>x.direction===dominant)||null:null;
     const highVol=volatilityPct>=2.5;
     let selected=null,decision='WAIT',decisionReason='No strategy produced a qualifying closed-candle setup.';
     if(highVol){decisionReason='Volatility filter: ATR is '+volatilityPct.toFixed(2)+'% of price. Wait for conditions to normalize.';}
-    else if(!dominant||bullScore===bearScore){decisionReason='Bullish and bearish strategy evidence is tied. No trade selected.';}
-    else if(opposing>=2||Math.max(bullScore,bearScore)-Math.min(bullScore,bearScore)<3){decisionReason='Strategy evidence is mixed or too close. No trade selected.';}
-    else if(best&&Math.max(bullScore,bearScore)>=6&&agree>=2&&opposing<=1){selected=best;decision=dominant==='bullish'?'BUY':'SELL';decisionReason=agree+' strategies align. Directional evidence score '+Math.max(bullScore,bearScore)+' vs '+Math.min(bullScore,bearScore)+' opposing; strongest valid setup: '+best.label+'.';}
-    else if(best){decisionReason='Insufficient independent confluence: '+agree+' aligned strategy checks and directional score '+Math.max(bullScore,bearScore)+'. WAIT until stronger agreement forms.';}
+    else if(!dominant||bullScore===bearScore){decisionReason='Bullish and bearish independent strategy families are tied. No trade selected.';}
+    else if(opposing>=2||Math.max(bullScore,bearScore)-Math.min(bullScore,bearScore)<2){decisionReason='Independent strategy evidence is mixed or too close. No trade selected.';}
+    else if(best&&Math.max(bullScore,bearScore)>=5&&agree>=2&&opposing<=1){
+      selected=best;decision=dominant==='bullish'?'BUY':'SELL';
+      decisionReason=agree+' independent evidence families align ('+aligned.groups.map(g=>g.family).join(', ')+'). Score '+Math.max(bullScore,bearScore)+' vs '+Math.min(bullScore,bearScore)+' opposing; strongest valid setup: '+best.label+'.';
+    }else if(best){decisionReason='Insufficient independent confluence: '+agree+' evidence families and directional score '+Math.max(bullScore,bearScore)+'. WAIT until at least two independent families confirm.';}
     const riskStop=a?price+(decision==='BUY'?-1.5:1.5)*a:null;
     const risk=Math.abs(price-(riskStop??price));
     const output={
       candlesUsed:bars.length,lastCandleTime:cur.time,price,regime,trend,adx,atr:a,atrPercent:volatilityPct,
       rsi:rsi[last],volumeRatio:volRatio,vwap,smc,strategies:candidates,ranked,
       counts:{bullish:bulls.length,bearish:bears.length,total:candidates.length},
-      directionalEvidence:{bullish:bullScore,bearish:bearScore,dominant},
-      selector:{decision,selected,agreement:agree,opposition:opposing,reason:decisionReason,
+      directionalEvidence:{bullish:bullScore,bearish:bearScore,dominant,
+        bullishFamilies:bullEvidence.groups.map(g=>g.family),bearishFamilies:bearEvidence.groups.map(g=>g.family)},
+      selector:{decision,selected,agreement:agree,opposition:opposing,agreementFamilies:aligned?.groups.map(g=>g.family)||[],reason:decisionReason,
         entry:selected?price:null,stop:selected?riskStop:null,target1:selected?price+(selected.direction==='bullish'?1:-1)*risk: null,
         target2:selected?price+(selected.direction==='bullish'?2:-2)*risk: null}
     };

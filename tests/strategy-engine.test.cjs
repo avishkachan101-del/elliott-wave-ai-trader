@@ -25,3 +25,22 @@ test('unified selector returns WAIT when no independent strategy has a setup', (
 test('unified selector requires at least 220 valid closed candles', () => {
   assert.throws(()=>strategies.analyze(flatBars(100)),/220 closed candles/);
 });
+
+test('selector exposes independent evidence families rather than raw indicator count', () => {
+  const report=strategies.analyze(flatBars(),null);
+  assert.deepEqual(report.directionalEvidence.bullishFamilies,[]);
+  assert.deepEqual(report.directionalEvidence.bearishFamilies,[]);
+  assert.deepEqual(report.selector.agreementFamilies,[]);
+});
+
+test('selector rejects malformed OHLC candles instead of scoring corrupt data', () => {
+  const bars=flatBars();
+  bars[240]={...bars[240],high:90};
+  assert.throws(()=>strategies.analyze(bars,null),/Invalid OHLCV candle/);
+});
+
+test('selector rejects duplicate or out-of-order candle timestamps', () => {
+  const bars=flatBars();
+  bars[240]={...bars[240],time:bars[239].time};
+  assert.throws(()=>strategies.analyze(bars,null),/strictly chronological/);
+});
