@@ -31,6 +31,6 @@ jobs:
       - name: Compile Telegram scanner
         run: python -m py_compile scripts/telegram_alerts.py
       - name: Run Elliott Wave and SMC engine tests
-        run: node --test tests/wave-engine.test.cjs tests/smc-engine.test.cjs
+        run: node --test tests/wave-engine.test.cjs tests/smc-engine.test.cjs tests/strategy-engine.test.cjs
       - name: Run Telegram scanner tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
