@@ -197,7 +197,8 @@
     const risk=Math.abs(price-(riskStop??price));
     const output={
       candlesUsed:bars.length,lastCandleTime:cur.time,price,regime,trend,adx,atr:a,atrPercent:volatilityPct,
-      rsi:rsi[last],volumeRatio:volRatio,vwap,smc,strategies:candidates,ranked,\n      waveDiagnostics:wave?{direction:wave.direction,grade:wave.fibQuality?.grade||null,qualityScore:wave.qualityScore??null,higherTimeframe:waveContext?{trend:waveContext.trend,aligned:waveContext.aligned,conflict:waveContext.conflict}:null,correction:waveCorrection?{status:waveCorrection.status,pattern:waveCorrection.pattern,note:waveCorrection.note}:null,fibonacciTargets:waveFibTargets?{wave3:waveFibTargets.wave3ExtensionFromWave2,wave4:waveFibTargets.wave4RetracementFromWave3,wave5:waveFibTargets.wave5ProjectionFromWave4}:null}:null,
+      rsi:rsi[last],volumeRatio:volRatio,vwap,smc,strategies:candidates,ranked,
+      waveDiagnostics:wave?{direction:wave.direction,grade:wave.fibQuality?.grade||null,qualityScore:wave.qualityScore??null,higherTimeframe:waveContext?{trend:waveContext.trend,aligned:waveContext.aligned,conflict:waveContext.conflict}:null,correction:waveCorrection?{status:waveCorrection.status,pattern:waveCorrection.pattern,note:waveCorrection.note}:null,fibonacciTargets:waveFibTargets?{wave3:waveFibTargets.wave3ExtensionFromWave2,wave4:waveFibTargets.wave4RetracementFromWave3,wave5:waveFibTargets.wave5ProjectionFromWave4}:null}:null,
       counts:{bullish:bulls.length,bearish:bears.length,total:candidates.length},
       directionalEvidence:{bullish:bullScore,bearish:bearScore,dominant,
         bullishFamilies:bullEvidence.groups.map(g=>g.family),bearishFamilies:bearEvidence.groups.map(g=>g.family)},
