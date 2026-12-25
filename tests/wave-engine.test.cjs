@@ -41,9 +41,16 @@ test('detects a bearish impulse with the corrected Wave 4 boundary', () => {
   assert.equal(report.candidate?.rules?.noWave4Overlap,true);
 });
 
-test('rejects tiny Wave 5 pivot noise instead of promoting it as a count', () => {
-  const report=engine.analyze(buildWave([150,130,138,110,110.1,109.9]),{style:'aggressive'});
-  assert.equal(report.candidate,null);
+test('rejects bearish Wave 4 overlap into Wave 1 territory', () => {
+  const bars=Array.from({length:260},(_,i)=>({time:1700000000000+i*60000,open:100,high:101,low:99,close:100,volume:1000}));
+  const points=[150,130,138,102,132,90].map((price,i)=>({index:10+i*10,price,type:['H','L','H','L','H','L'][i],time:1700000000000+(10+i*10)*60000}));
+  assert.equal(engine.evaluateCandidate(points,'bearish',bars,3),null);
+});
+
+test('rejects a tiny fifth-wave extension relative to Wave 1', () => {
+  const bars=Array.from({length:260},(_,i)=>({time:1700000000000+i*60000,open:100,high:101,low:99,close:100,volume:1000}));
+  const points=[150,130,138,110,110.1,109.9].map((price,i)=>({index:10+i*10,price,type:['H','L','H','L','H','L'][i],time:1700000000000+(10+i*10)*60000}));
+  assert.equal(engine.evaluateCandidate(points,'bearish',bars,3),null);
 });
 
 test('uses impulse origin, not the Wave 5 endpoint, as bearish invalidation', () => {
