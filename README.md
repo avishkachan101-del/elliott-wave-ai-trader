@@ -1,41 +1,44 @@
-# WavePilot AI — Elliott Wave Trading Intelligence
+# WavePilot AI — Trading Intelligence Prototype
 
-A responsive front-end prototype for an Elliott Wave analysis and risk-management SaaS.
+A browser-based trading research workspace with live public Binance market data, an experimental Elliott Wave scanner, and a rule-based multi-strategy selector.
 
-## Included
-- Responsive trading dashboard and simulated candlestick-style chart
-- Instrument/timeframe selectors (BTCUSDT, ETHUSDT, EURUSD, NASDAQ, GOLD)
-- Clearly labelled illustrative wave scenario generation
-- Demo signal history for the current browser session
-- Position sizing / risk amount calculator
-- Monthly, yearly and lifetime plan presentation
-- Settings and integration-readiness notes
+## Current features
+- Binance Spot and USDⓈ-M Futures instrument discovery and OHLC candle loading.
+- Multiple chart timeframes and TradingView chart integration.
+- Experimental Elliott Wave swing/pivot analysis, alternative bullish/bearish counts, Fibonacci preference grading, and invalidation references.
+- Market-entry and optional pullback/limit-entry educational trade-plan estimates.
+- Risk calculator, browser alerts, local paper-signal journal, and manual limit-order preview.
+- Intelligent Multi-Strategy Engine v1:
+  - EMA 20/50/200 trend pullback
+  - Donchian 20-candle breakout with relative-volume confirmation
+  - Bollinger Bands + RSI mean reversion (range regime only)
+  - Daily UTC VWAP pullback
+  - Prior-range liquidity sweep and reclaim/rejection
+  - MACD histogram + RSI momentum
+  - Existing Elliott Wave candidate as an independent confirmation input
+- Market-regime diagnostics: trending, ranging, transition, and high volatility.
+- Closed-candle-only strategy scan. The selector returns WAIT when evidence is weak, conflicting, or volatility is excessive.
 
 ## Important limitations
-This is **not a live trading product**. Prices and scenario outputs are simulated in the browser. The confidence number is illustrative and is not statistically validated. There is no live market-data connection, real AI model, user authentication, payment processing, device enforcement, broker connection, or automatic order execution. Do not use demo output to place trades.
+- This is an experimental, rule-based research prototype. The selector is not a trained AI model.
+- No strategy has a verified win rate or demonstrated profitability from this release.
+- Strategy scores are rule weights, not probabilities.
+- The multi-strategy live scan is not yet a historical performance test. Each strategy and the combined selector require separate fee-aware backtests, out-of-sample testing, and walk-forward validation.
+- Public Binance market data is used for supported crypto markets. Forex OHLC analysis is not connected; a licensed provider and server-side integration are required.
+- Fees, slippage, funding, spread, latency, partial fills, and exchange contract rules are not fully modeled in the live strategy selector.
+- The app does not connect to a broker, place exchange orders, or move funds.
+- Authentication, payments, subscription entitlements, and server-side device enforcement are not connected.
 
 ## Run locally
-Open `index.html` in a modern browser. No build tools are required.
+Open `index.html` in a modern browser with an internet connection. No build tools are required for the static front end.
 
 ## Suggested production architecture
-- Front end: this interface, deployed on a static host or app platform.
+- Front end: static app hosted on a secure platform.
 - Authentication/database: Supabase Auth + PostgreSQL with row-level security.
-- Market data: licensed provider API; keep secret keys on a server, never in browser code.
-- Analysis service: server-side Python service with deterministic Elliott Wave rule checks, alternate counts, Fibonacci measurements, and a separately evaluated ML/LLM explanation layer.
-- Signal engine: store inputs, analysis version, timestamps, invalidation and expiry; never present unvalidated confidence as probability.
-- Payments: integrate a supported payment processor after merchant eligibility, currency, tax and refund terms are confirmed.
-- Device limit: enforce server-side using authenticated device sessions; browser-only limits are not secure.
-- Admin: role-protected server-side management and audit logs.
-
-## Production readiness checklist
-1. Select and verify a market-data provider and its permitted use.
-2. Build and backtest wave-count logic on historical datasets; include out-of-sample tests.
-3. Add paper-trading mode and a transparent performance record.
-4. Add Supabase authentication, database schema and RLS policies.
-5. Add subscription entitlements and server-side two-device policy.
-6. Connect a payment processor and test webhooks, renewals, cancellations and refunds.
-7. Conduct security review, rate limiting, logging and recovery testing.
-8. Add risk disclosures and obtain relevant legal/compliance advice before offering paid signals.
+- Market data: verify provider terms and permitted use; keep secret API keys on a server.
+- Analysis service: versioned deterministic strategy engines, reproducible historical data, and audit logs.
+- Validation: fee-aware backtests, out-of-sample datasets, walk-forward tests, paper trading, and published sample sizes.
+- Payments and account/device controls: secure server-side integrations only.
 
 ## Safety
-Trading involves substantial risk. Elliott Wave interpretation is subjective and can be wrong. This software should provide educational analysis and decision-support, not guaranteed returns or personalized financial advice.
+Trading involves substantial risk. Technical indicators and Elliott Wave interpretations can be wrong. This software is educational research and decision support, not a source of guaranteed returns or personalized financial advice. Never use an unvalidated signal without independent review and risk controls.
