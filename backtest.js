@@ -48,7 +48,7 @@
     return {trend,trendAlignment,rsi,momentum,momentumAlignment,wave5Age};
   }
   function simulate(bars,feePercent) {
-    const trades=[]; let i=80;
+    const trades=[]; let i=100;
     while(i<bars.length-2) {
       let analysis;
       try { analysis=window.WavePilotEngine.analyze(bars.slice(0,i+1)); } catch(e) { i++; continue; }
