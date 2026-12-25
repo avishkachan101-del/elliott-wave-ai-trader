@@ -17,15 +17,16 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
   - Impulse-origin invalidation reference. Wave 5's endpoint is not reused as the count invalidation.
   - Grade C structures do not create an eligible trade plan; stale Wave 5 pivots are also blocked.
 - An Elliott scenario becomes entry-eligible only after the independent selector confirms the same direction for the exact market, symbol, timeframe and latest closed candle. Missing, stale or conflicting confirmation returns WAIT.
-- Intelligent Multi-Strategy Engine v1:
+- Unified Multi-Strategy Engine (research build):
   - EMA 20/50/200 trend pullback
   - Donchian 20-candle breakout with relative-volume confirmation
   - Bollinger Bands + RSI mean reversion in non-trending regimes
   - Daily UTC VWAP pullback
   - Liquidity sweep and reclaim/rejection
   - MACD histogram + RSI momentum
-  - Elliott Wave as an independent confirmation input
-  - Regime diagnostics and a WAIT-first selector
+  - Dedicated Smart Money Concepts module: confirmed swing structure, BOS, CHoCH, liquidity sweeps, fair-value gaps, opposing-candle order-block candidates, and premium/discount location
+  - Elliott Wave as an independent structural input
+  - Weighted directional evidence, strongest aligned setup ranking, conflict filters and a WAIT-first selector
 - Paper signal journal, browser entry alerts, risk calculator and manual limit-entry preview.
 - Historical backtest and Elliott Wave structural validation workspace.
 - Telegram alert workflow in GitHub Actions (currently configured for BTCUSDT 1h; requires user-managed GitHub secrets). Its Python scanner mirrors the core Elliott and independent-strategy gates and sends watch alerts only when both agree.
@@ -44,6 +45,8 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
 - This is a deterministic, rule-based research prototype, not machine learning.
 - Elliott Wave interpretation is subjective. The current engine does not fully classify diagonals, expanded/running flats, complex WXY/WXYXZ combinations, all triangle variants, or complete cross-degree relationships.
 - Higher-timeframe confirmation is not yet wired into the live decision engine.
+- Smart Money Concepts are candle-derived approximations. They do not access centralized institutional order flow, resting order books, or verified institutional positions; BOS/CHoCH, order blocks and FVGs are heuristic labels and require dedicated historical validation.
+- The unified selector's evidence scores are rule weights, not calibrated probabilities. The SMC module is newly integrated and has not yet demonstrated positive expectancy.
 - Fibonacci ranges and the minimum Wave 5 size are heuristics, not universal Elliott Wave laws.
 - Structure scores are not win probabilities.
 - Historical backtests use a simplified next-candle open entry, fixed R-multiple targets, stop-loss priority when stop and target occur in one candle, and estimated round-trip trading fees. Funding, spread, slippage, partial fills, latency and contract-specific execution rules are not fully modelled.
