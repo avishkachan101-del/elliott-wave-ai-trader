@@ -110,6 +110,8 @@
     const legQuality=[w1,w2,w3,w4,w5].map(v=>atr?v/atr:0);
     const shallowLegs=legQuality.filter(v=>v<0.8).length;
     const age=bars.length-1-points[5].index;
+    const maxAge=Math.max(12,depth*4);
+    const fresh=age<=maxAge;
     const ema50=emaSeries(bars.map(b=>b.close),50);
     const ema200=emaSeries(bars.map(b=>b.close),200);
     const close=bars[bars.length-1].close;
@@ -117,13 +119,13 @@
       (close>ema50[ema50.length-1]&&ema50[ema50.length-1]>ema200[ema200.length-1]?'bullish':
        close<ema50[ema50.length-1]&&ema50[ema50.length-1]<ema200[ema200.length-1]?'bearish':'mixed');
     const trendAligned=trend===direction;
-    const qualityScore=clamp(45+fibPassed*7+(fibChecks.wave3Preferred?5:0)+(age<=depth*2+3?7:0)+(trendAligned?5:0)-shallowLegs*4,0,100);
+    const qualityScore=clamp(45+fibPassed*7+(fibChecks.wave3Preferred?5:0)+(fresh?7:-18)+(trendAligned?5:0)-(fibChecks.wave5Preferred?0:3)-shallowLegs*4,0,100);
     return {
       direction,points,waves:{w1,w2,w3,w4,w5},
       fib:{wave2Retracement,wave3Extension,wave4Retracement,wave5Extension},
       fibQuality,rules,structuralChecksPassed,structuralChecksTotal:4,
       qualityScore,qualityLabel:qualityScore>=80?'Strong structure':qualityScore>=65?'Moderate structure':'Weak structure',wave5HasMinimumExtension,
-      degreeDepth:depth,pivotAge:age,trend,trendAligned,legQuality,
+      degreeDepth:depth,pivotAge:age,maxPivotAge:maxAge,fresh,trend,trendAligned,legQuality,
       invalidation:{type:'impulse-origin',price:p0,rule:bullish?'A close below the impulse origin invalidates this bullish count.':'A close above the impulse origin invalidates this bearish count.'}
     };
   }
@@ -242,6 +244,7 @@
     const normalized=bars.map(b=>({open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close),time:Number(b.time),volume:Number(b.volume||0)}));
     const entry=normalized[normalized.length-1].close,bullish=candidate.direction==='bullish';
     const origin=candidate.points[0].price;
+    if(candidate.fresh===false)return {valid:false,reasonType:'stale',reason:'The Wave 5 pivot is too old for a fresh entry. Wait for a new impulse structure.',currentPrice:entry,invalidation:origin,direction:candidate.direction};
     const tr=normalized.slice(-15).map((b,i,a)=>i===0?b.high-b.low:Math.max(b.high-b.low,Math.abs(b.high-a[i-1].close),Math.abs(b.low-a[i-1].close)));
     const atr=mean(tr),buffer=Math.max(atr*0.5,entry*0.001);
     const invalidation=origin;
