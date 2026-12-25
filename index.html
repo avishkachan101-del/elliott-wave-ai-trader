@@ -34,6 +34,7 @@
     <button class="nav active" data-page="overview">▦ <span>Overview</span></button>
     <button class="nav" data-page="analysis">⌁ <span>Wave Analysis</span></button>
     <button class="nav" data-page="signals">◈ <span>Trading Signals</span></button>
+    <button class="nav" data-page="backtesting">▤ <span>Backtesting</span></button>
     <button class="nav" data-page="risk">◉ <span>Risk Manager</span></button>
     <button class="nav" data-page="order-planner">⇄ <span>Limit Order</span></button>
     <div class="nav-label">ACCOUNT</div>
@@ -130,6 +131,35 @@
         </article>
       </div>
     </section>
+    <section id="backtesting" class="page">
+      <div class="section-intro"><h2>Backtesting & validation</h2><p>Test historical Elliott Wave scenarios on completed Binance candles. Historical results do not predict future performance.</p></div>
+      <div class="notice"><b>Research mode only:</b> No exchange orders are placed. Backtests use a simplified next-candle entry, fixed R-multiple exits and estimated fees. Slippage, funding, spread, partial fills and latency are not fully modelled.</div>
+      <article class="panel">
+        <div class="panel-head"><div><h3>Historical backtest</h3><p>Grade A/B structures only · TP3 or stop-loss · conservative same-candle stop priority.</p></div><span class="tag purple">HISTORICAL TEST</span></div>
+        <div class="analysis-layout">
+          <div><label for="backtest-market">Market</label><select id="backtest-market"><option value="spot">Binance Spot</option><option value="futures">Binance USDⓈ-M Futures</option></select></div>
+          <div><label for="backtest-symbol">Instrument</label><input id="backtest-symbol" value="BTCUSDT" maxlength="20"></div>
+          <div><label for="backtest-timeframe">Timeframe</label><select id="backtest-timeframe"><option>15m</option><option selected>1h</option><option>4h</option><option>1d</option></select></div>
+          <div><label for="backtest-candles">Historical candles</label><select id="backtest-candles"><option value="500">500</option><option value="1000" selected>1,000</option><option value="1500">1,500</option></select></div>
+          <div><label for="backtest-fee">Estimated fee per side (%)</label><input id="backtest-fee" type="number" min="0" max="1" step="0.001" value="0.100"></div>
+          <button class="primary" id="backtest-run" type="button">Run historical backtest</button>
+        </div>
+        <div id="backtest-status" class="scan-status">Ready. Choose market, symbol and timeframe.</div>
+        <div id="backtest-summary" class="backtest-summary"></div>
+        <div id="backtest-metrics" class="metric-grid backtest-metrics"></div>
+        <div id="backtest-diagnostics"></div>
+        <div id="backtest-results"></div>
+      </article>
+      <article class="panel" style="margin-top:16px">
+        <div class="panel-head"><div><h3>Elliott Wave structural validation</h3><p>Rolling historical snapshots evaluate rule consistency without using future candles.</p></div><span class="tag">ENGINE AUDIT</span></div>
+        <p class="muted">This audits structural rule pass rates, Fibonacci grades, and Wave 4 overlap. It does not measure trading profitability or forecast accuracy.</p>
+        <button class="secondary" id="wave-validation-run" type="button">Run historical wave validation</button>
+        <div id="wave-validation-status" class="scan-status">Ready. Uses the same market, symbol, timeframe and candle count above.</div>
+        <div id="wave-validation-summary" class="backtest-summary"></div>
+        <div id="wave-validation-metrics" class="metric-grid backtest-metrics"></div>
+        <div id="wave-validation-results"></div>
+      </article>
+    </section>
     <section id="risk" class="page">
       <div class="section-intro"><h2>Risk manager</h2><p>Calculate position size before considering a trade.</p></div>
       <div class="panel risk-form">
@@ -156,10 +186,12 @@
     <footer>WavePilot AI · Live market data preview · Exchange execution and payments are not connected. Trading involves risk.</footer>
   </main>
 </div>
-<script src="wave-engine.js?v=original-signal-engine-20261223"></script>
-<script src="app.js?v=selector-guard-v2"></script>
+<script src="wave-engine.js?v=wave-engine-v3"></script>
+<script src="app.js?v=wavepilot-engine-v3"></script>
 <script src="strategy-engine.js?v=metrics-v2"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
 <script src="signal-journal.js?v=manual-tracked-opusdt-20261223"></script>
 <script src="journal-review.js?v=timestamp-guard-20261223"></script>
+<script src="backtest.js?v=wave-engine-v3"></script>
+<script src="wave-validation.js?v=wave-engine-v3"></script>
 </body></html>
