@@ -148,17 +148,16 @@ async function runAutomaticScan(){
     if(!response.ok)throw Error('HTTP '+response.status);
     const raw=await response.json();
     const bars=raw.filter(k=>Number(k[6])<Date.now()).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));
-    const analysis=window.WavePilotEngine.analyze(bars);
-    if(analysis.candidate)found.push({symbol,direction:analysis.candidate.direction,quality:analysis.candidate.fibQuality||{grade:'C',passed:0,total:3},fib:analysis.candidate.fib,price:bars[bars.length-1].close,volume:Number(chosen[i].quoteVolume)});
+    const analysis=window.WavePilotEngine.analyze(bars,{style:$('analysis-style')?.value||'conservative'});
+    if(analysis.candidate)found.push({symbol,direction:analysis.candidate.direction,quality:analysis.candidate.fibQuality||{grade:'C',passed:0,total:3},fib:analysis.candidate.fib,score:analysis.candidate.qualityScore,depth:analysis.candidate.degreeDepth,price:bars[bars.length-1].close,volume:Number(chosen[i].quoteVolume)});
    }catch(e){errors.push(symbol+' ('+e.message+')');}
    results.innerHTML='<p>Completed '+(i+1)+' / '+chosen.length+' pairs. Valid candidates: '+found.length+'</p>';
    await wait(120);
   }
-  const gradeRank={A:3,B:2,C:1};
-  found.sort((a,b)=>(gradeRank[b.quality.grade]||0)-(gradeRank[a.quality.grade]||0)||b.volume-a.volume);
+  found.sort((a,b)=>(b.score||0)-(a.score||0)||b.volume-a.volume);
   status.textContent='Scan complete · '+chosen.length+' eligible pairs checked · '+found.length+' candidate(s) · '+errors.length+' data error(s) · '+Math.max(0,filteredCount)+' pair(s) filtered (stablecoin/leveraged/low volume).';
   if(found.length){
-   results.className='';results.innerHTML='<h3>Potential Elliott Wave candidates</h3><p>Ranked by Fibonacci quality, structural rule checks and 24-hour quote volume. Grades are heuristic filters, not probabilities or trade recommendations.</p><div class="auto-scan-table"><div class="auto-scan-row auto-scan-head"><span>Pair</span><span>Direction</span><span>Fib grade</span><span>Last price</span></div>'+found.map(x=>'<div class="auto-scan-row"><b>'+x.symbol+'</b><span>'+x.direction.toUpperCase()+'</span><span><b class="quality-grade grade-'+x.quality.grade.toLowerCase()+'">'+x.quality.grade+'</b> <small>'+x.quality.passed+'/3</small></span><span>'+fmt(x.price)+'</span></div>').join('')+'</div><p class="quality-legend">A: 3/3 preferred Fibonacci ranges · B: 2/3 · C: 0–1/3. These ranges are configurable heuristics, not universal Elliott Wave rules.</p>';
+   results.className='';results.innerHTML='<h3>Potential Elliott Wave candidates</h3><p>Ranked by Fibonacci quality, structural rule checks and 24-hour quote volume. Grades are heuristic filters, not probabilities or trade recommendations.</p><div class="auto-scan-table"><div class="auto-scan-row auto-scan-head"><span>Pair</span><span>Direction</span><span>Fib grade</span><span>Last price</span></div>'+found.map(x=>'<div class="auto-scan-row"><b>'+x.symbol+'</b><span>'+x.direction.toUpperCase()+'</span><span><b class="quality-grade grade-'+x.quality.grade.toLowerCase()+'">'+x.quality.grade+'</b> <small>'+x.quality.passed+'/3 · '+x.score+'/100 · depth '+x.depth+'</small></span><span>'+fmt(x.price)+'</span></div>').join('')+'</div><p class="quality-legend">A: 3/3 preferred Fibonacci ranges · B: 2/3 · C: 0–1/3. These ranges are configurable heuristics, not universal Elliott Wave rules.</p>';
   }else{results.className='empty-state';results.textContent='No valid five-wave candidates found among the '+chosen.length+' scanned pairs. This is a valid result; no forced signal was generated.';}
   if(errors.length)results.innerHTML+='<p class="scan-errors">Data errors: '+errors.slice(0,8).join(', ')+(errors.length>8?' and '+(errors.length-8)+' more':'')+'</p>';
  }catch(e){status.textContent='Automatic scan stopped: '+e.message;results.className='empty-state';results.textContent='Could not complete the scan. Check the connection and try again.';}
