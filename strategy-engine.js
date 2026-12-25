@@ -132,7 +132,9 @@
     if(wave&&wave.fresh!==false&&wave.fibQuality&&['A','B'].includes(wave.fibQuality.grade))
       push(candidates,'elliott-wave','Elliott Wave structure',wave.direction,2,'Existing Elliott scanner found a structural candidate with Fibonacci grade '+wave.fibQuality.grade+'.');
     const bulls=candidates.filter(x=>x.direction==='bullish'),bears=candidates.filter(x=>x.direction==='bearish');
-    const bullScore=bulls.reduce((sum,x)=>sum+x.score,0),bearScore=bears.reduce((sum,x)=>sum+x.score,0);
+    // Do not award the same liquidity sweep twice when both the legacy sweep rule and SMC identify it.
+    const evidenceWeight=(item,side)=>item.id==='smc'&&smc?.candidate?.liquiditySweep&&candidates.some(x=>x.id==='liquidity-sweep'&&x.direction===side)?Math.max(1,item.score-2):item.score;
+    const bullScore=bulls.reduce((sum,x)=>sum+evidenceWeight(x,'bullish'),0),bearScore=bears.reduce((sum,x)=>sum+evidenceWeight(x,'bearish'),0);
     const ranked=candidates.slice().sort((x,y)=>y.score-x.score);
     const dominant=bullScore>bearScore?'bullish':bearScore>bullScore?'bearish':null;
     const agree=dominant?candidates.filter(x=>x.direction===dominant).length:0;
