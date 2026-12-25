@@ -191,12 +191,12 @@
       const [a,b,c]=pts.map(p=>p.price);
       const aBeyondWave5=bullish?a<wave5:a>wave5;
       const bRetracement=Math.abs(b-a)/Math.max(Math.abs(wave5-a),1e-12);
-      const cToARatio=Math.abs(c-b)/Math.max(Math.abs(b-a),1e-12);
+      const cToARatio=Math.abs(c-b)/Math.max(Math.abs(wave5-a),1e-12);
       const cBeyondA=bullish?c<a:c>a;
       const zigzag=aBeyondWave5&&cBeyondA&&bRetracement>=0.382&&bRetracement<=0.786&&cToARatio>=0.618&&cToARatio<=1.618;
       const flat=aBeyondWave5&&cBeyondA&&bRetracement>=0.85&&bRetracement<=1.15&&cToARatio>=0.9&&cToARatio<=1.8;
       if(zigzag||flat)candidates.push({status:'candidate',pattern:zigzag?'zigzag':'flat',points:pts,
-        measurements:{bRetracementOfA:bRetracement,cLengthToBLength:cToARatio},
+        measurements:{bRetracementOfA:bRetracement,cLengthToALength:cToARatio},
         rules:{aBeyondWave5,bBeyondA:cBeyondA,bRetracementInPreferredRange:true,cLengthInPreferredRange:true},
         note:(zigzag?'A–B–C zigzag':'A–B–C flat')+' candidate. Ratios are guideline ranges, not hard Elliott rules.'});
       else candidates.push({status:'forming',pattern:'possible-correction',points:pts,
