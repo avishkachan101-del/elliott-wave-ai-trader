@@ -34,12 +34,13 @@
     <button class="nav active" data-page="overview">▦ <span>Overview</span></button>
     <button class="nav" data-page="analysis">⌁ <span>Wave Analysis</span></button>
     <button class="nav" data-page="signals">◈ <span>Trading Signals</span></button>
+    <button class="nav" data-page="backtesting">▤ <span>Backtesting</span></button>
     <button class="nav" data-page="risk">◉ <span>Risk Manager</span></button>
     <button class="nav" data-page="order-planner">⇄ <span>Limit Order</span></button>
     <div class="nav-label">ACCOUNT</div>
     <button class="nav" data-page="plans">◇ <span>Plans & Billing</span></button>
     <button class="nav" data-page="settings">⚙ <span>Settings</span></button>
-    <div class="sidebar-bottom"><div class="status-dot"></div><span>Live market data</span><small>v0.1.0</small></div>
+    <div class="sidebar-bottom"><div class="status-dot"></div><span>Live market data</span><small>v0.3.0 · BETA</small></div>
   </aside>
   <main class="main">
     <header class="topbar"><div><div class="eyebrow">MARKET INTELLIGENCE</div><h1 id="page-title">Overview</h1></div>
@@ -74,11 +75,11 @@
     <section id="analysis" class="page">
       <div class="section-intro"><h2>Elliott Wave analysis</h2><p>Review a structured scenario, invalidation and alternate count.</p></div>
       <div class="notice">Experimental live-market analysis. Elliott Wave counts are estimates and require testing and human review; results are not trading recommendations.</div>
-      <div class="panel analysis-layout"><div><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div><label>Analysis style</label><select><option>Conservative</option><option>Balanced</option><option>Aggressive</option></select></div><button class="primary" id="analysis-run">Scan live candles</button></div>
+      <div class="panel analysis-layout"><div><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div><label>Analysis style</label><select id="analysis-style" aria-label="Analysis style"><option value="conservative" selected>Conservative</option><option value="balanced">Balanced</option><option value="aggressive">Aggressive</option></select></div><button class="primary" id="analysis-run">Scan live candles</button></div>
       <div id="analysis-result" class="panel empty-state">Choose BTCUSDT or ETHUSDT and scan recent market candles. The scanner reports rule checks, not guaranteed wave counts.</div><div id="wave-live-result" class="panel empty-state">Live candle analysis has not run yet.</div>
       <article class="panel strategy-engine-panel">
         <div class="panel-head"><div><h3>Intelligent Multi-Strategy Engine</h3><p>Regime detection and independent strategy checks using closed Binance candles.</p></div><span class="tag purple">STRATEGY SELECTOR · BETA</span></div>
-        <div class="notice"><b>Decision policy:</b> EMA Trend, Donchian Breakout, Bollinger + RSI, VWAP Pullback, Liquidity Sweep, MACD Momentum and the existing Elliott Wave scanner are evaluated independently. Conflicting or weak evidence returns WAIT.</div>
+        <div class="notice"><b>Decision policy:</b> EMA Trend, Donchian Breakout, Bollinger + RSI, VWAP Pullback, Liquidity Sweep, MACD Momentum and the existing Elliott Wave scanner are evaluated independently. Conflicting or weak evidence returns WAIT. Elliott scenarios require same-market, same-timeframe, same-closed-candle strategy agreement before entry eligibility.</div>
         <button class="primary" id="strategy-run" type="button">Run Intelligent Strategy Scan</button>
         <div id="strategy-status" class="scan-status">Ready. Choose a Binance market, instrument and timeframe above.</div>
         <div id="strategy-results" class="empty-state">No multi-strategy scan has run yet.</div>
@@ -130,6 +131,35 @@
         </article>
       </div>
     </section>
+    <section id="backtesting" class="page">
+      <div class="section-intro"><h2>Backtesting & validation</h2><p>Test historical Elliott Wave scenarios on completed Binance candles. Historical results do not predict future performance.</p></div>
+      <div class="notice"><b>Research mode only:</b> No exchange orders are placed. Backtests use a simplified next-candle entry, fixed R-multiple exits and estimated fees. Slippage, funding, spread, partial fills and latency are not fully modelled.</div>
+      <article class="panel">
+        <div class="panel-head"><div><h3>Historical backtest</h3><p>Grade A/B structures only · TP3 or stop-loss · conservative same-candle stop priority.</p></div><span class="tag purple">HISTORICAL TEST</span></div>
+        <div class="analysis-layout backtest-controls">
+          <div><label for="backtest-market">Market</label><select id="backtest-market"><option value="spot">Binance Spot</option><option value="futures">Binance USDⓈ-M Futures</option></select></div>
+          <div><label for="backtest-symbol">Instrument</label><input id="backtest-symbol" value="BTCUSDT" maxlength="20"></div>
+          <div><label for="backtest-timeframe">Timeframe</label><select id="backtest-timeframe"><option>15m</option><option selected>1h</option><option>4h</option><option>1d</option></select></div>
+          <div><label for="backtest-candles">Historical candles</label><select id="backtest-candles"><option value="500">500</option><option value="1000" selected>1,000</option></select></div>
+          <div><label for="backtest-fee">Estimated fee per side (%)</label><input id="backtest-fee" type="number" min="0" max="1" step="0.001" value="0.100"></div>
+          <button class="primary" id="backtest-run" type="button">Run historical backtest</button>
+        </div>
+        <div id="backtest-status" class="scan-status">Ready. Choose market, symbol and timeframe.</div>
+        <div id="backtest-summary" class="backtest-summary"></div>
+        <div id="backtest-metrics" class="metric-grid backtest-metrics"></div>
+        <div id="backtest-diagnostics"></div>
+        <div id="backtest-results"></div>
+      </article>
+      <article class="panel" style="margin-top:16px">
+        <div class="panel-head"><div><h3>Elliott Wave structural validation</h3><p>Rolling historical snapshots evaluate rule consistency without using future candles.</p></div><span class="tag">ENGINE AUDIT</span></div>
+        <p class="muted">This audits structural rule pass rates, Fibonacci grades, and Wave 4 overlap. It does not measure trading profitability or forecast accuracy.</p>
+        <button class="secondary" id="wave-validation-run" type="button">Run historical wave validation</button>
+        <div id="wave-validation-status" class="scan-status">Ready. Uses the same market, symbol, timeframe and candle count above.</div>
+        <div id="wave-validation-summary" class="backtest-summary"></div>
+        <div id="wave-validation-metrics" class="metric-grid backtest-metrics"></div>
+        <div id="wave-validation-results"></div>
+      </article>
+    </section>
     <section id="risk" class="page">
       <div class="section-intro"><h2>Risk manager</h2><p>Calculate position size before considering a trade.</p></div>
       <div class="panel risk-form">
@@ -151,15 +181,17 @@
     </section>
     <section id="settings" class="page">
       <div class="section-intro"><h2>Settings</h2><p>Local preferences.</p></div>
-      <div class="panel settings-panel"><div><b>Account</b><p>Preview account · Authentication not connected</p></div><div><b>Device limit</b><p>Target policy: maximum 2 devices per subscription. Enforcement requires server-side authentication.</p></div><div><b>Market data</b><p>No provider connected. Add a licensed market-data source before enabling live analysis.</p></div><div><b>Execution</b><p>Broker API and order execution are intentionally disabled.</p></div></div>
+      <div class="panel settings-panel"><div><b>Account</b><p>Preview account · Authentication not connected</p></div><div><b>Device limit</b><p>Target policy: maximum 2 devices per subscription. Enforcement requires server-side authentication.</p></div><div><b>Market data</b><p>Binance public Spot and USDⓈ-M Futures candles are used for crypto analysis. Forex OHLC data is not connected.</p></div><div><b>Execution</b><p>Broker API and order execution are intentionally disabled.</p></div></div>
     </section>
     <footer>WavePilot AI · Live market data preview · Exchange execution and payments are not connected. Trading involves risk.</footer>
   </main>
 </div>
-<script src="wave-engine.js?v=original-signal-engine-20261223"></script>
-<script src="app.js?v=selector-guard-v2"></script>
-<script src="strategy-engine.js?v=metrics-v2"></script>
+<script src="wave-engine.js?v=wave-engine-v3"></script>
+<script src="app.js?v=wavepilot-engine-v3"></script>
+<script src="strategy-engine.js?v=elliott-gate-v3"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
 <script src="signal-journal.js?v=manual-tracked-opusdt-20261223"></script>
 <script src="journal-review.js?v=timestamp-guard-20261223"></script>
+<script src="backtest.js?v=wave-engine-v3"></script>
+<script src="wave-validation.js?v=wave-engine-v3"></script>
 </body></html>

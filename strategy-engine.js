@@ -125,7 +125,7 @@
     }
     // 7) Existing Elliott Wave scanner is retained as an independent input, never fabricated.
     const wave=waveAnalysis?.candidate;
-    if(wave&&wave.fibQuality&&['A','B'].includes(wave.fibQuality.grade))
+    if(wave&&wave.fresh!==false&&wave.fibQuality&&['A','B'].includes(wave.fibQuality.grade))
       push(candidates,'elliott-wave','Elliott Wave structure',wave.direction,2,'Existing Elliott scanner found a structural candidate with Fibonacci grade '+wave.fibQuality.grade+'.');
     const bulls=candidates.filter(x=>x.direction==='bullish'),bears=candidates.filter(x=>x.direction==='bearish');
     const ranked=candidates.slice().sort((x,y)=>y.score-x.score);
