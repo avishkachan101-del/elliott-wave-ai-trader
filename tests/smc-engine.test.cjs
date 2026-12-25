@@ -33,3 +33,32 @@ test('confirmed pivots are emitted only after right-side confirmation candles ex
   assert.ok(pivots.some(p=>p.index===15&&p.type==='H'));
   assert.ok(pivots.every(p=>p.index<=bars.length-4));
 });
+
+test('SMC rejects malformed OHLCV candles instead of silently dropping them', () => {
+  const bars=flatBars();
+  bars[240]={...bars[240],high:90};
+  assert.throws(()=>smc.analyze(bars),/Invalid OHLCV candle/);
+});
+
+test('SMC rejects duplicate or out-of-order timestamps', () => {
+  const bars=flatBars();
+  bars[240]={...bars[240],time:bars[239].time};
+  assert.throws(()=>smc.analyze(bars),/strictly chronological/);
+});
+
+test('flat candles do not create displacement FVGs or order blocks', () => {
+  const report=smc.analyze(flatBars());
+  assert.equal(report.fvg,null);
+  assert.equal(report.orderBlock,null);
+  assert.equal(report.candidate,null);
+});
+
+test('ATR is finite and positive for a non-zero range sample', () => {
+  const value=smc.atr(flatBars());
+  assert.ok(Number.isFinite(value));
+  assert.ok(value>0);
+});
+
+test('pivot detector rejects invalid depth', () => {
+  assert.throws(()=>smc.confirmedPivots(flatBars(30),0),/positive integer/);
+});
