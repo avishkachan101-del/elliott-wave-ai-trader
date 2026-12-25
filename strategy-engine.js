@@ -136,8 +136,23 @@
       smc.candidate.reasons.join(' ')+' Location: '+smc.candidate.zone+'.');
     // 8) Elliott Wave remains an independent structural input, never fabricated.
     const wave=waveAnalysis?.candidate;
-    if(wave&&wave.fresh!==false&&wave.fibQuality&&['A','B'].includes(wave.fibQuality.grade))
-      push(candidates,'elliott-wave','Elliott Wave structure',wave.direction,2,'Existing Elliott scanner found a structural candidate with Fibonacci grade '+wave.fibQuality.grade+'.');
+    const waveContext=wave?.higherTimeframe||waveAnalysis?.multiTimeframe?.[wave?.direction]||null;
+    const waveCorrection=waveAnalysis?.correction||null;
+    const waveFibTargets=waveAnalysis?.fibonacciTargets||null;
+    if(wave&&wave.fresh!==false&&wave.fibQuality&&['A','B'].includes(wave.fibQuality.grade)){
+      // Higher-timeframe alignment strengthens the Elliott evidence; a clear conflict reduces its weight.
+      // It never counts as a separate family and never creates a signal by itself.
+      const waveScore=waveContext?.conflict?1:waveContext?.aligned?3:2;
+      const htfText=!waveContext?'Higher-timeframe context unavailable.':
+        waveContext.conflict?'Higher timeframe conflicts ('+waveContext.trend+').':
+        waveContext.aligned?'Higher timeframe aligns ('+waveContext.trend+').':
+        'Higher timeframe is mixed ('+waveContext.trend+').';
+      const correctionText=waveCorrection?.status==='candidate'?
+        ' ABC candidate: '+waveCorrection.pattern+'.':
+        waveCorrection?.status==='forming'?' ABC pattern is still forming or ratios are inconclusive.':' No confirmed ABC pattern.';
+      push(candidates,'elliott-wave','Elliott Wave structure',wave.direction,waveScore,
+        'Confirmed impulse structure, Fibonacci grade '+wave.fibQuality.grade+'. '+htfText+correctionText);
+    }
     const bulls=candidates.filter(x=>x.direction==='bullish'),bears=candidates.filter(x=>x.direction==='bearish');
     // Correlated indicators are grouped so one underlying market fact cannot masquerade as several confirmations.
     const familyOf=id=>({
@@ -183,6 +198,7 @@
     const output={
       candlesUsed:bars.length,lastCandleTime:cur.time,price,regime,trend,adx,atr:a,atrPercent:volatilityPct,
       rsi:rsi[last],volumeRatio:volRatio,vwap,smc,strategies:candidates,ranked,
+      waveDiagnostics:wave?{direction:wave.direction,grade:wave.fibQuality?.grade||null,qualityScore:wave.qualityScore??null,higherTimeframe:waveContext?{trend:waveContext.trend,aligned:waveContext.aligned,conflict:waveContext.conflict}:null,correction:waveCorrection?{status:waveCorrection.status,pattern:waveCorrection.pattern,note:waveCorrection.note}:null,fibonacciTargets:waveFibTargets?{wave3:waveFibTargets.wave3ExtensionFromWave2,wave4:waveFibTargets.wave4RetracementFromWave3,wave5:waveFibTargets.wave5ProjectionFromWave4}:null}:null,
       counts:{bullish:bulls.length,bearish:bears.length,total:candidates.length},
       directionalEvidence:{bullish:bullScore,bearish:bearScore,dominant,
         bullishFamilies:bullEvidence.groups.map(g=>g.family),bearishFamilies:bearEvidence.groups.map(g=>g.family)},
@@ -194,6 +210,7 @@
   }
   window.WavePilotStrategies={analyze};
 })();
+
 
 /* Browser UI: fetches a fresh closed-candle sample and presents the selector output. */
 document.addEventListener('DOMContentLoaded',()=>{
@@ -218,15 +235,32 @@ document.addEventListener('DOMContentLoaded',()=>{
       const bars=raw.filter(k=>Number(k[6])<now).map(k=>({time:Number(k[0]),closeTime:Number(k[6]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));
       if(bars.length<220)throw new Error('Only '+bars.length+' closed candles available; at least 220 are required.');
       let wave=null;
-      try{if(window.WavePilotEngine?.analyze)wave=window.WavePilotEngine.analyze(bars);}catch(e){console.warn('Elliott input unavailable for selector:',e);}
+      try{
+        if(window.WavePilotEngine?.analyze){
+          const higherMap={'1m':'5m','3m':'15m','5m':'30m','15m':'1h','30m':'2h','1h':'4h','2h':'1d','4h':'1d','6h':'1d','8h':'1d','12h':'1d','1d':'1w','3d':'1w','1w':'1M'};
+          const higherInterval=higherMap[interval];let higherTimeframeBars=null;
+          if(higherInterval){
+            try{
+              const higherResponse=await fetch(base+'?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(higherInterval)+'&limit=500');
+              if(!higherResponse.ok)throw new Error('Higher-timeframe HTTP '+higherResponse.status);
+              const higherRaw=await higherResponse.json();
+              higherTimeframeBars=higherRaw.filter(k=>Number(k[6])<Date.now()).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));
+              if(higherTimeframeBars.length<100)throw new Error('Not enough completed higher-timeframe candles');
+            }catch(higherError){higherTimeframeBars=null;console.warn('Selector higher-timeframe context unavailable:',higherError);}
+          }
+          wave=window.WavePilotEngine.analyze(bars,{higherTimeframeBars});
+        }
+      }catch(e){console.warn('Elliott input unavailable for selector:',e);}
       const report=window.WavePilotStrategies.analyze(bars,wave);
       const s=report.selector,selected=s.selected;
       const decisionClass=s.decision==='BUY'?'success':s.decision==='SELL'?'danger':'warning';
       const rows=report.ranked.length?report.ranked.map(x=>'<div class="strategy-row"><div><b>'+esc(x.label)+'</b><small>'+esc(x.reason)+'</small></div><span class="strategy-side '+(x.direction==='bullish'?'buy':'sell')+'">'+(x.direction==='bullish'?'BUY':'SELL')+'</span><span class="strategy-score">'+x.score+' pts</span></div>').join(''):'<div class="empty-state">No individual strategy triggered on the latest closed candle.</div>';
       const levels=selected?'<div class="strategy-levels"><div><small>ENTRY REFERENCE</small><b>'+fmtPrice(s.entry)+'</b></div><div><small>ATR STOP</small><b>'+fmtPrice(s.stop)+'</b></div><div><small>TARGET 1 · 1R</small><b>'+fmtPrice(s.target1)+'</b></div><div><small>TARGET 2 · 2R</small><b>'+fmtPrice(s.target2)+'</b></div></div>':'';
       results.className='strategy-output';
+      const wd=report.waveDiagnostics;
+      const wavePanel=wd?'<div class="strategy-wave-context" style="margin:12px 0;padding:12px;border:1px solid #2b3b55;border-radius:9px;background:#0c1524"><h4>Elliott Wave + Fibonacci diagnostics</h4><p><b>Impulse:</b> '+esc(wd.direction)+' · Grade '+esc(wd.grade||'—')+' · Quality '+fmt(wd.qualityScore)+'</p><p><b>Higher timeframe:</b> '+(wd.higherTimeframe?esc(wd.higherTimeframe.trend)+(wd.higherTimeframe.aligned?' · aligned':wd.higherTimeframe.conflict?' · conflicting':' · mixed'):'Unavailable')+'</p><p><b>ABC:</b> '+(wd.correction?esc(wd.correction.status)+' · '+esc(wd.correction.pattern||'not classified'):'No confirmed correction')+'</p><p>'+esc(wd.correction?.note||'Correction diagnostics are not available for this scan.')+'</p></div>':'';
       results.innerHTML='<div class="strategy-summary"><div><small>MARKET REGIME</small><b>'+esc(report.regime)+'</b></div><div><small>ADX</small><b>'+fmt(report.adx)+'</b></div><div><small>RSI 14</small><b>'+fmt(report.rsi)+'</b></div><div><small>ATR / PRICE</small><b>'+fmt(report.atrPercent)+'%</b></div><div><small>VOLUME / AVG</small><b>'+fmt(report.volumeRatio)+'x</b></div><div><small>STRATEGY SETUPS</small><b>'+report.counts.total+'</b></div></div>'+
-        '<div class="strategy-decision '+decisionClass+'"><div><small>INTELLIGENT SELECTOR</small><h3>'+esc(s.decision)+' · '+(selected?esc(selected.label):'NO TRADE')+'</h3><p>'+esc(s.reason)+'</p></div><span>'+s.agreement+' aligned</span></div>'+levels+
+        '<div class="strategy-decision '+decisionClass+'"><div><small>INTELLIGENT SELECTOR</small><h3>'+esc(s.decision)+' · '+(selected?esc(selected.label):'NO TRADE')+'</h3><p>'+esc(s.reason)+'</p></div><span>'+s.agreement+' aligned</span></div>'+levels+wavePanel+
         '<h4>Strategy diagnostics</h4><div class="strategy-list">'+rows+'</div>'+
         '<p class="strategy-disclaimer">Closed candles only · '+bars.length+' candles · '+esc(symbol)+' · '+esc(interval)+' · '+(market==='futures'?'Binance USDⓈ-M Futures':'Binance Spot')+'. Scores are rule weights, not probabilities. Fees, slippage, funding and execution are not simulated in this live scan. No exchange orders are placed.</p>';
       window.WavePilotStrategies.lastReport={report,market,symbol,interval,scannedAt:Date.now()};
