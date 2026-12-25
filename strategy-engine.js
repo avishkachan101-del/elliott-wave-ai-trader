@@ -116,7 +116,7 @@
     }
     // 6) MACD momentum shift with RSI confirmation.
     const m12=ema(closes,12),m26=ema(closes,26),macd=closes.map((_,i)=>m12[i]!==null&&m26[i]!==null?m12[i]-m26[i]:null);
-    const sig=ema(macd.map(x=>x===null?0:x),9),hist=macd.map((x,i)=>x===null||sig[i]===null?null:x-sig[i]);
+    const firstMacd=macd.findIndex(Number.isFinite),signalTail=firstMacd>=0?ema(macd.slice(firstMacd),9):[],sig=Array(closes.length).fill(null);signalTail.forEach((v,i)=>{sig[firstMacd+i]=v;});const hist=macd.map((x,i)=>x===null||sig[i]===null?null:x-sig[i]);
     if(last>1&&hist[last]!==null&&hist[last-1]!==null&&rsi[last]!==null){
       if(hist[last]>0&&hist[last-1]<=0&&rsi[last]>=52)
         push(candidates,'macd-momentum','MACD + RSI momentum','bullish',2,'MACD histogram crossed positive with RSI confirmation.');
@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const results=document.getElementById('strategy-results');
   if(!button||!status||!results)return;
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmt=value=>Number.isFinite(Number(value))?Number(value).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
+  const fmt=value=>value===null||value===undefined||value===''?'—':Number.isFinite(Number(value))?Number(value).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
   button.addEventListener('click',async()=>{
     const market=document.getElementById('analysis-market')?.value||'spot';
     const symbol=document.getElementById('analysis-asset')?.value||'BTCUSDT';
