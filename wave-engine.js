@@ -183,30 +183,71 @@
     const after=swings.filter(p=>p.index>impulse.points[5].index);
     const bullish=impulse.direction==='bullish';
     const expected=bullish?['L','H','L']:['H','L','H'];
+    const wave5=impulse.points[5].price;
+    const candidates=[];
     for(let i=0;i<=after.length-3;i++){
       const pts=after.slice(i,i+3);
       if(pts.some((p,j)=>p.type!==expected[j]))continue;
-      const [a,b,c]=pts.map(p=>p.price),wave5=impulse.points[5].price;
-      const bWithinWave5=bullish?b<wave5:b>wave5;
+      const [a,b,c]=pts.map(p=>p.price);
+      const aBeyondWave5=bullish?a<wave5:a>wave5;
+      const bRetracement=Math.abs(b-a)/Math.max(Math.abs(wave5-a),1e-12);
+      const cToARatio=Math.abs(c-b)/Math.max(Math.abs(wave5-a),1e-12);
       const cBeyondA=bullish?c<a:c>a;
-      const aLength=Math.abs(wave5-a),bRetrace=aLength?Math.abs(b-a)/aLength:0;
-      const zigzag=bWithinWave5&&cBeyondA&&bRetrace>=0.382&&bRetrace<=0.786;
-      const flat=bWithinWave5&&cBeyondA&&bRetrace>=0.85&&bRetrace<=1.1;
-      if(zigzag||flat)return {status:'candidate',pattern:zigzag?'zigzag':'flat',points:pts,
-        rules:{bWithinWave5,cBeyondA,bRetracement:bRetrace},note:(zigzag?'A–B–C zigzag':'A–B–C flat')+' correction candidate. Rule-based pattern only.'};
-      return {status:'forming',pattern:'possible-correction',points:pts,rules:{bWithinWave5,cBeyondA,bRetracement:bRetrace},
-        note:'Three corrective swings found, but they do not yet meet the simplified zigzag/flat ratios.'};
+      const zigzag=aBeyondWave5&&cBeyondA&&bRetracement>=0.382&&bRetracement<=0.786&&cToARatio>=0.618&&cToARatio<=1.618;
+      const flat=aBeyondWave5&&cBeyondA&&bRetracement>=0.85&&bRetracement<=1.15&&cToARatio>=0.9&&cToARatio<=1.8;
+      if(zigzag||flat)candidates.push({status:'candidate',pattern:zigzag?'zigzag':'flat',points:pts,
+        measurements:{bRetracementOfA:bRetracement,cLengthToALength:cToARatio},
+        rules:{aBeyondWave5,bBeyondA:cBeyondA,bRetracementInPreferredRange:true,cLengthInPreferredRange:true},
+        note:(zigzag?'A–B–C zigzag':'A–B–C flat')+' candidate. Ratios are guideline ranges, not hard Elliott rules.'});
+      else candidates.push({status:'forming',pattern:'possible-correction',points:pts,
+        measurements:{bRetracementOfA:bRetracement,cLengthToBLength:cToARatio},
+        rules:{aBeyondWave5,bBeyondA:cBeyondA},
+        note:'Three alternating corrective swings found, but the measured ratios do not confirm a simplified zigzag or flat.'});
     }
-    // Five alternating converging swings after an impulse may form a triangle; it is not a full Elliott degree classifier.
+    // Five confirmed alternating swings can form a contracting A-B-C-D-E triangle.
+    const triangleTypes=bullish?['L','H','L','H','L']:['H','L','H','L','H'];
     for(let i=0;i<=after.length-5;i++){
-      const pts=after.slice(i,i+5),types=bullish?['L','H','L','H','L']:['H','L','H','L','H'];
-      if(pts.some((p,j)=>p.type!==types[j]))continue;
-      const highs=pts.filter(p=>p.type==='H').map(p=>p.price),lows=pts.filter(p=>p.type==='L').map(p=>p.price);
-      if(highs.length>=2&&lows.length>=2&&highs[highs.length-1]<highs[0]&&lows[lows.length-1]>lows[0])
-        return {status:'candidate',pattern:'contracting-triangle',points:pts,rules:{upperBoundaryContracting:true,lowerBoundaryRising:true},
-          note:'Possible contracting triangle after the impulse; verify degree and context manually.'};
+      const pts=after.slice(i,i+5);
+      if(pts.some((p,j)=>p.type!==triangleTypes[j]))continue;
+      const highs=pts.filter(p=>p.type==='H').map(p=>p.price);
+      const lows=pts.filter(p=>p.type==='L').map(p=>p.price);
+      const upperContracts=highs.length>=2&&highs.at(-1)<highs[0];
+      const lowerContracts=lows.length>=2&&lows.at(-1)>lows[0];
+      const alternatingLegs=pts.slice(1).every((p,j)=>p.index>pts[j].index);
+      if(upperContracts&&lowerContracts&&alternatingLegs)candidates.push({
+        status:'candidate',pattern:'contracting-triangle',points:pts,
+        measurements:{upperRange:highs[0]-highs.at(-1),lowerRange:lows.at(-1)-lows[0]},
+        rules:{upperBoundaryContracting:upperContracts,lowerBoundaryRising:lowerContracts,confirmedAlternation:alternatingLegs},
+        note:'Possible contracting A-B-C-D-E triangle after Wave 5. Confirm degree and context manually.'
+      });
     }
-    return {status:'not-found',pattern:null,points:[],rules:{},note:'No complete simple ABC or contracting-triangle candidate found after Wave 5.'};
+    candidates.sort((a,b)=>({candidate:2,forming:1}[b.status]||0)-({candidate:2,forming:1}[a.status]||0));
+    return candidates[0]||{status:'not-found',pattern:null,points:[],measurements:{},rules:{},
+      note:'No complete confirmed ABC or contracting-triangle candidate found after Wave 5.'};
+  }
+
+  function fibonacciTargets(candidate) {
+    if(!candidate||!Array.isArray(candidate.points)||candidate.points.length!==6)return null;
+    const [p0,p1,p2,p3,p4,p5]=candidate.points.map(p=>Number(p.price));
+    if(![p0,p1,p2,p3,p4,p5].every(Number.isFinite))return null;
+    const bullish=candidate.direction==='bullish',sign=bullish?1:-1;
+    const w1=Math.abs(p1-p0),w3=Math.abs(p3-p2),w5=Math.abs(p5-p4);
+    if(!(w1>0&&w3>0&&w5>0))return null;
+    const project=(origin,move,ratio)=>origin+sign*move*ratio;
+    const levels=(origin,move,ratios)=>ratios.map(r=>({ratio:r,price:project(origin,move,r)}));
+    const nearest=(value,targets)=>targets.reduce((best,item)=>Math.abs(item.price-value)<Math.abs(best.price-value)?item:best,targets[0]);
+    const wave3=levels(p2,w1,[1,1.272,1.618,2,2.618]);
+    const wave5=levels(p4,w1,[0.618,1,1.272,1.618]);
+    const wave4=levels(p3,w3,[0.236,0.382,0.5,0.618]).map(x=>({ratio:x.ratio,retracementPrice:bullish?p3-x.price+p3:p3-(x.price-p3),price:bullish?p3-w3*x.ratio:p3+w3*x.ratio}));
+    return {
+      basis:'Measured from confirmed impulse pivots; projections are reference zones, not guaranteed targets.',
+      observed:{wave2Retracement:Math.abs(p1-p2)/w1,wave3Extension:w3/w1,wave4Retracement:Math.abs(p3-p4)/w3,wave5Extension:w5/w1},
+      wave3ExtensionFromWave2:wave3,
+      wave4RetracementFromWave3:wave4.map(x=>({ratio:x.ratio,price:x.price})),
+      wave5ProjectionFromWave4:wave5,
+      nearestWave3Projection:nearest(p3,wave3),
+      nearestWave5Projection:nearest(p5,wave5)
+    };
   }
 
   function higherTimeframeContext(input, direction) {
@@ -263,6 +304,7 @@
     return {version:VERSION,analysisStyle:style,barCount:bars.length,pivotCount:allPivots.length,pivots:pivotsOut,
       candidate:best, candidates:candidates.slice(0,12),comparison,
       correction:best?findCorrections(pivotSet.points,best):null,
+      fibonacciTargets:best?fibonacciTargets(best):null,
       diagnostics,multiTimeframe,lastClose:bars[bars.length-1].close,updatedAt:bars[bars.length-1].time,
       atr:atr[atr.length-1],degrees:allSets.map(s=>({depth:s.depth,pivotCount:s.points.length}))};
   }
@@ -295,5 +337,5 @@
       note:'Illustrative scenario only. Invalidation is the impulse origin, not the Wave 5 endpoint. Independent confirmation and human review are still required.'};
   }
 
-  window.WavePilotEngine={version:VERSION,analyze,pivots,evaluateCandidate:inspect,buildTradePlan,higherTimeframeContext};
+  window.WavePilotEngine={version:VERSION,analyze,pivots,evaluateCandidate:inspect,buildTradePlan,higherTimeframeContext,findCorrections,fibonacciTargets};
 })();
