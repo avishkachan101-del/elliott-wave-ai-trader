@@ -223,3 +223,33 @@
 
 
 .journal-review-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px;border:1px solid #2b3b55;border-radius:9px;background:#0c1524}.journal-review-controls button{margin:0}.journal-review-controls button:disabled{opacity:.55;cursor:wait}.journal-review-controls span{font-size:10px;line-height:1.6;color:var(--muted);flex:1;min-width:220px}
+
+
+/* WavePilot customer UI cleanup v1 */
+.nav{gap:12px;padding:13px 14px;margin-bottom:7px;border-radius:10px}
+.nav-icon{width:18px;display:inline-flex;justify-content:center;font-size:16px;color:#8ea3c2}
+.nav.active .nav-icon{color:var(--green)}
+.sidebar{width:224px;padding:25px 15px}
+.main{width:calc(100% - 224px);max-width:1480px;padding:28px 34px 22px}
+.nav-label{margin-top:8px}
+#order-planner,#backtesting,#plans,#settings{display:none!important}
+.auto-scan-panel{display:none!important}
+.auto-scan-panel,.journal-panel{display:none!important}
+#analysis .auto-scan-panel{display:none!important}
+#analysis .strategy-engine-panel{padding:14px 16px;margin-top:12px}
+#analysis .strategy-engine-panel .panel-head p{display:none}
+#analysis .strategy-engine-panel .notice{display:none}
+#analysis #strategy-results{display:none!important}
+#analysis #strategy-status{font-size:11px;margin:7px 0 0}
+#analysis #strategy-run{margin:0;padding:9px 13px;font-size:11px}
+#analysis .analysis-layout{margin-bottom:12px}
+#analysis .section-intro p{display:none}
+#signals .journal-panel{display:none!important}
+#overview .welcome{margin-bottom:14px}
+#overview .welcome-icon{opacity:.5}
+#overview .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#overview .metric:nth-child(2) small{display:none}
+#overview .metric:nth-child(4){display:none}
+#overview .lower-grid{display:none}
+@media(max-width:900px){.sidebar{width:205px}.main{width:calc(100% - 205px);padding:22px 18px}}
+@media(max-width:650px){.app-shell{display:block}.sidebar{width:100%;height:auto;padding:12px;display:block;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0 6px 12px}.brand-logo{width:36px;height:36px;flex-basis:36px}.nav-label{display:none}.sidebar .nav{display:inline-flex;margin:4px 2px;padding:9px 10px;font-size:11px}.sidebar-bottom{display:none}.main{width:100%;padding:18px 12px}.topbar{gap:10px;align-items:flex-start}.top-actions{flex-wrap:wrap;justify-content:flex-end}.demo-pill{display:none}#overview .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
