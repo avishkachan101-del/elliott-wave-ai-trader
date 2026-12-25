@@ -49,6 +49,31 @@ function buildTradePlan(bars,candidate){
   note:'Market reference uses the latest candle closing price. The optional limit idea is placed 0.5 ATR toward a pullback and must remain beyond the Wave 5 stop. Targets use 1R, 2R and 3R multiples.'};
 }
 function displayMarketPrice(primary,secondary){const price=[primary,secondary].map(Number).find(value=>Number.isFinite(value)&&value>0);return price===undefined?'—':fmt(price);}
+function applyStrategyGuard(out,mode,asset,time){
+ const prior=window.WavePilotStrategies?.lastReport;
+ if(!out||!prior)return;
+ const market=mode==='futures'?'futures':'spot';
+ if(prior.market!==market||prior.symbol!==asset||prior.interval!==time)return;
+ const decision=prior.report?.selector?.decision||'WAIT';
+ const waveCandidate=prior.report?.strategies?.find(item=>item.id==='elliott-wave');
+ const waveDirection=waveCandidate?.direction;
+ const notice=document.createElement('div');
+ notice.className='notice strategy-guard-notice';
+ if(decision==='WAIT'){
+  notice.innerHTML='<b>INTELLIGENT SELECTOR: WAIT · NO TRADE</b><br>The independent strategy scan did not confirm this Elliott Wave setup. Treat the Elliott BUY/SELL levels below as an unconfirmed scenario, not an entry.';
+ }else{
+  const agrees=(decision==='BUY'&&waveDirection==='bullish')||(decision==='SELL'&&waveDirection==='bearish');
+  notice.innerHTML=agrees
+   ?'<b>STRATEGY CHECK: '+decision+' · DIRECTION ALIGNED</b><br>The independent selector and Elliott candidate point in the same direction. This is still experimental and not a validated trade signal.'
+   :'<b>STRATEGY CHECK: CONFLICT · NO TRADE</b><br>The independent selector does not align with the Elliott Wave scenario. Do not treat the Elliott levels as an entry.';
+  if(!agrees)notice.classList.add('strategy-guard-warning');
+ }
+ out.prepend(notice);
+}
+window.addEventListener('wavepilot:strategy-report',event=>{
+ const p=event.detail,mode=$('analysis-market')?.value,asset=$('analysis-asset')?.value,time=$('analysis-time')?.value;
+ if(mode&&asset&&time)applyStrategyGuard($('wave-live-result'),mode,asset,time);
+});
 function renderTradePlan(plan,waitMessage,currentPrice=null){
  const waiting=!plan||!plan.valid;
  if(waiting){
@@ -233,10 +258,11 @@ async function scanLiveCandles(){
   const raw=await response.json(),bars=raw.map(k=>({time:k[0],open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));
   let livePrice=null;const tickerUrls=mode==='futures'?['https://fapi.binance.com/fapi/v1/ticker/price?symbol='+encodeURIComponent(asset),'https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+encodeURIComponent(asset)]:['https://api.binance.com/api/v3/ticker/price?symbol='+encodeURIComponent(asset),'https://api.binance.com/api/v3/ticker/24hr?symbol='+encodeURIComponent(asset)];for(const tickerUrl of tickerUrls){try{const tickerResponse=await fetch(tickerUrl);if(!tickerResponse.ok)continue;const ticker=await tickerResponse.json();const parsed=Number(ticker.price??ticker.markPrice??ticker.lastPrice);if(Number.isFinite(parsed)&&parsed>0){livePrice=parsed;break;}}catch(tickerError){console.warn('Market ticker endpoint unavailable:',tickerError);}}if(!(Number.isFinite(Number(livePrice))&&Number(livePrice)>0)){const candleClose=Number(bars[bars.length-1]?.close);livePrice=Number.isFinite(candleClose)&&candleClose>0?candleClose:null;}const result=window.WavePilotEngine.analyze(bars),candidate=result.candidate;const comparisonHtml=renderWaveComparison(result.comparison);
   summary.className='panel';summary.innerHTML='<div class="analysis-result"><h3>'+asset+' · '+time+' · Binance '+(mode==='futures'?'USDⓈ-M Futures':'Spot')+'</h3><p>Market candles loaded: '+result.barCount+' · Confirmed swing pivots: '+result.pivotCount+' · Last candle: '+new Date(result.updatedAt).toLocaleString()+'</p><p>Data source: Binance public '+(mode==='futures'?'USDⓈ-M Futures':'Spot')+' candles. Latest candle may still be forming.</p></div>';
-  if(!candidate){const reason='No valid five-wave candidate was found in the latest candles. The scanner is waiting for a fresh structure.';updateSignalWidgets(null,asset,time,mode,reason,livePrice);out.className='panel';out.innerHTML=renderTradePlan(null,reason,livePrice)+comparisonHtml+'<div class="empty-state"><b>No valid overall five-wave candidate found in the latest swing sequence.</b><br>Neither side currently meets all implemented structural checks. This is a valid result; no forced BUY/SELL signal is generated.</div>';return;}
+  if(!candidate){const reason='No valid five-wave candidate was found in the latest candles. The scanner is waiting for a fresh structure.';updateSignalWidgets(null,asset,time,mode,reason,livePrice);out.className='panel';out.innerHTML=renderTradePlan(null,reason,livePrice)+comparisonHtml+'<div class="empty-state"><b>No valid overall five-wave candidate found in the latest swing sequence.</b><br>Neither side currently meets all implemented structural checks. This is a valid result; no forced BUY/SELL signal is generated.</div>';applyStrategyGuard(out,mode,asset,time);return;}
   const correction=result.correction,p=candidate.points,f=candidate.fib;const waveMapHtml=renderWaveMap(bars,candidate,correction);const tradePlan=buildTradePlan(bars,candidate);updateSignalWidgets(tradePlan,asset,time,mode,null,livePrice);
   const correctionHtml=correction?'<h4>ABC Correction Detection</h4><p>'+correction.note+'</p>'+(correction.points.length?'<div class="wave-result-grid">'+correction.points.map((x,i)=>'<div class="wave-point"><small>Wave '+['A','B','C'][i]+'</small><b>'+fmt(x.price)+'</b></div>').join('')+'</div><ul><li>Wave B stays within Wave 5 extreme: '+(correction.rules.bWithinWave5?'Passed':'Not passed')+'</li><li>Wave C extends beyond Wave A: '+(correction.rules.cBeyondA?'Passed':'Not passed')+'</li></ul>':'')+'<p><small>ABC checks are simplified zigzag-style heuristics. Flats, triangles, complex corrections and alternate counts are not yet evaluated.</small></p>':'';
   out.className='panel';out.innerHTML=renderTradePlan(tradePlan,null,livePrice)+comparisonHtml+waveMapHtml+'<div class="analysis-result"><h3>'+candidate.direction.toUpperCase()+' five-wave candidate</h3><p>Heuristic Elliott Wave rule scan · Structural checks: '+(candidate.structuralChecksPassed??4)+'/'+(candidate.structuralChecksTotal??4)+' passed. This is not a probability of success or a confirmed wave count.</p><div class="wave-result-grid">'+p.map((x,i)=>'<div class="wave-point"><small>'+(i===0?'Origin':'Wave '+i)+'</small><b>'+fmt(x.price)+'</b></div>').join('')+'</div><h4>Fibonacci measurements</h4><p>Heuristic quality grade: <b class="quality-grade grade-'+(candidate.fibQuality?.grade||'C').toLowerCase()+'">'+(candidate.fibQuality?.grade||'C')+'</b> · '+(candidate.fibQuality?.passed??0)+'/3 preferred ranges matched.</p><ul><li>Wave 2 retracement: '+(f.wave2Retracement*100).toFixed(1)+'% · preferred 38.2%–78.6%: '+(candidate.fibQuality?.checks?.wave2Preferred?'Yes':'No')+'</li><li>Wave 3 / Wave 1: '+f.wave3Extension.toFixed(2)+'× · preferred 1.618×–2.618×: '+(candidate.fibQuality?.checks?.wave3Preferred?'Yes':'No')+'</li><li>Wave 4 retracement: '+(f.wave4Retracement*100).toFixed(1)+'% · preferred 23.6%–50%: '+(candidate.fibQuality?.checks?.wave4Preferred?'Yes':'No')+'</li></ul><h4>Rule checks</h4><ul><li>Wave 2 does not retrace beyond origin: '+(candidate.rules.wave2WithinStart?'Passed':'Failed')+'</li><li>Wave 3 is not the shortest motive wave: '+(candidate.rules.wave3NotShortest?'Passed':'Failed')+'</li><li>Wave 4 overlap check: '+(candidate.rules.noWave4Overlap?'Passed':'Failed')+'</li><li>Wave 5 extends beyond Wave 3: '+(candidate.rules.wave5ExtendsWave3?'Passed':'Failed')+'</li></ul>'+correctionHtml+'<p><b>Important:</b> Preliminary pivot-based analysis only. A passing checklist is not a probability of success or a confirmed wave count. Trade levels are rule-based educational estimates, not validated signals.</p></div>';
+  applyStrategyGuard(out,mode,asset,time);
   initWaveMapControls(out);
  }catch(error){out.className='panel empty-state';out.textContent='Could not retrieve or analyze candles: '+error.message+'. Check your connection or try another symbol/timeframe.';}
 }

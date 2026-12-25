@@ -73,7 +73,7 @@
     const closes=bars.map(b=>b.close),last=bars.length-1,price=closes[last];
     const e20=ema(closes,20),e50=ema(closes,50),e200=ema(closes,200),rsi=rsiSeries(closes),atr=atrSeries(bars);
     const a=atr[last],adx=adxAt(bars),bb=bollinger(closes),vwap=dailyVwap(bars);
-    const volAvg=smaAt(bars.map(b=>b.volume),20,last),volRatio=volAvg>0?bars[last].volume/volAvg:null;
+    const volAvg=smaAt(bars.map(b=>b.volume),last,20),volRatio=volAvg>0?bars[last].volume/volAvg:null;
     const prevHigh=Math.max(...bars.slice(-21,-1).map(b=>b.high)),prevLow=Math.min(...bars.slice(-21,-1).map(b=>b.low));
     const prevHigh5=Math.max(...bars.slice(-6,-1).map(b=>b.high)),prevLow5=Math.min(...bars.slice(-6,-1).map(b=>b.low));
     const cur=bars[last],prev=bars[last-1],prior=bars[last-2];
@@ -160,7 +160,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   const results=document.getElementById('strategy-results');
   if(!button||!status||!results)return;
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmt=value=>value===null||value===undefined||value===''?'—':Number.isFinite(Number(value))?Number(value).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
+  const fmt=value=>value===null||value===undefined||value===''?'—':Number.isFinite(Number(value))?Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+  const fmtPrice=value=>value===null||value===undefined||value===''?'—':Number.isFinite(Number(value))?Number(value).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
   button.addEventListener('click',async()=>{
     const market=document.getElementById('analysis-market')?.value||'spot';
     const symbol=document.getElementById('analysis-asset')?.value||'BTCUSDT';
@@ -180,12 +181,14 @@ document.addEventListener('DOMContentLoaded',()=>{
       const s=report.selector,selected=s.selected;
       const decisionClass=s.decision==='BUY'?'success':s.decision==='SELL'?'danger':'warning';
       const rows=report.ranked.length?report.ranked.map(x=>'<div class="strategy-row"><div><b>'+esc(x.label)+'</b><small>'+esc(x.reason)+'</small></div><span class="strategy-side '+(x.direction==='bullish'?'buy':'sell')+'">'+(x.direction==='bullish'?'BUY':'SELL')+'</span><span class="strategy-score">'+x.score+' pts</span></div>').join(''):'<div class="empty-state">No individual strategy triggered on the latest closed candle.</div>';
-      const levels=selected?'<div class="strategy-levels"><div><small>ENTRY REFERENCE</small><b>'+fmt(s.entry)+'</b></div><div><small>ATR STOP</small><b>'+fmt(s.stop)+'</b></div><div><small>TARGET 1 · 1R</small><b>'+fmt(s.target1)+'</b></div><div><small>TARGET 2 · 2R</small><b>'+fmt(s.target2)+'</b></div></div>':'';
+      const levels=selected?'<div class="strategy-levels"><div><small>ENTRY REFERENCE</small><b>'+fmtPrice(s.entry)+'</b></div><div><small>ATR STOP</small><b>'+fmtPrice(s.stop)+'</b></div><div><small>TARGET 1 · 1R</small><b>'+fmtPrice(s.target1)+'</b></div><div><small>TARGET 2 · 2R</small><b>'+fmtPrice(s.target2)+'</b></div></div>':'';
       results.className='strategy-output';
       results.innerHTML='<div class="strategy-summary"><div><small>MARKET REGIME</small><b>'+esc(report.regime)+'</b></div><div><small>ADX</small><b>'+fmt(report.adx)+'</b></div><div><small>RSI 14</small><b>'+fmt(report.rsi)+'</b></div><div><small>ATR / PRICE</small><b>'+fmt(report.atrPercent)+'%</b></div><div><small>VOLUME / AVG</small><b>'+fmt(report.volumeRatio)+'x</b></div><div><small>STRATEGY SETUPS</small><b>'+report.counts.total+'</b></div></div>'+
         '<div class="strategy-decision '+decisionClass+'"><div><small>INTELLIGENT SELECTOR</small><h3>'+esc(s.decision)+' · '+(selected?esc(selected.label):'NO TRADE')+'</h3><p>'+esc(s.reason)+'</p></div><span>'+s.agreement+' aligned</span></div>'+levels+
         '<h4>Strategy diagnostics</h4><div class="strategy-list">'+rows+'</div>'+
         '<p class="strategy-disclaimer">Closed candles only · '+bars.length+' candles · '+esc(symbol)+' · '+esc(interval)+' · '+(market==='futures'?'Binance USDⓈ-M Futures':'Binance Spot')+'. Scores are rule weights, not probabilities. Fees, slippage, funding and execution are not simulated in this live scan. No exchange orders are placed.</p>';
+      window.WavePilotStrategies.lastReport={report,market,symbol,interval,scannedAt:Date.now()};
+      window.dispatchEvent(new CustomEvent('wavepilot:strategy-report',{detail:window.WavePilotStrategies.lastReport}));
       status.textContent='Scan complete · closed candles only · last closed candle '+new Date(report.lastCandleTime).toLocaleString()+'.';
     }catch(error){status.textContent='Strategy scan failed: '+error.message;results.className='empty-state';results.textContent='No strategy decision generated. Correct the data issue and scan again.';}
     finally{button.disabled=false;button.textContent='Run Intelligent Strategy Scan';}
