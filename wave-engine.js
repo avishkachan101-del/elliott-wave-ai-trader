@@ -125,7 +125,7 @@
       fib:{wave2Retracement,wave3Extension,wave4Retracement,wave5Extension},
       fibQuality,rules,structuralChecksPassed,structuralChecksTotal:4,
       qualityScore,qualityLabel:qualityScore>=80?'Strong structure':qualityScore>=65?'Moderate structure':'Weak structure',wave5HasMinimumExtension,
-      degreeDepth:depth,pivotAge:age,maxPivotAge:maxAge,fresh,trend,trendAligned,legQuality,
+      pivotDepth:depth,degreeDepth:depth,pivotAge:age,maxPivotAge:maxAge,fresh,trend,trendAligned,legQuality,
       invalidation:{type:'impulse-origin',price:p0,rule:bullish?'A close below the impulse origin invalidates this bullish count.':'A close above the impulse origin invalidates this bearish count.'}
     };
   }
