@@ -7,7 +7,7 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
 - Live Binance Spot and USDⓈ-M Futures instrument discovery and candle analysis.
 - TradingView chart preview with timeframe controls.
 - Elliott Wave Engine v3:
-  - Confirmed swing pivots across four fractal depths (2, 3, 5 and 8 candles).
+  - Confirmed swing pivots across four fractal depths (2, 3, 5 and 8 candles), with Conservative, Balanced and Aggressive analysis profiles.
   - Independent bullish and bearish impulse candidates and ranked alternative structures.
   - Correct Elliott impulse checks: Wave 2 does not pass the origin; Wave 3 is not the shortest motive wave; standard Wave 4 does not overlap Wave 1 territory; Wave 5 extends beyond Wave 3.
   - Correct bearish Wave 4 overlap boundary (Wave 1 low), not the impulse origin.
@@ -15,7 +15,8 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
   - Separate Fibonacci preference grading and structural validity; scores are rankings, never probabilities.
   - Simplified zigzag, flat and contracting-triangle correction candidates.
   - Impulse-origin invalidation reference. Wave 5's endpoint is not reused as the count invalidation.
-  - Grade C structures do not create an eligible trade plan.
+  - Grade C structures do not create an eligible trade plan; stale Wave 5 pivots are also blocked.
+- An Elliott scenario becomes entry-eligible only after the independent selector confirms the same direction for the exact market, symbol, timeframe and latest closed candle. Missing, stale or conflicting confirmation returns WAIT.
 - Intelligent Multi-Strategy Engine v1:
   - EMA 20/50/200 trend pullback
   - Donchian 20-candle breakout with relative-volume confirmation
@@ -27,7 +28,7 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
   - Regime diagnostics and a WAIT-first selector
 - Paper signal journal, browser entry alerts, risk calculator and manual limit-entry preview.
 - Historical backtest and Elliott Wave structural validation workspace.
-- Telegram alert workflow in GitHub Actions (currently configured for BTCUSDT 1h; requires user-managed GitHub secrets).
+- Telegram alert workflow in GitHub Actions (currently configured for BTCUSDT 1h; requires user-managed GitHub secrets). Its Python scanner mirrors the core Elliott and independent-strategy gates and sends watch alerts only when both agree.
 
 ## Data and signal policy
 
