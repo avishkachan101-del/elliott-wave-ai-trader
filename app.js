@@ -80,7 +80,7 @@ function applyStrategyGuard(out,mode,asset,time){
 }
 window.addEventListener('wavepilot:strategy-report',event=>{
  const p=event.detail,mode=$('analysis-market')?.value,asset=$('analysis-asset')?.value,time=$('analysis-time')?.value;
- if(mode&&asset&&time)applyStrategyGuard($('wave-live-result'),mode,asset,time);
+ if(mode&&asset&&time){applyStrategyGuard($('wave-live-result'),mode,asset,time);const out=$('wave-live-result');if(out&&!out.classList.contains('empty-state'))scanLiveCandles();}
 });
 function renderTradePlan(plan,waitMessage,currentPrice=null){
  const waiting=!plan||!plan.valid;
