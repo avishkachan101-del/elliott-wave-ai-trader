@@ -25,12 +25,12 @@ jobs:
           python-version: "3.12"
       - name: Check JavaScript syntax
         run: |
-          for file in wave-engine.js app.js strategy-engine.js backtest.js wave-validation.js limit-order.js signal-journal.js journal-review.js; do
+          for file in wave-engine.js smc-engine.js app.js strategy-engine.js backtest.js wave-validation.js limit-order.js signal-journal.js journal-review.js; do
             node --check "$file"
           done
       - name: Compile Telegram scanner
         run: python -m py_compile scripts/telegram_alerts.py
-      - name: Run Elliott Wave engine tests
-        run: node --test tests/wave-engine.test.cjs
+      - name: Run Elliott Wave and SMC engine tests
+        run: node --test tests/wave-engine.test.cjs tests/smc-engine.test.cjs tests/strategy-engine.test.cjs
       - name: Run Telegram scanner tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
