@@ -1,44 +1,68 @@
-# WavePilot AI — Trading Intelligence Prototype
+# WavePilot AI — Trading Intelligence Research Workspace
 
-A browser-based trading research workspace with live public Binance market data, an experimental Elliott Wave scanner, and a rule-based multi-strategy selector.
+WavePilot AI is a browser-based market-research prototype. It reads public Binance Spot and USDⓈ-M Futures candles, runs a transparent Elliott Wave heuristic engine, and compares independent rule-based strategies. It is not a broker, exchange execution platform, or a validated profitable trading system.
 
-## Current features
-- Binance Spot and USDⓈ-M Futures instrument discovery and OHLC candle loading.
-- Multiple chart timeframes and TradingView chart integration.
-- Experimental Elliott Wave swing/pivot analysis, alternative bullish/bearish counts, Fibonacci preference grading, and invalidation references.
-- Market-entry and optional pullback/limit-entry educational trade-plan estimates.
-- Risk calculator, browser alerts, local paper-signal journal, and manual limit-order preview.
+## Current workspace
+
+- Live Binance Spot and USDⓈ-M Futures instrument discovery and candle analysis.
+- TradingView chart preview with timeframe controls.
+- Elliott Wave Engine v3:
+  - Confirmed swing pivots across four fractal depths (2, 3, 5 and 8 candles).
+  - Independent bullish and bearish impulse candidates and ranked alternative structures.
+  - Correct Elliott impulse checks: Wave 2 does not pass the origin; Wave 3 is not the shortest motive wave; standard Wave 4 does not overlap Wave 1 territory; Wave 5 extends beyond Wave 3.
+  - Correct bearish Wave 4 overlap boundary (Wave 1 low), not the impulse origin.
+  - Conservative minimum Wave 5 extension filter to reduce tiny-pivot noise; this is a configurable quality heuristic, not a universal Elliott rule.
+  - Separate Fibonacci preference grading and structural validity; scores are rankings, never probabilities.
+  - Simplified zigzag, flat and contracting-triangle correction candidates.
+  - Impulse-origin invalidation reference. Wave 5's endpoint is not reused as the count invalidation.
+  - Grade C structures do not create an eligible trade plan.
 - Intelligent Multi-Strategy Engine v1:
   - EMA 20/50/200 trend pullback
   - Donchian 20-candle breakout with relative-volume confirmation
-  - Bollinger Bands + RSI mean reversion (range regime only)
+  - Bollinger Bands + RSI mean reversion in non-trending regimes
   - Daily UTC VWAP pullback
-  - Prior-range liquidity sweep and reclaim/rejection
+  - Liquidity sweep and reclaim/rejection
   - MACD histogram + RSI momentum
-  - Existing Elliott Wave candidate as an independent confirmation input
-- Market-regime diagnostics: trending, ranging, transition, and high volatility.
-- Closed-candle-only strategy scan. The selector returns WAIT when evidence is weak, conflicting, or volatility is excessive.
+  - Elliott Wave as an independent confirmation input
+  - Regime diagnostics and a WAIT-first selector
+- Paper signal journal, browser entry alerts, risk calculator and manual limit-entry preview.
+- Historical backtest and Elliott Wave structural validation workspace.
+- Telegram alert workflow in GitHub Actions (currently configured for BTCUSDT 1h; requires user-managed GitHub secrets).
 
-## Important limitations
-- This is an experimental, rule-based research prototype. The selector is not a trained AI model.
-- No strategy has a verified win rate or demonstrated profitability from this release.
-- Strategy scores are rule weights, not probabilities.
-- The multi-strategy live scan is not yet a historical performance test. Each strategy and the combined selector require separate fee-aware backtests, out-of-sample testing, and walk-forward validation.
-- Public Binance market data is used for supported crypto markets. Forex OHLC analysis is not connected; a licensed provider and server-side integration are required.
-- Fees, slippage, funding, spread, latency, partial fills, and exchange contract rules are not fully modeled in the live strategy selector.
-- The app does not connect to a broker, place exchange orders, or move funds.
-- Authentication, payments, subscription entitlements, and server-side device enforcement are not connected.
+## Data and signal policy
+
+- Live scanner, strategy selector, backtest and structural validation use completed Binance candles; an in-progress candle is excluded.
+- A missing or weak Elliott count returns no candidate rather than inventing one.
+- Grade C Elliott structures are scenarios only and are blocked from trade-plan generation.
+- The independent selector may still return WAIT even when Elliott Wave finds a candidate.
+- Browser alerts only run while the browser page is open. Telegram alerts run separately through the configured GitHub Actions workflow.
+- No exchange orders are placed and no funds are moved.
+
+## Validation requirements and limitations
+
+- This is a deterministic, rule-based research prototype, not machine learning.
+- Elliott Wave interpretation is subjective. The current engine does not fully classify diagonals, expanded/running flats, complex WXY/WXYXZ combinations, all triangle variants, or complete cross-degree relationships.
+- Higher-timeframe confirmation is not yet wired into the live decision engine.
+- Fibonacci ranges and the minimum Wave 5 size are heuristics, not universal Elliott Wave laws.
+- Structure scores are not win probabilities.
+- Historical backtests use a simplified next-candle open entry, fixed R-multiple targets, stop-loss priority when stop and target occur in one candle, and estimated round-trip trading fees. Funding, spread, slippage, partial fills, latency and contract-specific execution rules are not fully modelled.
+- No strategy has a verified positive expectancy. Earlier prototype backtests were negative; do not interpret a better-looking sample as proof of an edge. Each market/timeframe/strategy needs larger fee-aware samples, out-of-sample and walk-forward testing, and paper trading.
+- Public Binance data is used for crypto markets. Forex OHLC scanning is not connected; a licensed or otherwise suitable data provider and a secure server-side adapter are required.
+- Authentication, server-side account entitlements, subscriptions/payments, two-device enforcement, and broker execution are not connected in this prototype.
 
 ## Run locally
-Open `index.html` in a modern browser with an internet connection. No build tools are required for the static front end.
 
-## Suggested production architecture
-- Front end: static app hosted on a secure platform.
-- Authentication/database: Supabase Auth + PostgreSQL with row-level security.
-- Market data: verify provider terms and permitted use; keep secret API keys on a server.
-- Analysis service: versioned deterministic strategy engines, reproducible historical data, and audit logs.
-- Validation: fee-aware backtests, out-of-sample datasets, walk-forward tests, paper trading, and published sample sizes.
-- Payments and account/device controls: secure server-side integrations only.
+Open `index.html` in a modern browser with an internet connection. No build step is required for the static front end.
+
+## Recommended production path
+
+1. Stabilize and unit-test the analysis engine.
+2. Run reproducible historical, out-of-sample and walk-forward tests for each strategy independently.
+3. Paper trade across multiple symbols and timeframes; publish sample sizes and drawdowns.
+4. Add a secure server-side market-data adapter for any additional markets.
+5. Add authentication, database persistence, payments and account controls only through trusted server-side integrations.
+6. Consider broker execution only after independent validation, explicit user controls and comprehensive risk safeguards.
 
 ## Safety
-Trading involves substantial risk. Technical indicators and Elliott Wave interpretations can be wrong. This software is educational research and decision support, not a source of guaranteed returns or personalized financial advice. Never use an unvalidated signal without independent review and risk controls.
+
+Trading involves substantial risk. Technical indicators and Elliott Wave interpretations can be wrong. WavePilot AI is educational research and decision support, not personalized financial advice or a source of guaranteed returns. Never use an unvalidated signal without independent review and risk controls.
