@@ -69,3 +69,49 @@ test('blocks Grade C from becoming an eligible trade plan', () => {
   assert.equal(plan.valid,false);
   assert.equal(plan.reasonType,'quality');
 });
+
+
+test('rejects Wave 4 intrabar overlap even when the Wave 4 pivot endpoint is outside Wave 1', () => {
+  const bars=buildWave([100,110,104,125,116,132]);
+  const candidate=engine.analyze(bars,{style:'balanced'}).candidate;
+  assert.ok(candidate);
+  const p3=candidate.points[3],p4=candidate.points[4],p1=candidate.points[1];
+  const index=Math.floor((p3.index+p4.index)/2);
+  bars[index]={...bars[index],low:p1.price-0.1};
+  assert.equal(engine.evaluateCandidate(candidate.points,'bullish',bars,candidate.pivotDepth),null);
+});
+
+test('rejects Wave 2 intrabar breach of the impulse origin', () => {
+  const bars=buildWave([100,110,104,125,116,132]);
+  const candidate=engine.analyze(bars,{style:'balanced'}).candidate;
+  assert.ok(candidate);
+  const p1=candidate.points[1],p2=candidate.points[2],p0=candidate.points[0];
+  const index=Math.floor((p1.index+p2.index)/2);
+  bars[index]={...bars[index],low:p0.price-0.1};
+  assert.equal(engine.evaluateCandidate(candidate.points,'bullish',bars,candidate.pivotDepth),null);
+});
+
+test('rejects malformed and non-chronological candle input', () => {
+  const malformed=buildWave([100,110,104,125,116,132]);
+  malformed[120]={...malformed[120],high:1};
+  assert.throws(()=>engine.analyze(malformed),/Invalid OHLCV candle/);
+  const duplicate=buildWave([100,110,104,125,116,132]);
+  duplicate[120]={...duplicate[120],time:duplicate[119].time};
+  assert.throws(()=>engine.analyze(duplicate),/strictly chronological/);
+});
+
+test('reports independent higher-timeframe trend alignment when higher-timeframe candles are supplied', () => {
+  const lower=buildWave([100,110,104,125,116,132]);
+  const higher=Array.from({length:240},(_,i)=>{
+    const close=50+i*0.5,open=close-0.2;
+    return {time:1600000000000+i*3600000,open,high:close+0.3,low:open-0.2,close,volume:1000};
+  });
+  const report=engine.analyze(lower,{style:'balanced',higherTimeframeBars:higher});
+  assert.equal(report.multiTimeframe.bullish.trend,'bullish');
+  assert.equal(report.multiTimeframe.bullish.aligned,true);
+  assert.equal(report.candidate.higherTimeframe.aligned,true);
+});
+
+test('higher-timeframe context is unavailable when history is too short', () => {
+  assert.throws(()=>engine.higherTimeframeContext(buildWave([100,110,104,125,116,132]).slice(0,80),'bullish'),/At least 100 valid candles/);
+});
