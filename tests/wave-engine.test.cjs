@@ -115,3 +115,35 @@ test('reports independent higher-timeframe trend alignment when higher-timeframe
 test('higher-timeframe context is unavailable when history is too short', () => {
   assert.throws(()=>engine.higherTimeframeContext(buildWave([100,110,104,125,116,132]).slice(0,80),'bullish'),/At least 100 valid candles/);
 });
+
+
+test('provides Fibonacci projection levels from confirmed impulse pivots', () => {
+  const report=engine.analyze(buildWave([100,110,104,125,116,132]),{style:'balanced'});
+  const fib=report.fibonacciTargets;
+  assert.ok(fib);
+  assert.equal(fib.wave3ExtensionFromWave2.length,5);
+  assert.equal(fib.wave4RetracementFromWave3.length,4);
+  assert.equal(fib.wave5ProjectionFromWave4.length,4);
+  assert.ok(fib.wave3ExtensionFromWave2.some(x=>Math.abs(x.ratio-1.618)<1e-9));
+  assert.ok(fib.wave5ProjectionFromWave4.every(x=>Number.isFinite(x.price)));
+});
+
+test('classifies an ABC zigzag only when retracement and C-leg ratios fit guideline ranges', () => {
+  const impulse={direction:'bullish',points:[{index:1,price:100},{index:2,price:110},{index:3,price:104},{index:4,price:125},{index:5,price:116},{index:6,price:132}]};
+  const swings=[
+    {index:7,price:124,type:'L'},{index:8,price:128,type:'H'},{index:9,price:121,type:'L'}
+  ];
+  const result=engine.findCorrections(swings,impulse);
+  assert.equal(result.status,'candidate');
+  assert.equal(result.pattern,'zigzag');
+  assert.ok(result.measurements.bRetracementOfA>=0.382);
+});
+
+test('does not promote a weak three-swing correction to a confirmed pattern', () => {
+  const impulse={direction:'bullish',points:[{index:1,price:100},{index:2,price:110},{index:3,price:104},{index:4,price:125},{index:5,price:116},{index:6,price:132}]};
+  const swings=[
+    {index:7,price:130,type:'L'},{index:8,price:131,type:'H'},{index:9,price:129.8,type:'L'}
+  ];
+  assert.notEqual(engine.findCorrections(swings,impulse).pattern,'zigzag');
+  assert.notEqual(engine.findCorrections(swings,impulse).pattern,'flat');
+});
