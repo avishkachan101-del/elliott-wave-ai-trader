@@ -131,7 +131,7 @@ test('provides Fibonacci projection levels from confirmed impulse pivots', () =>
 test('classifies an ABC zigzag only when retracement and C-leg ratios fit guideline ranges', () => {
   const impulse={direction:'bullish',points:[{index:1,price:100},{index:2,price:110},{index:3,price:104},{index:4,price:125},{index:5,price:116},{index:6,price:132}]};
   const swings=[
-    {index:7,price:124,type:'L'},{index:8,price:128,type:'H'},{index:9,price:121,type:'L'}
+    {index:7,price:124,type:'L'},{index:8,price:128,type:'H'},{index:9,price:121.8,type:'L'}
   ];
   const result=engine.findCorrections(swings,impulse);
   assert.equal(result.status,'candidate');
