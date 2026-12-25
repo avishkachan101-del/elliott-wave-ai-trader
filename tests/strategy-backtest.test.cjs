@@ -55,5 +55,5 @@ test('backtest rejects duplicate timestamps and invalid candle geometry',()=>{
 test('backtest does not use candles beyond the signal point to make a decision',()=>{
   const data=bars(230),lengths=[];
   simulate(data,0,{analyze:(sample,index)=>{lengths.push(sample.length);assert.equal(sample.length,index+1);return {selector:{decision:'WAIT'}};}});
-  assert.ok(lengths.every((length,i)=>length===220+i));
+  assert.ok(lengths.every((length,i)=>length===221+i));
 });
