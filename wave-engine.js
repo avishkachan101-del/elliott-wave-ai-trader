@@ -85,6 +85,8 @@
     const wave3Extension=w3/w1;
     const wave4Retracement=w4/w3;
     const wave5Extension=w5/w1;
+    // A tiny fifth-wave poke is a common pivot-noise false positive. This is a conservative quality filter, not a universal Elliott rule.
+    const wave5HasMinimumExtension=wave5Extension>=0.236;
 
     // Elliott impulse rules. For bearish impulses Wave 4 must stay below the Wave 1 low (p1).
     const wave2WithinStart=bullish?p2>p0:p2<p0;
@@ -93,7 +95,7 @@
     const wave5ExtendsWave3=bullish?p5>p3:p5<p3;
     const rules={wave2WithinStart,wave3NotShortest,noWave4Overlap,wave5ExtendsWave3};
     const structuralChecksPassed=Object.values(rules).filter(Boolean).length;
-    if(structuralChecksPassed!==4)return null;
+    if(structuralChecksPassed!==4||!wave5HasMinimumExtension)return null;
 
     const fibChecks={
       wave2Preferred:wave2Retracement>=0.382&&wave2Retracement<=0.786,
@@ -120,7 +122,7 @@
       direction,points,waves:{w1,w2,w3,w4,w5},
       fib:{wave2Retracement,wave3Extension,wave4Retracement,wave5Extension},
       fibQuality,rules,structuralChecksPassed,structuralChecksTotal:4,
-      qualityScore,qualityLabel:qualityScore>=80?'Strong structure':qualityScore>=65?'Moderate structure':'Weak structure',
+      qualityScore,qualityLabel:qualityScore>=80?'Strong structure':qualityScore>=65?'Moderate structure':'Weak structure',wave5HasMinimumExtension,
       degreeDepth:depth,pivotAge:age,trend,trendAligned,legQuality,
       invalidation:{type:'impulse-origin',price:p0,rule:bullish?'A close below the impulse origin invalidates this bullish count.':'A close above the impulse origin invalidates this bearish count.'}
     };
