@@ -195,10 +195,13 @@
     return {status:'not-found',pattern:null,points:[],rules:{},note:'No complete simple ABC or contracting-triangle candidate found after Wave 5.'};
   }
 
-  function analyze(input) {
+  function analyze(input, options={}) {
     const bars=normalizeBars(input),allSets=[],allCandidates=[];
+    const style=['conservative','balanced','aggressive'].includes(String(options.style||'balanced').toLowerCase())?String(options.style||'balanced').toLowerCase():'balanced';
+    const allowedDepths=style==='conservative'?[5,8]:style==='aggressive'?[2,3,5,8]:[3,5,8];
     for(const depth of DEPTHS){
       const ps=pivots(bars,depth);allSets.push({depth,points:ps});
+      if(!allowedDepths.includes(depth))continue;
       for(let i=Math.max(0,ps.length-40);i<=ps.length-6;i++){
         const segment=ps.slice(i,i+6);
         for(const direction of ['bullish','bearish']){
@@ -227,7 +230,7 @@
     const pivotsOut=allPivots.slice(-30);
     const diagnostics=scanDiagnostics(allSets.flatMap(s=>[{points:s.points,depth:s.depth}]));
     const atr=atrSeries(bars);
-    return {version:VERSION,barCount:bars.length,pivotCount:allPivots.length,pivots:pivotsOut,
+    return {version:VERSION,analysisStyle:style,barCount:bars.length,pivotCount:allPivots.length,pivots:pivotsOut,
       candidate:best, candidates:candidates.slice(0,12),comparison,
       correction:best?findCorrections(pivotSet.points,best):null,
       diagnostics,lastClose:bars[bars.length-1].close,updatedAt:bars[bars.length-1].time,
