@@ -146,6 +146,16 @@
         <div id="backtest-results"></div>
       </article>
       <article class="panel" style="margin-top:16px">
+        <div class="panel-head"><div><h3>Unified strategy walk-forward backtest</h3><p>Tests the combined Elliott Wave, SMC and independent strategy selector on historical candles.</p></div><span class="tag purple">CONFLUENCE TEST</span></div>
+        <p class="muted">Uses the same market, symbol, timeframe, candle count and fee settings above. Every historical decision sees only candles available at that time; entry is the next candle open. Higher-timeframe context is neutral/unavailable in this historical test to avoid future-data leakage.</p>
+        <button class="primary" id="strategy-backtest-run" type="button">Run unified strategy backtest</button>
+        <div id="strategy-backtest-status" class="scan-status">Ready. Uses the shared historical backtest settings above.</div>
+        <div id="strategy-backtest-summary" class="backtest-summary"></div>
+        <div id="strategy-backtest-metrics" class="metric-grid backtest-metrics"></div>
+        <div id="strategy-backtest-diagnostics"></div>
+        <div id="strategy-backtest-results"></div>
+      </article>
+      <article class="panel" style="margin-top:16px">
         <div class="panel-head"><div><h3>Elliott Wave structural validation</h3><p>Rolling historical snapshots evaluate rule consistency without using future candles.</p></div><span class="tag">ENGINE AUDIT</span></div>
         <p class="muted">This audits structural rule pass rates, Fibonacci grades, and Wave 4 overlap. It does not measure trading profitability or forecast accuracy.</p>
         <button class="secondary" id="wave-validation-run" type="button">Run historical wave validation</button>
@@ -190,4 +200,6 @@
 <script src="journal-review.js?v=timestamp-guard-20261223"></script>
 <script src="backtest.js?v=wave-engine-v3"></script>
 <script src="wave-validation.js?v=wave-validation-v3.1"></script>
+<script src="strategy-backtest-engine.js?v=selector-backtest-v1"></script>
+<script src="strategy-backtest.js?v=selector-backtest-v1"></script>
 </body></html>

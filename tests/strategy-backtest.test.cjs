@@ -1,0 +1,59 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+global.window = {};
+require('../strategy-backtest-engine.js');
+const {simulate}=global.window.WavePilotStrategyBacktest;
+
+function bars(count=225){
+  return Array.from({length:count},(_,i)=>({
+    time:1700000000000+i*60000,open:100,high:101,low:99,close:100,volume:1000
+  }));
+}
+function bullishReport(){
+  return {selector:{decision:'BUY',selected:{direction:'bullish',id:'smc',label:'Smart Money Concepts'},
+    stop:98.5,agreement:2,agreementFamilies:['structure','trend']}};
+}
+
+test('walk-forward simulation enters on the candle after a closed-candle decision',()=>{
+  const data=bars();
+  data[221]={...data[221],open:100,high:105,low:99,close:104};
+  const seen=[];
+  const result=simulate(data,0.1,{analyze:(sample,index)=>{seen.push({length:sample.length,index});return index===220?bullishReport():{selector:{decision:'WAIT'}};}});
+  assert.equal(seen[0].length,221);
+  assert.equal(seen[0].index,220);
+  assert.equal(result.trades.length,1);
+  assert.equal(result.trades[0].entryTime,data[221].time);
+  assert.equal(result.trades[0].result,'tp3');
+  assert.equal(result.trades[0].grossR,3);
+  assert.ok(result.trades[0].netR<3);
+});
+
+test('same-candle stop and TP3 collision is counted as a stop loss',()=>{
+  const data=bars();
+  data[221]={...data[221],open:100,high:105,low:98,close:102};
+  const result=simulate(data,0,{analyze:(sample,index)=>index===220?bullishReport():{selector:{decision:'WAIT'}}});
+  assert.equal(result.trades.length,1);
+  assert.equal(result.trades[0].result,'sl');
+  assert.equal(result.trades[0].grossR,-1);
+});
+
+test('open positions at the end of the sample are excluded',()=>{
+  const data=bars();
+  data[221]={...data[221],open:100,high:101,low:99,close:100};
+  const result=simulate(data,0,{analyze:(sample,index)=>index===220?bullishReport():{selector:{decision:'WAIT'}}});
+  assert.equal(result.trades.length,0);
+});
+
+test('backtest rejects duplicate timestamps and invalid candle geometry',()=>{
+  const duplicate=bars();duplicate[221].time=duplicate[220].time;
+  assert.throws(()=>simulate(duplicate),/strictly chronological/);
+  const invalid=bars();invalid[221].high=90;
+  assert.throws(()=>simulate(invalid),/geometry/);
+});
+
+test('backtest does not use candles beyond the signal point to make a decision',()=>{
+  const data=bars(230),lengths=[];
+  simulate(data,0,{analyze:(sample,index)=>{lengths.push(sample.length);assert.equal(sample.length,index+1);return {selector:{decision:'WAIT'}};}});
+  assert.ok(lengths.every((length,i)=>length===221+i));
+});
