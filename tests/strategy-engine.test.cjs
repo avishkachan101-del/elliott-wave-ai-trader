@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 global.window = {};
+global.document = {addEventListener(){},getElementById(){return null;}};
 require('../smc-engine.js');
 require('../strategy-engine.js');
 const strategies = global.window.WavePilotStrategies;
