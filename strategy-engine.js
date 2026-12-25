@@ -1,0 +1,154 @@
+/* WavePilot AI — transparent multi-strategy selector v1.
+   Indicator rules are deterministic heuristics, not machine learning or validated profitability claims.
+   Signals use closed candles only. No exchange orders are placed. */
+(() => {
+  'use strict';
+  const mean = xs => xs.length ? xs.reduce((a,b)=>a+b,0)/xs.length : null;
+  const ema = (xs, period) => {
+    if (xs.length < period) return [];
+    const k=2/(period+1), out=[];
+    let prev=mean(xs.slice(0,period));
+    for(let i=0;i<xs.length;i++){
+      if(i<period-1){out.push(null);continue;}
+      if(i===period-1){out.push(prev);continue;}
+      prev=xs[i]*k+prev*(1-k);out.push(prev);
+    }
+    return out;
+  };
+  const smaAt = (xs,i,n) => i+1<n?null:mean(xs.slice(i+1-n,i+1));
+  function rsiSeries(closes,n=14){
+    const out=Array(closes.length).fill(null);if(closes.length<=n)return out;
+    let up=0,down=0;
+    for(let i=1;i<=n;i++){const d=closes[i]-closes[i-1];if(d>0)up+=d;else down-=d;}
+    let avgUp=up/n,avgDown=down/n;
+    out[n]=avgDown===0?100:100-100/(1+avgUp/avgDown);
+    for(let i=n+1;i<closes.length;i++){const d=closes[i]-closes[i-1];avgUp=((avgUp*(n-1))+Math.max(d,0))/n;avgDown=((avgDown*(n-1))+Math.max(-d,0))/n;out[i]=avgDown===0?100:100-100/(1+avgUp/avgDown);}
+    return out;
+  }
+  function atrSeries(bars,n=14){
+    const tr=bars.map((b,i)=>i===0?b.high-b.low:Math.max(b.high-b.low,Math.abs(b.high-bars[i-1].close),Math.abs(b.low-bars[i-1].close)));
+    const out=Array(bars.length).fill(null);if(bars.length<=n)return out;
+    let v=mean(tr.slice(1,n+1));out[n]=v;
+    for(let i=n+1;i<bars.length;i++){v=(v*(n-1)+tr[i])/n;out[i]=v;}
+    return out;
+  }
+  function adxAt(bars,n=14){
+    if(bars.length<n*2+2)return null;
+    const trs=[],plus=[],minus=[];
+    for(let i=1;i<bars.length;i++){
+      const up=bars[i].high-bars[i-1].high,down=bars[i-1].low-bars[i].low;
+      plus.push(up>down&&up>0?up:0);minus.push(down>up&&down>0?down:0);
+      trs.push(Math.max(bars[i].high-bars[i].low,Math.abs(bars[i].high-bars[i-1].close),Math.abs(bars[i].low-bars[i-1].close)));
+    }
+    const dx=[];
+    for(let i=n-1;i<trs.length;i++){
+      const tr=mean(trs.slice(i-n+1,i+1)),p=mean(plus.slice(i-n+1,i+1)),m=mean(minus.slice(i-n+1,i+1));
+      const pdi=tr?p/tr*100:0,mdi=tr?m/tr*100:0,den=pdi+mdi;
+      dx.push(den?Math.abs(pdi-mdi)/den*100:0);
+    }
+    return dx.length>=n?mean(dx.slice(-n)):null;
+  }
+  function bollinger(closes,n=20,mult=2){
+    if(closes.length<n)return null;
+    const w=closes.slice(-n),mid=mean(w),variance=mean(w.map(x=>(x-mid)**2)),sd=Math.sqrt(variance);
+    return {mid,upper:mid+mult*sd,lower:mid-mult*sd,width:mid?(4*sd/mid):null};
+  }
+  function dailyVwap(bars){
+    let day='',pv=0,vol=0,value=null;
+    for(const b of bars){
+      const d=new Date(b.time).toISOString().slice(0,10);
+      if(d!==day){day=d;pv=0;vol=0;}
+      const typical=(b.high+b.low+b.close)/3,v=Math.max(0,Number(b.volume)||0);
+      pv+=typical*v;vol+=v;value=vol?pv/vol:b.close;
+    }
+    return value;
+  }
+  function push(out,id,label,direction,score,reason){
+    out.push({id,label,direction,score,reason});
+  }
+  function analyze(inputBars,waveAnalysis=null){
+    if(!Array.isArray(inputBars)||inputBars.length<220)throw new Error('At least 220 closed candles are required for the multi-strategy scan.');
+    const bars=inputBars.filter(b=>[b.open,b.high,b.low,b.close,b.volume,b.time].every(Number.isFinite));
+    if(bars.length<220)throw new Error('Not enough valid closed candles for strategy analysis.');
+    const closes=bars.map(b=>b.close),last=bars.length-1,price=closes[last];
+    const e20=ema(closes,20),e50=ema(closes,50),e200=ema(closes,200),rsi=rsiSeries(closes),atr=atrSeries(bars);
+    const a=atr[last],adx=adxAt(bars),bb=bollinger(closes),vwap=dailyVwap(bars);
+    const volAvg=smaAt(bars.map(b=>b.volume),20,last),volRatio=volAvg>0?bars[last].volume/volAvg:null;
+    const prevHigh=Math.max(...bars.slice(-21,-1).map(b=>b.high)),prevLow=Math.min(...bars.slice(-21,-1).map(b=>b.low));
+    const prevHigh5=Math.max(...bars.slice(-6,-1).map(b=>b.high)),prevLow5=Math.min(...bars.slice(-6,-1).map(b=>b.low));
+    const cur=bars[last],prev=bars[last-1],prior=bars[last-2];
+    const trend=adx!==null&&adx>=25?'TRENDING':adx!==null&&adx<=18?'RANGING':'TRANSITION';
+    const volatilityPct=a/price*100;
+    const regime=volatilityPct>=2.5?'HIGH VOLATILITY':trend;
+    const candidates=[];
+    // 1) EMA trend following: aligned 20/50/200 structure, price on the correct side, ADX confirmation.
+    if(e20[last]&&e50[last]&&e200[last]&&adx!==null&&adx>=20){
+      if(e20[last]>e50[last]&&e50[last]>e200[last]&&price>e20[last]&&cur.low<=e20[last]+a*.25)
+        push(candidates,'ema-trend','EMA trend pullback','bullish',3,'EMA 20 > 50 > 200; price reclaimed/held EMA 20; ADX '+adx.toFixed(1)+'.');
+      if(e20[last]<e50[last]&&e50[last]<e200[last]&&price<e20[last]&&cur.high>=e20[last]-a*.25)
+        push(candidates,'ema-trend','EMA trend pullback','bearish',3,'EMA 20 < 50 < 200; price rejected/held below EMA 20; ADX '+adx.toFixed(1)+'.');
+    }
+    // 2) Donchian breakout uses prior 20 bars only, preventing current-bar look-ahead.
+    if(adx!==null&&adx>=16&&volRatio!==null&&volRatio>=1.15){
+      if(cur.close>prevHigh)push(candidates,'donchian','Donchian breakout','bullish',4,'Closed above the previous 20-candle high with relative volume '+volRatio.toFixed(2)+'x.');
+      if(cur.close<prevLow)push(candidates,'donchian','Donchian breakout','bearish',4,'Closed below the previous 20-candle low with relative volume '+volRatio.toFixed(2)+'x.');
+    }
+    // 3) Mean reversion is disabled in strong trends.
+    if(adx!==null&&adx<20&&bb&&rsi[last]!==null){
+      if(cur.low<=bb.lower&&cur.close>cur.open&&rsi[last]<=35)
+        push(candidates,'mean-reversion','Bollinger + RSI mean reversion','bullish',3,'Lower-band rejection, bullish candle and RSI '+rsi[last].toFixed(1)+' in a non-trending regime.');
+      if(cur.high>=bb.upper&&cur.close<cur.open&&rsi[last]>=65)
+        push(candidates,'mean-reversion','Bollinger + RSI mean reversion','bearish',3,'Upper-band rejection, bearish candle and RSI '+rsi[last].toFixed(1)+' in a non-trending regime.');
+    }
+    // 4) Daily VWAP pullback. VWAP resets at UTC day boundaries.
+    if(a&&e20[last]&&e50[last]){
+      if(e20[last]>e50[last]&&cur.low<=vwap+a*.12&&cur.close>vwap&&cur.close>cur.open)
+        push(candidates,'vwap-pullback','VWAP pullback','bullish',3,'Bullish EMA alignment and candle reclaimed daily VWAP.');
+      if(e20[last]<e50[last]&&cur.high>=vwap-a*.12&&cur.close<vwap&&cur.close<cur.open)
+        push(candidates,'vwap-pullback','VWAP pullback','bearish',3,'Bearish EMA alignment and candle rejected daily VWAP.');
+    }
+    // 5) Liquidity sweep: wick beyond the previous range followed by a close back inside.
+    if(a&&rsi[last]!==null){
+      if(cur.low<prevLow&&cur.close>prevLow&&cur.close>cur.open&&rsi[last]<48)
+        push(candidates,'liquidity-sweep','Liquidity sweep + reclaim','bullish',3,'Swept the prior 20-candle low and closed back above it.');
+      if(cur.high>prevHigh&&cur.close<prevHigh&&cur.close<cur.open&&rsi[last]>52)
+        push(candidates,'liquidity-sweep','Liquidity sweep + rejection','bearish',3,'Swept the prior 20-candle high and closed back below it.');
+    }
+    // 6) MACD momentum shift with RSI confirmation.
+    const m12=ema(closes,12),m26=ema(closes,26),macd=closes.map((_,i)=>m12[i]!==null&&m26[i]!==null?m12[i]-m26[i]:null);
+    const sig=ema(macd.map(x=>x===null?0:x),9),hist=macd.map((x,i)=>x===null||sig[i]===null?null:x-sig[i]);
+    if(last>1&&hist[last]!==null&&hist[last-1]!==null&&rsi[last]!==null){
+      if(hist[last]>0&&hist[last-1]<=0&&rsi[last]>=52)
+        push(candidates,'macd-momentum','MACD + RSI momentum','bullish',2,'MACD histogram crossed positive with RSI confirmation.');
+      if(hist[last]<0&&hist[last-1]>=0&&rsi[last]<=48)
+        push(candidates,'macd-momentum','MACD + RSI momentum','bearish',2,'MACD histogram crossed negative with RSI confirmation.');
+    }
+    // 7) Existing Elliott Wave scanner is retained as an independent input, never fabricated.
+    const wave=waveAnalysis?.candidate;
+    if(wave&&wave.fibQuality&&['A','B'].includes(wave.fibQuality.grade))
+      push(candidates,'elliott-wave','Elliott Wave structure',wave.direction,2,'Existing Elliott scanner found a structural candidate with Fibonacci grade '+wave.fibQuality.grade+'.');
+    const bulls=candidates.filter(x=>x.direction==='bullish'),bears=candidates.filter(x=>x.direction==='bearish');
+    const ranked=candidates.slice().sort((x,y)=>y.score-x.score);
+    const best=ranked[0]||null,agree=best?candidates.filter(x=>x.direction===best.direction).length:0;
+    const opposing=best?candidates.filter(x=>x.direction!==best.direction).length:0;
+    const highVol=volatilityPct>=2.5;
+    let selected=null,decision='WAIT',decisionReason='No strategy produced a qualifying closed-candle setup.';
+    if(highVol){decisionReason='Volatility filter: ATR is '+volatilityPct.toFixed(2)+'% of price. Wait for conditions to normalize.';}
+    else if(best&&opposing>=2){decisionReason='Conflicting strategy directions detected. No trade selected.';}
+    else if(best&&best.score>=4&&agree>=1&&opposing===0){selected=best;decision=best.direction==='bullish'?'BUY':'SELL';decisionReason='A high-strength breakout rule passed without opposing strategy signals.';}
+    else if(best&&best.score>=3&&agree>=2&&opposing===0){selected=best;decision=best.direction==='bullish'?'BUY':'SELL';decisionReason=agree+' independent strategy checks agree on direction with no opposing setup.';}
+    else if(best){decisionReason='Only '+agree+' strategy confirmation(s) are present. Selector requires stronger independent agreement.';}
+    const riskStop=a?price+(decision==='BUY'?-1.5:1.5)*a:null;
+    const risk=Math.abs(price-(riskStop??price));
+    const output={
+      candlesUsed:bars.length,lastCandleTime:cur.time,price,regime,trend,adx,atr:a,atrPercent:volatilityPct,
+      rsi:rsi[last],volumeRatio:volRatio,vwap,strategies:candidates,ranked,
+      counts:{bullish:bulls.length,bearish:bears.length,total:candidates.length},
+      selector:{decision,selected,agreement:agree,opposition:opposing,reason:decisionReason,
+        entry:selected?price:null,stop:selected?riskStop:null,target1:selected?price+(selected.direction==='bullish'?1:-1)*risk: null,
+        target2:selected?price+(selected.direction==='bullish'?2:-2)*risk: null}
+    };
+    return output;
+  }
+  window.WavePilotStrategies={analyze};
+})();
