@@ -221,7 +221,8 @@
     const pivotSet=allSets.find(s=>s.depth===best?.degreeDepth)||allSets.slice().sort((a,b)=>b.points.length-a.points.length)[0]||{points:[],depth:3};
     const mergedPivots=allSets.flatMap(s=>s.points).sort((a,b)=>a.index-b.index);
     const pivotMap=new Map();for(const p of mergedPivots){const key=p.index+':'+p.type,old=pivotMap.get(key);if(!old||p.depth>old.depth)pivotMap.set(key,p);}
-    const allPivots=[...pivotMap.values()].sort((a,b)=>a.index-b.index);\n    const pivotsOut=allPivots.slice(-30);
+    const allPivots=[...pivotMap.values()].sort((a,b)=>a.index-b.index);
+    const pivotsOut=allPivots.slice(-30);
     const diagnostics=scanDiagnostics(allSets.flatMap(s=>[{points:s.points,depth:s.depth}]));
     const atr=atrSeries(bars);
     return {version:VERSION,barCount:bars.length,pivotCount:allPivots.length,pivots:pivotsOut,
