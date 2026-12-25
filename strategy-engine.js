@@ -123,27 +123,35 @@
       if(hist[last]<0&&hist[last-1]>=0&&rsi[last]<=48)
         push(candidates,'macd-momentum','MACD + RSI momentum','bearish',2,'MACD histogram crossed negative with RSI confirmation.');
     }
-    // 7) Existing Elliott Wave scanner is retained as an independent input, never fabricated.
+    // 7) Smart Money Concepts: confirmed structure breaks, CHoCH, liquidity sweeps, FVG and order blocks.
+    const smc=window.WavePilotSMC?.analyze?window.WavePilotSMC.analyze(bars):null;
+    if(smc?.candidate)push(candidates,'smc','Smart Money Concepts',smc.candidate.direction,smc.candidate.score,
+      smc.candidate.reasons.join(' ')+' Location: '+smc.candidate.zone+'.');
+    // 8) Elliott Wave remains an independent structural input, never fabricated.
     const wave=waveAnalysis?.candidate;
     if(wave&&wave.fresh!==false&&wave.fibQuality&&['A','B'].includes(wave.fibQuality.grade))
       push(candidates,'elliott-wave','Elliott Wave structure',wave.direction,2,'Existing Elliott scanner found a structural candidate with Fibonacci grade '+wave.fibQuality.grade+'.');
     const bulls=candidates.filter(x=>x.direction==='bullish'),bears=candidates.filter(x=>x.direction==='bearish');
+    const bullScore=bulls.reduce((sum,x)=>sum+x.score,0),bearScore=bears.reduce((sum,x)=>sum+x.score,0);
     const ranked=candidates.slice().sort((x,y)=>y.score-x.score);
-    const best=ranked[0]||null,agree=best?candidates.filter(x=>x.direction===best.direction).length:0;
-    const opposing=best?candidates.filter(x=>x.direction!==best.direction).length:0;
+    const dominant=bullScore>bearScore?'bullish':bearScore>bullScore?'bearish':null;
+    const agree=dominant?candidates.filter(x=>x.direction===dominant).length:0;
+    const opposing=dominant?candidates.filter(x=>x.direction!==dominant).length:0;
+    const best=dominant?ranked.find(x=>x.direction===dominant)||null:null;
     const highVol=volatilityPct>=2.5;
     let selected=null,decision='WAIT',decisionReason='No strategy produced a qualifying closed-candle setup.';
     if(highVol){decisionReason='Volatility filter: ATR is '+volatilityPct.toFixed(2)+'% of price. Wait for conditions to normalize.';}
-    else if(best&&opposing>=2){decisionReason='Conflicting strategy directions detected. No trade selected.';}
-    else if(best&&best.score>=4&&agree>=1&&opposing===0){selected=best;decision=best.direction==='bullish'?'BUY':'SELL';decisionReason='A high-strength breakout rule passed without opposing strategy signals.';}
-    else if(best&&best.score>=3&&agree>=2&&opposing===0){selected=best;decision=best.direction==='bullish'?'BUY':'SELL';decisionReason=agree+' independent strategy checks agree on direction with no opposing setup.';}
-    else if(best){decisionReason='Only '+agree+' strategy confirmation(s) are present. Selector requires stronger independent agreement.';}
+    else if(!dominant||bullScore===bearScore){decisionReason='Bullish and bearish strategy evidence is tied. No trade selected.';}
+    else if(opposing>=2||Math.max(bullScore,bearScore)-Math.min(bullScore,bearScore)<3){decisionReason='Strategy evidence is mixed or too close. No trade selected.';}
+    else if(best&&Math.max(bullScore,bearScore)>=6&&agree>=2&&opposing<=1){selected=best;decision=dominant==='bullish'?'BUY':'SELL';decisionReason=agree+' strategies align. Directional evidence score '+Math.max(bullScore,bearScore)+' vs '+Math.min(bullScore,bearScore)+' opposing; strongest valid setup: '+best.label+'.';}
+    else if(best){decisionReason='Insufficient independent confluence: '+agree+' aligned strategy checks and directional score '+Math.max(bullScore,bearScore)+'. WAIT until stronger agreement forms.';}
     const riskStop=a?price+(decision==='BUY'?-1.5:1.5)*a:null;
     const risk=Math.abs(price-(riskStop??price));
     const output={
       candlesUsed:bars.length,lastCandleTime:cur.time,price,regime,trend,adx,atr:a,atrPercent:volatilityPct,
-      rsi:rsi[last],volumeRatio:volRatio,vwap,strategies:candidates,ranked,
+      rsi:rsi[last],volumeRatio:volRatio,vwap,smc,strategies:candidates,ranked,
       counts:{bullish:bulls.length,bearish:bears.length,total:candidates.length},
+      directionalEvidence:{bullish:bullScore,bearish:bearScore,dominant},
       selector:{decision,selected,agreement:agree,opposition:opposing,reason:decisionReason,
         entry:selected?price:null,stop:selected?riskStop:null,target1:selected?price+(selected.direction==='bullish'?1:-1)*risk: null,
         target2:selected?price+(selected.direction==='bullish'?2:-2)*risk: null}
