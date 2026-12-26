@@ -248,7 +248,7 @@ const initStrategyScanUI=()=>{
               if(higherTimeframeBars.length<100)throw new Error('Not enough completed higher-timeframe candles');
             }catch(higherError){higherTimeframeBars=null;console.warn('Selector higher-timeframe context unavailable:',higherError);}
           }
-          wave=window.WavePilotEngine.analyze(bars,{higherTimeframeBars});
+          wave=window.WavePilotEngine.analyze(bars,{style:document.getElementById('analysis-style')?.value||'conservative',higherTimeframeBars});
         }
       }catch(e){console.warn('Elliott input unavailable for selector:',e);}
       const report=window.WavePilotStrategies.analyze(bars,wave);
