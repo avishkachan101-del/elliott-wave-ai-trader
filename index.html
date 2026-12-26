@@ -95,6 +95,16 @@
     <section id="signals" class="page active">
       <div class="section-intro"><h2>AI Trading Signal</h2><p></p></div>
             <div class="panel analysis-layout"><div><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div><label>Analysis style</label><select id="analysis-style" aria-label="Analysis style"><option value="conservative" selected>Conservative</option><option value="balanced">Balanced</option><option value="aggressive">Aggressive</option></select></div><button class="primary" id="analysis-run">Get AI Signal</button></div>
+      <article class="panel chart-review-panel">
+        <div class="panel-head"><div><h3>AI Chart Review · Screenshot Reference</h3><p>Attach a TradingView screenshot alongside the live-candle analysis.</p></div><span class="tag purple">IMAGE REVIEW · BETA</span></div>
+        <div class="chart-review-controls">
+          <label class="chart-upload-label" for="chart-review-image">Choose chart screenshot</label>
+          <input id="chart-review-image" type="file" accept="image/png,image/jpeg,image/webp">
+          <button class="secondary" id="chart-review-clear" type="button">Remove image</button>
+        </div>
+        <img id="chart-review-preview" alt="Selected TradingView chart screenshot preview" hidden>
+        <p id="chart-review-status" class="chart-review-status">No screenshot selected. The sequential engine currently analyses live closed-candle data; visual AI interpretation requires a secure vision-provider connection.</p>
+      </article>
       <div class="panel"><div class="panel-head"><div><h3>Latest scanner result</h3><p>Most recent result from the current browser session</p></div><span class="tag">LIVE SCAN</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
       <article class="panel journal-panel">
         <div class="panel-head"><div><h3>Paper Signal Journal</h3><p>Valid scanner setups are saved automatically; historical outcomes are reviewed against closed Binance candles.</p></div><span class="tag purple">PAPER TRACKING</span></div>
@@ -209,6 +219,8 @@
 <script src="wave-engine.js?v=wave-engine-v3.2-path-audit-20261226"></script>
 <script src="app.js?v=dashboard-top-trade-plan-20261226"></script>
 <script src="smc-engine.js?v=smc-v1"></script>
+<script src="sequential-analysis-engine.js?v=sequential-limit-v1"></script>
+<script src="chart-image-review.js?v=chart-image-review-v1"></script>
 <script src="harmonic-engine.js?v=harmonic-engine-v1-20261226"></script>
 <script src="strategy-engine.js?v=harmonic-selector-20261226"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
