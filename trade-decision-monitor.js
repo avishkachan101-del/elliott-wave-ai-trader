@@ -17,10 +17,19 @@
     $('trade-decision-refresh').addEventListener('click',()=>refresh(true));
     panel.addEventListener('click',event=>{
       const fill=event.target.closest('[data-trade-fill]');
+      const activate=event.target.closest('[data-trade-activate]');
       const close=event.target.closest('[data-trade-close]');
       if(fill){const rows=read(),row=rows.find(x=>x.id===fill.dataset.tradeFill);if(!row)return;
         if(!confirm('Confirm that this limit order was actually filled on your exchange? Price touching the level alone does not prove a fill.'))return;
-        row.filledAt=new Date().toISOString();row.fillPrice=Number(row.entry);row.reviewStatus='user_confirmed_fill';row.decisionMilestones={};row.note='User confirmed the limit entry was actually filled.';write(rows);refresh(true);
+        const entered=prompt('Enter your actual average fill price:',String(row.entry));const actual=Number(entered);
+        if(entered===null||!(actual>0&&Number.isFinite(actual)))return;
+        row.filledAt=new Date().toISOString();row.positionConfirmedAt=row.filledAt;row.fillPrice=actual;row.actualEntry=actual;row.reviewStatus='user_confirmed_fill';row.decisionMilestones={};row.note='User confirmed the limit entry was actually filled; actual average fill price was entered manually.';write(rows);refresh(true);
+      }
+      if(activate){const rows=read(),row=rows.find(x=>x.id===activate.dataset.tradeActivate);if(!row)return;
+        if(!confirm('Confirm that you actually opened this position on your exchange? This only starts local monitoring; it does not place an order.'))return;
+        const entered=prompt('Enter your actual average entry price:',String(row.entry));const actual=Number(entered);
+        if(entered===null||!(actual>0&&Number.isFinite(actual)))return;
+        row.filledAt=new Date().toISOString();row.positionConfirmedAt=row.filledAt;row.actualEntry=actual;row.fillPrice=actual;row.reviewStatus='user_confirmed_position';row.decisionMilestones={};row.note='User confirmed that the position is open and entered the actual average entry price.';write(rows);refresh(true);
       }
       if(close){const rows=read(),row=rows.find(x=>x.id===close.dataset.tradeClose);if(!row)return;
         if(!confirm('Mark this position as manually closed? This only updates the local journal; it does not close an exchange position.'))return;
@@ -56,9 +65,10 @@
     if(!items.length){root.innerHTML='<div class="trade-decision-empty">No open paper positions. Track a scanner setup or add a trade in Signals & Journal to receive ongoing decision guidance.</div>';return;}
     root.innerHTML=items.map(item=>{
       const r=item.row,d=item.decision, tone=d?.decision==='CLOSE'?'danger':d?.decision==='PROTECT'?'warning':d?.decision==='PARTIAL CLOSE'?'positive':d?.decision==='HOLD'?'positive':'neutral';
-      const fillButton=r.entryType==='limit'&&!r.filledAt&&d?.canConfirmFill?'<button class="secondary" data-trade-fill="'+escapeHtml(r.id)+'">Confirm actual limit fill</button>':'';
-      const closeButton=r.entryType==='limit'&&!r.filledAt?'':'<button class="secondary" data-trade-close="'+escapeHtml(r.id)+'">Mark position manually closed</button>';
-      return '<article class="trade-decision-card"><div class="trade-decision-card-top"><div><b>'+escapeHtml(r.symbol)+' · '+escapeHtml(r.timeframe)+'</b><small>'+escapeHtml(r.direction.toUpperCase())+' · '+escapeHtml(r.market||'market')+' · '+escapeHtml(r.entryType||'market')+' entry</small></div><span class="trade-decision-pill '+tone+'">'+escapeHtml(d?.decision||'WAIT')+'</span></div><h4>'+escapeHtml(d?.title||'WAIT · DATA CHECK')+'</h4><p>'+escapeHtml(d?.reason||item.error||'Decision unavailable.')+'</p><div class="trade-decision-levels"><span>Entry <b>'+fmt(r.entry)+'</b></span><span>Current <b>'+(item.price?fmt(item.price):'—')+'</b></span><span>SL <b>'+fmt(r.stop)+'</b></span><span>TP1 <b>'+fmt(r.tp1)+'</b></span><span>TP2 <b>'+fmt(r.tp2)+'</b></span><span>TP3 <b>'+fmt(r.tp3)+'</b></span></div>'+(item.error?'<small class="trade-decision-error">Data issue: '+escapeHtml(item.error)+'</small>':'')+'<div class="trade-decision-actions">'+fillButton+closeButton+'</div><small class="trade-decision-updated">Checked '+escapeHtml(item.checkedAt||'')+' · advice only, not execution</small></article>';
+      const fillButton=r.entryType==='limit'&&!r.positionConfirmedAt&&d?.canConfirmFill?'<button class="secondary" data-trade-fill="'+escapeHtml(r.id)+'">Confirm actual limit fill</button>':'';
+      const activateButton=r.entryType!=='limit'&&!r.positionConfirmedAt?'<button class="secondary" data-trade-activate="'+escapeHtml(r.id)+'">Confirm I opened this trade</button>':'';
+      const closeButton=!r.positionConfirmedAt?'':'<button class="secondary" data-trade-close="'+escapeHtml(r.id)+'">Mark position manually closed</button>';
+      return '<article class="trade-decision-card"><div class="trade-decision-card-top"><div><b>'+escapeHtml(r.symbol)+' · '+escapeHtml(r.timeframe)+'</b><small>'+escapeHtml(r.direction.toUpperCase())+' · '+escapeHtml(r.market||'market')+' · '+escapeHtml(r.entryType||'market')+' entry</small></div><span class="trade-decision-pill '+tone+'">'+escapeHtml(d?.decision||'WAIT')+'</span></div><h4>'+escapeHtml(d?.title||'WAIT · DATA CHECK')+'</h4><p>'+escapeHtml(d?.reason||item.error||'Decision unavailable.')+'</p><div class="trade-decision-levels"><span>Entry <b>'+fmt(r.entry)+'</b></span><span>Current <b>'+(item.price?fmt(item.price):'—')+'</b></span><span>SL <b>'+fmt(r.stop)+'</b></span><span>TP1 <b>'+fmt(r.tp1)+'</b></span><span>TP2 <b>'+fmt(r.tp2)+'</b></span><span>TP3 <b>'+fmt(r.tp3)+'</b></span></div>'+(item.error?'<small class="trade-decision-error">Data issue: '+escapeHtml(item.error)+'</small>':'')+'<div class="trade-decision-actions">'+fillButton+activateButton+closeButton+'</div><small class="trade-decision-updated">Checked '+escapeHtml(item.checkedAt||'')+' · advice only, not execution</small></article>';
     }).join('');
   }
   let running=false;
@@ -73,9 +83,13 @@
       const row=rows.find(x=>x.id===open[i].id);if(status)status.textContent='Reviewing '+(i+1)+' of '+open.length+' · '+row.symbol+' '+row.timeframe;
       try{
         const {bars,price}=await getMarket(row);
-        if(row.entryType==='limit'&&!row.filledAt){
+        if(row.entryType==='limit'&&!row.positionConfirmedAt){
           const touched=bars.some(b=>row.direction==='bullish'?b.low<=Number(row.entry):b.high>=Number(row.entry));
-          const d=touched?{decision:'WAIT',code:'FILL_CONFIRMATION_REQUIRED',title:'WAIT · CONFIRM LIMIT FILL',reason:'Price traded through the limit level, but candle data cannot prove your order filled. Confirm the actual exchange fill before monitoring exits.',canConfirmFill:true}:{decision:'WAIT',code:'LIMIT_NOT_TOUCHED',title:'WAIT · LIMIT NOT FILLED',reason:'The saved limit entry has not been touched by the available closed candles. Keep the order status under manual review.',canConfirmFill:false};
+          const d=touched?{decision:'WAIT',code:'FILL_CONFIRMATION_REQUIRED',title:'WAIT · CONFIRM LIMIT FILL',reason:'Price traded through the limit level, but candle data cannot prove your order filled. Confirm the actual exchange fill and average price before monitoring exits.',canConfirmFill:true}:{decision:'WAIT',code:'LIMIT_NOT_TOUCHED',title:'WAIT · LIMIT NOT FILLED',reason:'The saved limit entry has not been touched by the available closed candles. Keep the order status under manual review.',canConfirmFill:false};
+          results.push({row,decision:d,price,checkedAt:new Date().toLocaleTimeString()});continue;
+        }
+        if(!row.positionConfirmedAt){
+          const d={decision:'WAIT',code:'POSITION_CONFIRMATION_REQUIRED',title:'WAIT · CONFIRM OPEN POSITION',reason:'This is a saved scanner setup, not proof of an executed trade. Confirm that you actually opened the position and enter your average fill price before AI monitoring begins.'};
           results.push({row,decision:d,price,checkedAt:new Date().toLocaleTimeString()});continue;
         }
         const decision=window.WavePilotTradeDecision.analyze(row,bars,price);
