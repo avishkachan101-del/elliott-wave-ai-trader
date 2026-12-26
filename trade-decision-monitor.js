@@ -10,9 +10,9 @@
   const read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[]}catch{return[]}};
   const write=rows=>localStorage.setItem(KEY,JSON.stringify(rows));
   function mount(){
-    const list=$('journal-list'); if(!list||$('trade-decision-panel'))return;
+    const list=$('signal-history'); if(!list||$('trade-decision-panel'))return;
     const panel=document.createElement('section');panel.id='trade-decision-panel';panel.className='trade-decision-panel';
-    panel.innerHTML='<div class="trade-decision-head"><div><b>AI TRADE DECISION ASSISTANT</b><small>HOLD · CLOSE · PROTECT · PARTIAL CLOSE · WAIT</small></div><button id="trade-decision-refresh" class="secondary" type="button">Refresh decisions</button></div><p class="trade-decision-disclaimer">Read-only analysis of saved paper positions using fully closed Binance candles. It never sends, closes or modifies an exchange order.</p><div id="trade-decision-status" role="status">Ready to review open journal positions.</div><div id="trade-decision-list"></div>';
+    panel.innerHTML='<div class="trade-decision-head"><div><b>AI TRADE DECISION</b><small>Live guidance for your open trade</small></div><button id="trade-decision-refresh" class="secondary" type="button">Refresh</button></div><div id="trade-decision-status" role="status">AI is ready.</div><div id="trade-decision-list"></div>';
     list.parentNode.insertBefore(panel,list.nextSibling);
     $('trade-decision-refresh').addEventListener('click',()=>refresh(true));
     panel.addEventListener('click',event=>{
@@ -72,13 +72,13 @@
   }
   function render(items){
     const root=$('trade-decision-list');if(!root)return;
-    if(!items.length){root.innerHTML='<div class="trade-decision-empty">No open paper positions. Track a scanner setup or add a trade in Signals & Journal to receive ongoing decision guidance.</div>';return;}
+    if(!items.length){root.innerHTML='<div class="trade-decision-empty">No active trade yet. When a signal appears above, confirm that you opened it to receive AI guidance.</div>';return;}
     root.innerHTML=items.map(item=>{
       const r=item.row,d=item.decision, tone=d?.decision==='CLOSE'?'danger':d?.decision==='PROTECT'?'warning':d?.decision==='PARTIAL CLOSE'?'positive':d?.decision==='HOLD'?'positive':'neutral';
       const fillButton=r.entryType==='limit'&&!r.positionConfirmedAt&&d?.canConfirmFill?'<button class="secondary" data-trade-fill="'+escapeHtml(r.id)+'">Confirm actual limit fill</button>':'';
       const activateButton=r.entryType!=='limit'&&!r.positionConfirmedAt?'<button class="secondary" data-trade-activate="'+escapeHtml(r.id)+'">Confirm I opened this trade</button>':'';
       const closeButton=!r.positionConfirmedAt?'':'<button class="secondary" data-trade-close="'+escapeHtml(r.id)+'">Mark position manually closed</button>';
-      return '<article class="trade-decision-card"><div class="trade-decision-card-top"><div><b>'+escapeHtml(r.symbol)+' · '+escapeHtml(r.timeframe)+'</b><small>'+escapeHtml(r.direction.toUpperCase())+' · '+escapeHtml(r.market||'market')+' · '+escapeHtml(r.entryType||'market')+' entry</small></div><span class="trade-decision-pill '+tone+'">'+escapeHtml(d?.decision||'WAIT')+'</span></div><h4>'+escapeHtml(d?.title||'WAIT · DATA CHECK')+'</h4><p>'+escapeHtml(d?.reason||item.error||'Decision unavailable.')+'</p><div class="trade-decision-levels"><span>Entry <b>'+fmt(r.entry)+'</b></span><span>Current <b>'+(item.price?fmt(item.price):'—')+'</b></span><span>SL <b>'+fmt(r.stop)+'</b></span><span>TP1 <b>'+fmt(r.tp1)+'</b></span><span>TP2 <b>'+fmt(r.tp2)+'</b></span><span>TP3 <b>'+fmt(r.tp3)+'</b></span></div>'+(item.error?'<small class="trade-decision-error">Data issue: '+escapeHtml(item.error)+'</small>':'')+'<div class="trade-decision-actions">'+fillButton+activateButton+closeButton+'</div><small class="trade-decision-updated">Checked '+escapeHtml(item.checkedAt||'')+' · advice only, not execution</small></article>';
+      return '<article class="trade-decision-card"><div class="trade-decision-card-top"><div><b>'+escapeHtml(r.symbol)+' · '+escapeHtml(r.timeframe)+'</b><small>'+escapeHtml(r.direction.toUpperCase())+'</small></div><span class="trade-decision-pill '+tone+'">'+escapeHtml(d?.decision||'WAIT')+'</span></div><h4>'+escapeHtml(d?.title||'WAIT · DATA CHECK')+'</h4><p>'+escapeHtml(d?.reason||item.error||'Decision unavailable.')+'</p>'+(item.error?'<small class="trade-decision-error">Data check: '+escapeHtml(item.error)+'</small>':'')+'<div class="trade-decision-actions">'+fillButton+activateButton+closeButton+'</div></article>';
     }).join('');
   }
   let running=false;
