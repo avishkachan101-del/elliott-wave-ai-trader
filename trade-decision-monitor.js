@@ -116,7 +116,8 @@
       await new Promise(resolve=>setTimeout(resolve,120));
     }
     write(rows);render(results);
-    if(status)status.textContent='Updated '+results.length+' open position(s) · '+new Date().toLocaleTimeString()+(manual?' · manual refresh':' · automatic refresh');
+    const confirmedCount=open.filter(r=>!!r.positionConfirmedAt).length,pendingCount=open.length-confirmedCount;
+    if(status)status.textContent='AI reviewed '+confirmedCount+' confirmed position(s) · '+pendingCount+' pending setup(s) · '+new Date().toLocaleTimeString()+(manual?' · manual refresh':' · automatic refresh');
     running=false;if(button)button.disabled=false;
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
