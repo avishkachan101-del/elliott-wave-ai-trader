@@ -17,13 +17,12 @@
     const imports = [
       {id:'wp-import-signal-01-cfgusdt',signalNumber:1,symbol:'CFGUSDT',timeframe:'15m',market:'spot',direction:'bearish',entryType:'market',entry:0.0519,stop:0.0526,tp1:0.0512,tp2:0.0505,tp3:0.0499,result:'tp3',source:'manual_import',note:'Imported from the user-provided TradingView chart. Price moved below TP3; exact signal timestamp was not supplied.'},
       {id:'wp-import-signal-02-btcusdt',signalNumber:2,symbol:'BTCUSDT',timeframe:'15m',market:'spot',direction:'bearish',entryType:'market',entry:45987.63,stop:46313.33,tp1:45661.92,tp2:45336.22,tp3:45010.52,result:'tp3',source:'manual_import',note:'Imported from the user-provided TradingView chart. Price moved below TP3; exact signal timestamp was not supplied.'},
-      {id:'wp-opusdt-15m-limit-paper-test',signalNumber:3,symbol:'OPUSDT',timeframe:'15m',market:'futures',direction:'bullish',entryType:'limit',entry:0.06201429,stop:0.06033429,tp1:0.06369429,tp2:0.06537429,tp3:0.06705429,result:'open',source:'manual',reviewStatus:'needs_timestamp_check',signalTime:null,signalTimeSource:null,filledAt:null,fillPrice:null,outcomeAt:null,reviewedAt:null,note:'Manually tracked OPUSDT 15m bullish LIMIT paper test using the user-confirmed levels. The earlier MARKET stop-loss result was discarded. Original signal time and actual limit fill are unverified, so historical outcome review remains paused.'}
     ];
     let changed = false;
     for (const item of imports) {
       if (!rows.some(row => row.id === item.id ||
         (row.symbol === item.symbol && row.timeframe === item.timeframe && row.entry === item.entry && row.stop === item.stop) ||
-        (item.symbol === 'OPUSDT' && row.symbol === 'OPUSDT' && row.timeframe === '15m' && Number(row.stop) === 0.06033429))) {
+        false)) {
         rows.push({...item,key:[item.symbol,item.timeframe,item.direction,item.entryType,item.entry,item.stop].join('|'),createdAt:new Date().toISOString()});
         changed = true;
       }
@@ -106,7 +105,20 @@
     if (remove && confirm('Remove this paper journal record?')) { write(read().filter(row => row.id !== remove.dataset.journalRemove)); render(); }
   });
   seedConfirmedTrades();
-  migrateKnownOpusdtLimitTest();
+  // Remove the legacy OPUSDT demo row that was inserted by an earlier build,
+  // but never confirmed as a user-created trade or exchange fill.
+  const removeLegacyDemoSetup = () => {
+    const rows = read();
+    const kept = rows.filter(row => !(
+      row.id === 'wp-opusdt-15m-limit-paper-test' ||
+      row.limitTestMigrated === true ||
+      (row.symbol === 'OPUSDT' && row.timeframe === '15m' &&
+       Number(row.entry) === 0.06201429 && Number(row.stop) === 0.06033429 &&
+       row.note && /OPUSDT 15m LIMIT paper test/i.test(row.note))
+    ));
+    if (kept.length !== rows.length) write(kept);
+  };
+  removeLegacyDemoSetup();
   window.WavePilotJournal = {trackSignal,render};
   render();
 })();
