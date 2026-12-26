@@ -139,7 +139,7 @@
           <div class="panel-head"><div><h3>Order details</h3><p>Enter your intended limit price and risk settings.</p></div><span class="tag">PREVIEW ONLY</span></div>
           <div class="order-fields">
             <div class="field"><label for="order-market">Market</label><select id="order-market"><option value="futures">Crypto · USDⓈ-M Futures</option><option value="spot">Crypto · Spot</option><option value="forex">Forex · Preview only</option></select></div>
-            <div class="field"><label for="order-symbol">Instrument</label><input id="order-symbol" value="BTCUSDT" maxlength="20"></div>
+            <div class="field"><label for="order-symbol">Coin Pairs</label><input id="order-symbol" value="BTCUSDT" maxlength="20"></div>
             <div class="field"><label for="order-side">Direction</label><select id="order-side"><option value="BUY">BUY / LONG</option><option value="SELL">SELL / SHORT</option></select></div>
             <div class="field"><label for="order-entry">Limit entry price</label><input id="order-entry" type="number" min="0" step="any" placeholder="e.g. 87000"></div>
             <div class="field"><label for="order-stop">Stop-loss price</label><input id="order-stop" type="number" min="0" step="any" placeholder="Required for risk sizing"></div>
@@ -163,7 +163,7 @@
         <div class="panel-head"><div><h3>Historical backtest</h3><p>Grade A/B structures only · TP3 or stop-loss · conservative same-candle stop priority.</p></div><span class="tag purple">HISTORICAL TEST</span></div>
         <div class="analysis-layout backtest-controls">
           <div><label for="backtest-market">Market</label><select id="backtest-market"><option value="spot">Binance Spot</option><option value="futures">Binance USDⓈ-M Futures</option></select></div>
-          <div><label for="backtest-symbol">Instrument</label><input id="backtest-symbol" value="BTCUSDT" maxlength="20"></div>
+          <div><label for="backtest-symbol">Coin Pairs</label><input id="backtest-symbol" value="BTCUSDT" maxlength="20"></div>
           <div><label for="backtest-timeframe">Timeframe</label><select id="backtest-timeframe"><option>15m</option><option selected>1h</option><option>4h</option><option>1d</option></select></div>
           <div><label for="backtest-candles">Historical candles</label><select id="backtest-candles"><option value="500">500</option><option value="1000" selected>1,000</option></select></div>
           <div><label for="backtest-fee">Estimated fee per side (%)</label><input id="backtest-fee" type="number" min="0" max="1" step="0.001" value="0.100"></div>
