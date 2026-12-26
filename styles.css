@@ -362,3 +362,29 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 .dashboard-plan-panel #dashboard-trade-plan .signal-context{margin:0 0 10px}
 .dashboard-plan-panel #dashboard-trade-plan .trade-plan{margin:0}
 @media(max-width:650px){.dashboard-plan-panel{padding:14px}.dashboard-plan-panel>.panel-head{align-items:flex-start;flex-direction:column}.dashboard-plan-panel>.panel-head button{width:100%}}
+
+/* AI trade decision assistant */
+.trade-decision-panel{margin:16px 0 4px;padding:15px;border:1px solid rgba(65,198,157,.22);border-radius:13px;background:linear-gradient(145deg,rgba(15,38,43,.72),rgba(13,22,36,.96))}
+.trade-decision-head,.trade-decision-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.trade-decision-head>div{display:flex;flex-direction:column;gap:5px}
+.trade-decision-head b{font-size:12px;letter-spacing:.08em;color:#dffcf2}
+.trade-decision-head small,.trade-decision-card small{font-size:10px;color:#92a7ba}
+.trade-decision-disclaimer{font-size:10px;line-height:1.6;color:#9eb0c4;margin:10px 0}
+#trade-decision-status{font-size:10px;color:#a8bacb;margin:8px 0}
+.trade-decision-card{padding:13px;margin:10px 0;border:1px solid rgba(105,132,164,.18);border-radius:10px;background:rgba(7,17,29,.65)}
+.trade-decision-card-top>div{display:flex;flex-direction:column;gap:4px}
+.trade-decision-card h4{font-size:13px;margin:12px 0 5px}
+.trade-decision-card p{font-size:11px;line-height:1.65;color:#c2d0de;margin:0 0 10px}
+.trade-decision-pill{font-size:10px;font-weight:800;padding:6px 9px;border-radius:20px;background:rgba(130,150,170,.13);color:#c2d0de;white-space:nowrap}
+.trade-decision-pill.positive{color:#65e0b5;background:rgba(65,198,157,.12)}
+.trade-decision-pill.danger{color:#ff8d91;background:rgba(239,83,80,.13)}
+.trade-decision-pill.warning{color:#ffd18a;background:rgba(225,165,65,.13)}
+.trade-decision-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 0;border-top:1px solid rgba(105,132,164,.13);border-bottom:1px solid rgba(105,132,164,.13)}
+.trade-decision-levels span{font-size:9px;color:#93a8bd;display:flex;flex-direction:column;gap:4px}
+.trade-decision-levels b{font-size:11px;color:#e7eff8;overflow-wrap:anywhere}
+.trade-decision-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.trade-decision-actions button,.trade-decision-head button{font-size:10px;padding:8px 10px}
+.trade-decision-updated{display:block;margin-top:9px}
+.trade-decision-error{display:block;color:#ffbd82;margin-top:6px}
+.trade-decision-empty{padding:12px;border:1px dashed rgba(105,132,164,.2);border-radius:9px;color:#9eb0c4;font-size:11px;line-height:1.6}
+@media(max-width:650px){.trade-decision-head{align-items:flex-start;flex-direction:column}.trade-decision-head button{width:100%}.trade-decision-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
