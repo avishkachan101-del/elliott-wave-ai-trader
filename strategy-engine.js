@@ -178,6 +178,31 @@
     const bullEvidence=scoreSide('bullish'),bearEvidence=scoreSide('bearish');
     const bullScore=bullEvidence.score,bearScore=bearEvidence.score;
     const ranked=candidates.slice().sort((x,y)=>y.score-x.score);
+    // Expose every strategy check without changing selector scoring.
+    const candidateById=new Map(candidates.map(item=>[item.id,item]));
+    const strategyDiagnostics=[
+      {id:'ema-trend',label:'EMA Trend',notTriggered:'EMA alignment, ADX confirmation and retest conditions did not all qualify.'},
+      {id:'donchian',label:'Donchian Breakout',notTriggered:'No previous-20-candle breakout with required ADX and relative volume.'},
+      {id:'mean-reversion',label:'Bollinger + RSI',notTriggered:'No outer-band rejection with RSI confirmation in a non-trending regime.'},
+      {id:'vwap-pullback',label:'VWAP Pullback',notTriggered:'No VWAP reclaim/rejection with EMA alignment.'},
+      {id:'liquidity-sweep',label:'Liquidity Sweep',notTriggered:'No qualifying range sweep, reclaim/rejection and RSI confirmation.'},
+      {id:'macd-momentum',label:'MACD + RSI Momentum',notTriggered:'No fresh MACD histogram zero-cross with RSI confirmation.'},
+      {id:'smc',label:'Smart Money Concepts',notTriggered:'No SMC candidate passed structural trigger, score and location filters.'},
+      {id:'elliott-wave',label:'Elliott Wave + Fibonacci',notTriggered:'No fresh Grade A/B Elliott candidate qualified.'}
+    ].map(item=>{
+      const hit=candidateById.get(item.id);
+      if(hit)return {...item,status:'TRIGGERED',triggered:true,direction:hit.direction,score:hit.score,reason:hit.reason};
+      if(item.id==='smc'&&smc){
+        const observations=smc.signals||[];
+        return {...item,status:observations.length?'CONTEXT ONLY':'NO SETUP',triggered:false,direction:null,score:null,reason:observations.length?observations.map(x=>x.detail).join(' '):item.notTriggered};
+      }
+      if(item.id==='elliott-wave'&&waveAnalysis?.candidate){
+        const wc=waveAnalysis.candidate;
+        const reason=wc.fresh===false?'Candidate is stale and was excluded.':(!['A','B'].includes(wc.fibQuality?.grade)?'Candidate grade '+(wc.fibQuality?.grade||'unavailable')+' is below the A/B filter.':item.notTriggered);
+        return {...item,status:'FILTERED',triggered:false,direction:wc.direction||null,score:null,reason};
+      }
+      return {...item,status:item.id==='smc'&&!smc?'ENGINE UNAVAILABLE':'NO SETUP',triggered:false,direction:null,score:null,reason:item.id==='smc'&&!smc?'SMC module is not loaded.':item.notTriggered};
+    });
     const dominant=bullScore>bearScore?'bullish':bearScore>bullScore?'bearish':null;
     const aligned=dominant==='bullish'?bullEvidence:dominant==='bearish'?bearEvidence:null;
     const opposingEvidence=dominant==='bullish'?bearEvidence:dominant==='bearish'?bullEvidence:null;
@@ -197,7 +222,7 @@
     const risk=Math.abs(price-(riskStop??price));
     const output={
       candlesUsed:bars.length,lastCandleTime:cur.time,price,regime,trend,adx,atr:a,atrPercent:volatilityPct,
-      rsi:rsi[last],volumeRatio:volRatio,vwap,smc,strategies:candidates,ranked,
+      rsi:rsi[last],volumeRatio:volRatio,vwap,smc,strategies:candidates,ranked,strategyDiagnostics,
       waveDiagnostics:wave?{direction:wave.direction,grade:wave.fibQuality?.grade||null,qualityScore:wave.qualityScore??null,higherTimeframe:waveContext?{trend:waveContext.trend,aligned:waveContext.aligned,conflict:waveContext.conflict}:null,correction:waveCorrection?{status:waveCorrection.status,pattern:waveCorrection.pattern,note:waveCorrection.note}:null,fibonacciTargets:waveFibTargets?{wave3:waveFibTargets.wave3ExtensionFromWave2,wave4:waveFibTargets.wave4RetracementFromWave3,wave5:waveFibTargets.wave5ProjectionFromWave4}:null}:null,
       counts:{bullish:bulls.length,bearish:bears.length,total:candidates.length},
       directionalEvidence:{bullish:bullScore,bearish:bearScore,dominant,
