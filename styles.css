@@ -388,3 +388,37 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 .trade-decision-error{display:block;color:#ffbd82;margin-top:6px}
 .trade-decision-empty{padding:12px;border:1px dashed rgba(105,132,164,.2);border-radius:9px;color:#9eb0c4;font-size:11px;line-height:1.6}
 @media(max-width:650px){.trade-decision-head{align-items:flex-start;flex-direction:column}.trade-decision-head button{width:100%}.trade-decision-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* WavePilot signal-first customer screen */
+.sidebar .nav:not([data-page="signals"]){display:none!important}
+.sidebar .nav-label,.sidebar .nav-label-tools,.sidebar .nav-label-system{display:none!important}
+#signals .section-intro p{display:none}
+#signals .signal-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:10px;margin:0 0 14px;padding:14px}
+#signals .signal-controls>div:nth-child(4){display:none}
+#signals .signal-controls #analysis-run{min-height:42px;margin:0}
+#signals .signal-controls label{font-size:10px}
+#signals .signal-controls select{width:100%;min-width:0}
+#signals .journal-panel{display:none!important}
+#signals .panel:has(>#trade-decision-panel){padding:16px}
+#signals #signal-history{padding:0;border:0;background:transparent}
+#signals .trade-plan{margin:0;padding:18px;border-radius:12px}
+#signals .trade-plan-head{margin:0}
+#signals .trade-plan-note{margin:10px 0 0;font-size:10px}
+.signal-hero{display:flex;flex-direction:column;gap:7px}
+.signal-hero h3{font-size:clamp(25px,4vw,34px);letter-spacing:-.7px;margin:0}
+.signal-hero p{font-size:11px;color:#b7c7d9;margin:0;line-height:1.5}
+.signal-level-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}
+.signal-level-grid>div{min-width:0;padding:12px 10px;background:rgba(7,17,29,.55);border:1px solid rgba(105,132,164,.18);border-radius:9px}
+.signal-level-grid small{display:block;font-size:9px;letter-spacing:.6px;color:#91a5bf;font-weight:800}
+.signal-level-grid b{display:block;margin-top:7px;font:800 clamp(12px,1.5vw,16px) Manrope;color:#edf4ff;overflow-wrap:anywhere}
+.signal-level-grid .level-stop{border-color:rgba(241,109,122,.35)}
+.signal-level-grid .level-target{border-color:rgba(32,201,151,.3)}
+#trade-decision-panel{margin:14px 0 0;padding:14px;border-radius:11px}
+#trade-decision-panel .trade-decision-head small{display:none}
+#trade-decision-panel #trade-decision-status{margin:8px 0;font-size:10px}
+#trade-decision-panel .trade-decision-card{margin:8px 0 0;padding:12px}
+#trade-decision-panel .trade-decision-card h4{margin:8px 0 4px}
+#trade-decision-panel .trade-decision-card p{margin:0;font-size:11px}
+#trade-decision-panel .trade-decision-actions{margin-top:9px}
+@media(max-width:800px){#signals .signal-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.signal-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){#signals .signal-controls{grid-template-columns:1fr}.signal-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
