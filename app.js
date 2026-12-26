@@ -109,7 +109,7 @@ function renderTradePlan(plan,waitMessage,currentPrice=null){
  const waiting=!plan||!plan.valid;
  if(waiting){
   const price=displayMarketPrice(currentPrice,plan?.currentPrice);
-  return '<section class="trade-plan unavailable wait-card"><div class="signal-hero"><span class="trade-plan-kicker">WAVEPILOT AI SIGNAL</span><h3><span class="wait-pulse"></span> WAIT</h3><p>No clear entry right now. Wait for the next confirmed setup.</p></div><div class="signal-level-grid"><div><small>LIVE PRICE</small><b>'+price+'</b></div></div></section>';
+  return '<section class="trade-plan unavailable wait-card"><div class="signal-hero"><span class="trade-plan-kicker">WAVEPILOT AI · MARKET INTELLIGENCE</span><h3><span class="wait-pulse"></span> Patience Is Part of the Strategy.</h3><p>No high-quality trading opportunity has been confirmed at this moment.</p></div><div class="wait-assurance"><b>WavePilot AI has completed this market scan.</b><p>Market structure, price action and strategy conditions are evaluated before an entry is presented. We do not generate signals just to keep you trading. Every opportunity must meet our strategy requirements first.</p><strong>The best trade is sometimes the one you don’t take.</strong></div><div class="signal-level-grid"><div><small>LIVE PRICE</small><b>'+price+'</b></div></div><p class="trade-plan-note">Stay informed. When entry alerts are enabled, WavePilot AI continues checking for qualifying setups while this page remains open. No forced trades. No guaranteed outcomes.</p></section>';
  }
  const isLong=plan.direction==='bullish';
  const side=isLong?'BUY':'SELL';
