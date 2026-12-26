@@ -145,9 +145,10 @@ function updateSignalWidgets(plan,asset,time,mode,reason,currentPrice=null){
  const html='<div class="signal-context"><b>'+asset+'</b><span>'+time+' · '+(mode==='futures'?'Binance USDⓈ-M Futures':'Binance Spot')+'</span></div>'+renderTradePlan(plan,reason,currentPrice);
  if(plan&&plan.valid)window.WavePilotJournal?.trackSignal({symbol:asset,timeframe:time,market:mode,direction:plan.direction,entry:plan.entry,stop:plan.stop,tp1:plan.tp1,tp2:plan.tp2,tp3:plan.tp3});
  const journalActions=plan&&plan.valid?'<div class="journal-add-actions"><b>Record this setup for paper tracking</b><button type="button" class="secondary" data-journal-add data-entry-type="market" data-symbol="'+asset+'" data-timeframe="'+time+'" data-market="'+mode+'" data-direction="'+plan.direction+'" data-entry="'+plan.entry+'" data-stop="'+plan.stop+'" data-tp1="'+plan.tp1+'" data-tp2="'+plan.tp2+'" data-tp3="'+plan.tp3+'">＋ Track Market Entry</button>'+(plan.limitEntry?'<button type="button" class="secondary" data-journal-add data-entry-type="limit" data-symbol="'+asset+'" data-timeframe="'+time+'" data-market="'+mode+'" data-direction="'+plan.direction+'" data-entry="'+plan.limitEntry+'" data-stop="'+plan.limitStop+'" data-tp1="'+plan.limitTp1+'" data-tp2="'+plan.limitTp2+'" data-tp3="'+plan.limitTp3+'">＋ Track Limit Entry</button>':'')+'</div>':'';
- const latest=$('signal-card'),history=$('signal-history');
+ const latest=$('signal-card'),history=$('signal-history'),dashboard=$('dashboard-trade-plan');
  if(latest){latest.className='signal-widget';latest.innerHTML=html+journalActions;}
  if(history){history.className='signal-widget';history.innerHTML=html+journalActions;}
+ if(dashboard){dashboard.className='signal-widget';dashboard.innerHTML=html;}
 }
 function calculateRisk(){
  const bal=Number($('balance').value),risk=Number($('risk-percent').value),entry=Number($('entry').value),stop=Number($('stop').value);
@@ -326,6 +327,7 @@ async function scanLiveCandles(){
 }
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));
+$('dashboard-trade-scan').addEventListener('click',()=>{showPage('analysis');scanLiveCandles();});
 $('alert-toggle').addEventListener('click',toggleEntryAlerts);$('refresh').addEventListener('click',loadTradingView);$('asset').addEventListener('change',loadTradingView);$('timeframe').addEventListener('change',loadTradingView);
 $('market-type').addEventListener('change',()=>{syncMarketSelectors();loadTradingView();});
 $('analysis-market').addEventListener('change',()=>{const mode=$('analysis-market').value;$('market-type').value=mode;syncMarketSelectors();$('analysis-market').value=mode;loadTradingView();});
