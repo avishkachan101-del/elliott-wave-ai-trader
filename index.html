@@ -31,9 +31,9 @@
   <aside class="sidebar">
     <div class="brand"><img class="brand-logo" src="assets/wavepilot-logo.webp" alt="WavePilot AI emblem"><div><b>WavePilot <span>AI</span></b><small>TRADING INTELLIGENCE</small></div></div>
     <div class="nav-label">WORKSPACE</div>
-    <button class="nav active" data-page="overview"><span class="nav-icon">▦</span><span>Dashboard</span></button>
+    <button class="nav" data-page="overview"><span class="nav-icon">▦</span><span>Dashboard</span></button>
     <button class="nav" data-page="analysis"><span class="nav-icon">⌁</span><span>AI Analysis</span></button>
-    <button class="nav" data-page="signals"><span class="nav-icon">◈</span><span>Signals & Journal</span></button>
+    <button class="nav active" data-page="signals"><span class="nav-icon">◈</span><span>Signals & Journal</span></button>
     <div class="nav-label nav-label-tools">TOOLS</div>
     <button class="nav" data-page="risk"><span class="nav-icon">◉</span><span>Risk Manager</span></button>
     <button class="nav" data-page="order-planner"><span class="nav-icon">↗</span><span>Limit Order Planner</span></button>
@@ -43,10 +43,10 @@
     <div class="sidebar-bottom"><div class="status-dot"></div><span>Live market data</span><small>v0.3.0 · BETA</small></div>
   </aside>
   <main class="main">
-    <header class="topbar"><div><div class="eyebrow">MARKET INTELLIGENCE</div><h1 id="page-title">Overview</h1></div>
+    <header class="topbar"><div><div class="eyebrow">MARKET INTELLIGENCE</div><h1 id="page-title">Signals</h1></div>
       <div class="top-actions"><button id="alert-toggle" class="alert-toggle" type="button" aria-pressed="false">🔔 Enable entry alerts</button><span class="demo-pill">● LIVE DATA · PREVIEW</span><div class="avatar">A</div></div>
     </header>
-    <section id="overview" class="page active">
+    <section id="overview" class="page">
       <div class="welcome"><div><div class="eyebrow">YOUR MARKET, DECODED</div><h2>Trade with a clearer wave count.</h2><p>Explore Elliott Wave scenarios, levels and risk in one workspace.</p></div><div class="welcome-icon">〽</div></div>
       <article class="panel dashboard-plan-panel"><div class="panel-head"><div><h3>Top Trade Plan</h3><p>Latest unified scan · BUY / SELL / WAIT</p></div><button class="primary" id="dashboard-trade-scan" type="button">Run market scan</button></div><div id="dashboard-trade-plan" class="empty-state">Run a market scan to see the strongest available trade plan here. Weak, conflicting or unconfirmed setups remain WAIT.</div></article>
       <div class="notice"><b>Live data status:</b> The scanner reads live Binance candles and applies experimental Elliott Wave rules. Results are estimates, not confirmed signals or trading recommendations.</div>
@@ -76,7 +76,6 @@
     <section id="analysis" class="page">
       <div class="section-intro"><h2>Elliott Wave analysis</h2><p>Review a structured scenario, invalidation and alternate count.</p></div>
       <div class="notice">Experimental live-market analysis. Elliott Wave counts are estimates and require testing and human review; results are not trading recommendations.</div>
-      <div class="panel analysis-layout"><div><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div><label>Analysis style</label><select id="analysis-style" aria-label="Analysis style"><option value="conservative" selected>Conservative</option><option value="balanced">Balanced</option><option value="aggressive">Aggressive</option></select></div><button class="primary" id="analysis-run">Scan live candles</button></div>
       <div id="analysis-result" class="panel empty-state">Choose BTCUSDT or ETHUSDT and scan recent market candles. The scanner reports rule checks, not guaranteed wave counts.</div><div id="wave-live-result" class="panel empty-state">Live candle analysis has not run yet.</div>
       <article class="panel strategy-engine-panel">
         <div class="panel-head"><div><h3>Intelligent Multi-Strategy Engine</h3><p>Regime detection and independent strategy checks using closed Binance candles.</p></div><span class="tag purple">STRATEGY SELECTOR · BETA</span></div>
@@ -92,8 +91,9 @@
         <div id="auto-scan-results" class="empty-state">No scan results yet.</div>
       </article>
     </section>
-    <section id="signals" class="page">
-      <div class="section-intro"><h2>Trading signals</h2><p>Illustrative setups only. No broker connection or automatic execution.</p></div>
+    <section id="signals" class="page active">
+      <div class="section-intro"><h2>AI Trading Signal</h2><p></p></div>
+            <div class="panel analysis-layout"><div><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div><label>Instrument</label><select id="analysis-asset"><option>BTCUSDT</option></select></div><div><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div><label>Analysis style</label><select id="analysis-style" aria-label="Analysis style"><option value="conservative" selected>Conservative</option><option value="balanced">Balanced</option><option value="aggressive">Aggressive</option></select></div><button class="primary" id="analysis-run">Get AI Signal</button></div>
       <div class="panel"><div class="panel-head"><div><h3>Latest scanner result</h3><p>Most recent result from the current browser session</p></div><span class="tag">LIVE SCAN</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
       <article class="panel journal-panel">
         <div class="panel-head"><div><h3>Paper Signal Journal</h3><p>Valid scanner setups are saved automatically; historical outcomes are reviewed against closed Binance candles.</p></div><span class="tag purple">PAPER TRACKING</span></div>
