@@ -88,7 +88,7 @@
       const samples=x.examples.length?x.examples.map((ex,i)=>
         '<tr><td>'+(i+1)+'</td><td>'+ex.pivotIndices.map(fmt).join(' → ')+'</td>'+
         '<td>'+Number(ex.wave1End).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
-        '<td>'+Number(ex.wave4Price).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
+        '<td>'+Number(ex.wave4ExtremePrice).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
         '<td>'+Number(ex.overlapAmount).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
         '<td>'+ex.overlapPct.toFixed(3)+'%</td></tr>'
       ).join(''):'<tr><td colspan="6">No eligible overlap examples captured</td></tr>';
@@ -114,7 +114,7 @@
       '<h3>Wave 4 isolated investigation</h3>'+
       '<p class="muted">This test evaluates Wave 4 only when the same six-pivot sequence already passes Wave 2 origin, Wave 3 length and Wave 5 extension checks. This avoids mixing Wave 4 overlap with sequences that fail other core rules.</p>'+
       isolatedRows+overlapSections+
-      '<div class="notice"><b>How to interpret:</b> The main structural table tests each rule independently. The isolated Wave 4 section uses only sequences that pass the other three core checks. Counts are rolling observations, so a sequence may recur across snapshots. These are structural diagnostics, not prediction accuracy or profitability. Live signal rules have not been changed.</div>';
+      '<div class="notice"><b>How to interpret:</b> The main structural table tests each rule independently. The isolated Wave 4 section uses only sequences that pass the other three core checks. Counts are rolling observations, so a sequence may recur across snapshots. These are structural diagnostics, not prediction accuracy or profitability. Audit path checks now match the live engine; live signal rules have not been changed.</div>';
   }
   async function run() {
     if(state.running)return;
