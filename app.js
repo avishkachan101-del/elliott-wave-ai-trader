@@ -9,9 +9,25 @@ function marketMode(){return $('market-type')?.value||'spot';}
 function selectedAsset(){return $('asset')?.value||'BTCUSDT';}
 function selectedTime(){return $('timeframe')?.value||'1h';}
 function setOptions(select,values,preferred){if(!select)return;const old=select.value;const options=values.map(v=>'<option value="'+v+'"></option>').join('');if(select.tagName==='INPUT'){const list=$(select.getAttribute('list'));if(list)list.innerHTML=options;select.value=values.includes(old)?old:(values.includes(preferred)?preferred:(values[0]||''));return;}select.innerHTML=values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');select.value=values.includes(old)?old:(values.includes(preferred)?preferred:values[0]);}
-function syncAnalysisSelectors(){if($('analysis-market'))$('analysis-market').value=marketMode();setOptions($('analysis-asset'),currentAssets(),selectedAsset());setOptions($('analysis-time'),intervals,selectedTime());}
+function syncAnalysisSelectors(){if($('analysis-market'))$('analysis-market').value=marketMode();setOptions($('analysis-asset'),currentAssets(),selectedAsset());setOptions($('analysis-time'),intervals,selectedTime());refreshPairPickers();}
 function currentAssets(){const mode=marketMode();if(mode==='forex')return forexPairs;if(mode==='futures')return futureSymbols.length?futureSymbols:['BTCUSDT'];return spotSymbols.length?spotSymbols:['BTCUSDT'];}
-function syncMarketSelectors(){setOptions($('asset'),currentAssets(), 'BTCUSDT');syncAnalysisSelectors();}
+function renderPairPicker(inputId){
+ const input=$(inputId),picker=$(inputId+'-picker');if(!input||!picker)return;
+ const trigger=$(inputId+'-pair-trigger'),menu=$(inputId+'-pair-menu'),search=menu.querySelector('.pair-search'),list=menu.querySelector('.pair-options'),count=menu.querySelector('.pair-count');
+ const values=currentAssets(),selected=input.value||values[0]||'';
+ trigger.querySelector('b').textContent=selected;count.textContent=values.length+' pairs';
+ const render=()=>{
+  const q=search.value.trim().toUpperCase(),matches=values.filter(v=>v.includes(q));
+  list.innerHTML=matches.length?matches.map(v=>'<button type="button" class="pair-option'+(v===input.value?' selected':'')+'" data-pair="'+v+'"><span class="pair-coin-icon">'+(v==='BTCUSDT'?'₿':v==='ETHUSDT'?'◆':v.slice(0,1))+'</span><span class="pair-option-name"><b>'+v+'</b><small>'+ (marketMode()==='forex'?'FOREX':marketMode()==='futures'?'USDⓈ-M PERPETUAL':'BINANCE SPOT')+'</small></span><span class="pair-option-check">'+(v===input.value?'✓':'')+'</span></button>').join(''):'<div class="pair-empty">No matching pairs found.</div>';
+ };
+ trigger.onclick=()=>{const opening=menu.hidden;document.querySelectorAll('.pair-menu').forEach(m=>m.hidden=true);document.querySelectorAll('.pair-trigger').forEach(b=>b.setAttribute('aria-expanded','false'));menu.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));if(opening){search.value='';render();search.focus();}};
+ search.oninput=render;
+ list.onclick=e=>{const option=e.target.closest('[data-pair]');if(!option)return;input.value=option.dataset.pair;trigger.querySelector('b').textContent=input.value;menu.hidden=true;trigger.setAttribute('aria-expanded','false');input.dispatchEvent(new Event('change',{bubbles:true}));};
+}
+function refreshPairPickers(){renderPairPicker('asset');renderPairPicker('analysis-asset');}
+document.addEventListener('click',e=>{if(!e.target.closest('.pair-picker')){document.querySelectorAll('.pair-menu').forEach(m=>m.hidden=true);document.querySelectorAll('.pair-trigger').forEach(b=>b.setAttribute('aria-expanded','false'));}});
+
+function syncMarketSelectors(){setOptions($('asset'),currentAssets(), 'BTCUSDT');syncAnalysisSelectors();refreshPairPickers();}
 async function loadExchangeSymbols(){
  try{const [s,f]=await Promise.all([fetch('https://api.binance.com/api/v3/exchangeInfo').then(r=>{if(!r.ok)throw Error('Spot exchange info HTTP '+r.status);return r.json()}),fetch('https://fapi.binance.com/fapi/v1/exchangeInfo').then(r=>{if(!r.ok)throw Error('Futures exchange info HTTP '+r.status);return r.json()})]);
  spotSymbols=s.symbols.filter(x=>x.status==='TRADING'&&x.isSpotTradingAllowed).map(x=>x.symbol).sort();
