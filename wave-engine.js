@@ -159,16 +159,22 @@
           if(pts.some((p,j)=>p.type!==expected[j]))continue;
           const [p0,p1,p2,p3,p4,p5]=pts.map(p=>p.price),w1=Math.abs(p1-p0),w2=Math.abs(p2-p1),w3=Math.abs(p3-p2),w5=Math.abs(p5-p4);
           if(!w1||!w2||!w3||!w5)continue;
+          const wave2Bars=bars.slice(pts[1].index,pts[2].index+1);
+          const wave4Bars=bars.slice(pts[3].index,pts[4].index+1);
+          if(!wave2Bars.length||!wave4Bars.length)continue;
+          // Match inspect(): validate the entire Wave 2 and Wave 4 candle paths, not only pivot endpoints.
+          const wave2Extreme=side==='bullish'?Math.min(p2,...wave2Bars.map(b=>b.low)):Math.max(p2,...wave2Bars.map(b=>b.high));
+          const wave4Extreme=side==='bullish'?Math.min(p4,...wave4Bars.map(b=>b.low)):Math.max(p4,...wave4Bars.map(b=>b.high));
           d.sequences++;if(side==='bullish')d.bullishSequences++;else d.bearishSequences++;
-          const checks={wave2WithinStart:side==='bullish'?p2>p0:p2<p0,wave3NotShortest:w3>=Math.min(w1,w5),
-            noWave4Overlap:side==='bullish'?p4>p1:p4<p1,wave5ExtendsWave3:side==='bullish'?p5>p3:p5<p3};
+          const checks={wave2WithinStart:side==='bullish'?wave2Extreme>p0:wave2Extreme<p0,wave3NotShortest:w3>=Math.min(w1,w5),
+            noWave4Overlap:side==='bullish'?wave4Extreme>p1:wave4Extreme<p1,wave5ExtendsWave3:side==='bullish'?p5>p3:p5<p3};
           Object.entries(checks).forEach(([key,ok])=>{d.ruleChecks[key][ok?'passed':'failed']++;d.directionRuleChecks[side][key][ok?'passed':'failed']++;});
           if(checks.wave2WithinStart&&checks.wave3NotShortest&&checks.wave5ExtendsWave3){
             d.wave4Isolated[side][checks.noWave4Overlap?'passed':'failed']++;
             if(!checks.noWave4Overlap){
-              const overlap=side==='bullish'?p1-p4:p4-p1,overlapPct=Math.max(0,overlap/Math.max(w1,1e-12)*100);
+              const overlap=side==='bullish'?p1-wave4Extreme:wave4Extreme-p1,overlapPct=Math.max(0,overlap/Math.max(w1,1e-12)*100);
               const bucket=d.wave4Overlap[side];bucket.count++;bucket.sumPct+=overlapPct;bucket.maxPct=Math.max(bucket.maxPct,overlapPct);
-              if(bucket.examples.length<3)bucket.examples.push({pivotIndices:pts.map(p=>p.index),wave1End:p1,wave4Price:p4,overlapAmount:overlap,overlapPct});
+              if(bucket.examples.length<3)bucket.examples.push({pivotIndices:pts.map(p=>p.index),wave1End:p1,wave4PivotPrice:p4,wave4ExtremePrice:wave4Extreme,overlapAmount:overlap,overlapPct});
             }
           }
           const candidate=inspect(pts,side,bars,depth);
@@ -337,5 +343,5 @@
       note:'Illustrative scenario only. Invalidation is the impulse origin, not the Wave 5 endpoint. Independent confirmation and human review are still required.'};
   }
 
-  window.WavePilotEngine={version:VERSION,analyze,pivots,evaluateCandidate:inspect,buildTradePlan,higherTimeframeContext,findCorrections,fibonacciTargets};
+  window.WavePilotEngine={version:VERSION,analyze,pivots,evaluateCandidate:inspect,auditSequences:scanDiagnostics,buildTradePlan,higherTimeframeContext,findCorrections,fibonacciTargets};
 })();
