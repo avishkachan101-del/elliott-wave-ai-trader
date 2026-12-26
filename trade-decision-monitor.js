@@ -60,6 +60,16 @@
     if(!(price>0&&Number.isFinite(price)))throw new Error('Live price is invalid.');
     return {bars,price};
   }
+  async function getLivePrice(row){
+    const market=row.market==='futures'?'futures':row.market==='spot'?'spot':null;
+    if(!market)throw new Error('Automatic monitoring supports Binance Spot and USDⓈ-M Futures only.');
+    const base=market==='futures'?'https://fapi.binance.com':'https://api.binance.com';
+    const response=await fetch(base+(market==='futures'?'/fapi/v1/ticker/price':'/api/v3/ticker/price')+'?symbol='+encodeURIComponent(row.symbol));
+    if(!response.ok)throw new Error('Live price request failed ('+response.status+').');
+    const data=await response.json(),price=Number(data.price);
+    if(!(price>0&&Number.isFinite(price)))throw new Error('Live price is invalid.');
+    return price;
+  }
   function render(items){
     const root=$('trade-decision-list');if(!root)return;
     if(!items.length){root.innerHTML='<div class="trade-decision-empty">No open paper positions. Track a scanner setup or add a trade in Signals & Journal to receive ongoing decision guidance.</div>';return;}
@@ -82,6 +92,11 @@
     for(let i=0;i<open.length;i++){
       const row=rows.find(x=>x.id===open[i].id);if(status)status.textContent='Reviewing '+(i+1)+' of '+open.length+' · '+row.symbol+' '+row.timeframe;
       try{
+        if(row.entryType!=='limit'&&!row.positionConfirmedAt){
+          const price=await getLivePrice(row);
+          const d={decision:'WAIT',code:'POSITION_CONFIRMATION_REQUIRED',title:'WAIT · CONFIRM OPEN POSITION',reason:'This is a saved scanner setup, not proof of an executed trade. Confirm that you actually opened the position and enter your average fill price before AI monitoring begins.'};
+          results.push({row,decision:d,price,checkedAt:new Date().toLocaleTimeString()});continue;
+        }
         const {bars,price}=await getMarket(row);
         if(row.entryType==='limit'&&!row.positionConfirmedAt){
           const touched=bars.some(b=>row.direction==='bullish'?b.low<=Number(row.entry):b.high>=Number(row.entry));
