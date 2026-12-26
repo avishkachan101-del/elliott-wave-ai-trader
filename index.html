@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WavePilot AI — Elliott Wave Trading Intelligence</title>
 <link rel="icon" type="image/webp" href="assets/wavepilot-logo.webp">
-<link rel="stylesheet" href="styles.css?v=tradingview-dual-chart-v1-20261226">
+<link rel="stylesheet" href="styles.css?v=signal-level-chart-v1-20261226">
 
 <style>
 .strategy-engine-panel{margin-top:16px}.strategy-engine-panel>#strategy-run{margin:4px 0 12px}.strategy-output{margin-top:14px}
@@ -96,19 +96,10 @@
       <div class="section-intro"><h2>AI Trading Signal</h2><p></p></div>
             <div class="panel analysis-layout"><div><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div><label>Coin Pairs</label><input id="analysis-asset" list="analysis-asset-options" value="BTCUSDT" autocomplete="off" spellcheck="false"><datalist id="analysis-asset-options"><option value="BTCUSDT"></datalist></div><div><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div><label>Analysis style</label><select id="analysis-style" aria-label="Analysis style"><option value="conservative" selected>Conservative</option><option value="balanced">Balanced</option><option value="aggressive">Aggressive</option></select></div><button class="primary" id="analysis-run">Get AI Signal</button></div>
       <article class="panel live-tv-panel">
-        <div class="panel-head"><div><h3>Live TradingView Chart</h3><p>Automatically follows the selected market, instrument and timeframe above.</p></div><span class="tag">LIVE CHART</span></div>
-        <div id="signal-tradingview-chart" class="signal-tradingview-chart"><div class="chart-loading">Connecting to TradingView…</div></div>
-        <p class="live-tv-note">Chart display is provided by TradingView. AI analysis continues to use the connected market candle feed; the embedded chart itself is not read by the analysis engine.</p>
-      </article>
-      <article class="panel chart-review-panel">
-        <div class="panel-head"><div><h3>AI Chart Review · Screenshot Reference</h3><p>Attach a TradingView screenshot alongside the live-candle analysis.</p></div><span class="tag purple">IMAGE REVIEW · BETA</span></div>
-        <div class="chart-review-controls">
-          <label class="chart-upload-label" for="chart-review-image">Choose chart screenshot</label>
-          <input id="chart-review-image" type="file" accept="image/png,image/jpeg,image/webp">
-          <button class="secondary" id="chart-review-clear" type="button">Remove image</button>
-        </div>
-        <img id="chart-review-preview" alt="Selected TradingView chart screenshot preview" hidden>
-        <p id="chart-review-status" class="chart-review-status">No screenshot selected. The sequential engine currently analyses live closed-candle data; visual AI interpretation requires a secure vision-provider connection.</p>
+        <div class="panel-head"><div><h3>Live Market Chart</h3><p>Live Binance candles · Entry, Stop Loss and Take Profit levels appear automatically after a valid signal.</p></div><span class="tag">LIVE CHART</span></div>
+        <div id="signal-tradingview-chart" class="signal-tradingview-chart"><div class="chart-loading">Loading live market candles…</div></div>
+        <div class="signal-chart-legend"><span><i class="entry"></i> Entry</span><span><i class="stop"></i> Stop Loss</span><span><i class="target"></i> TP1 · TP2 · TP3</span></div>
+        <p class="live-tv-note">Chart candles use Binance market data. Price lines are drawn from the generated signal plan; no exchange orders are placed.</p>
       </article>
       <div class="panel"><div class="panel-head"><div><h3>Latest scanner result</h3><p>Most recent result from the current browser session</p></div><span class="tag">LIVE SCAN</span></div><div id="signal-history" class="empty-state">No signals generated yet.</div></div>
       <article class="panel journal-panel">
@@ -222,7 +213,8 @@
   </main>
 </div>
 <script src="wave-engine.js?v=wave-engine-v3.2-path-audit-20261226"></script>
-<script src="app.js?v=tradingview-dual-chart-v1-20261226"></script>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<script src="app.js?v=signal-level-chart-v1-20261226"></script>
 <script src="smc-engine.js?v=smc-v1"></script>
 <script src="sequential-analysis-engine.js?v=sequential-limit-v1"></script>
 <script src="chart-image-review.js?v=chart-image-review-v1"></script>
