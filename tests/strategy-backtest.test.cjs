@@ -73,7 +73,9 @@ test('out-of-sample range uses prior candles only as warm-up and never trades pa
 test('profit factor is calculated from net winning and losing R after fees',()=>{
   const data=bars();
   data[221]={...data[221],open:100,high:105,low:99,close:104};
-  const result=simulate(data,0.1,{analyze:(sample,index)=>index===220?bullishReport():{selector:{decision:'WAIT'}}});
+  data[223]={...data[223],open:100,high:101,low:98,close:99};
+  const result=simulate(data,0.1,{analyze:(sample,index)=>((index===220||index===222)?bullishReport():{selector:{decision:'WAIT'}})});
+  assert.equal(result.trades.length,2);
   assert.ok(result.metrics.profitFactor>0);
   assert.equal(result.metrics.profitFactor,
     result.trades.filter(x=>x.netR>0).reduce((s,x)=>s+x.netR,0)/
