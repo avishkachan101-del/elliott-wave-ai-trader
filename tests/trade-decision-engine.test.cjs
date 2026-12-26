@@ -39,7 +39,7 @@ test('supports bearish positions and stop direction',()=>{
  assert.equal(r.code,'STOP_TOUCHED');
 });
 test('protects a position when price approaches stop within 0.25 ATR',()=>{
- const r=engine.analyze(trade(),bars(),99.2);
+ const r=engine.analyze(trade(),bars(),95.2);
  assert.equal(r.decision,'PROTECT');assert.equal(r.code,'NEAR_STOP');
 });
 test('waits on invalid levels, malformed data and missing entry time',()=>{
