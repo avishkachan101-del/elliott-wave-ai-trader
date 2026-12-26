@@ -93,7 +93,7 @@ function initSignalChart(){
   width:Math.max(320,container.clientWidth),height:460,
   layout:{background:{type:'solid',color:'#0b1422'},textColor:'#aebdd2',fontFamily:'Inter, sans-serif'},
   grid:{vertLines:{color:'rgba(105,132,164,.10)'},horzLines:{color:'rgba(105,132,164,.10)'}},
-  rightPriceScale:{borderColor:'rgba(105,132,164,.25)',scaleMargins:{top:.12,bottom:.12}},
+  rightPriceScale:{visible:true,borderVisible:true,ticksVisible:true,entireTextOnly:false,minimumWidth:92,borderColor:'rgba(105,132,164,.35)',scaleMargins:{top:.12,bottom:.12}},
   timeScale:{borderColor:'rgba(105,132,164,.25)',timeVisible:true,secondsVisible:false},
   crosshair:{mode:window.LightweightCharts.CrosshairMode?.Normal??0},
   handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},
@@ -114,6 +114,11 @@ function setSignalChartBars(bars,dataKey=''){
   .filter(bar=>Number.isFinite(bar.time)&&Number.isFinite(bar.open)&&Number.isFinite(bar.high)&&Number.isFinite(bar.low)&&Number.isFinite(bar.close))
   .sort((a,b)=>a.time-b.time);
  if(!data.length)return;
+ // Binance pairs have very different price scales. Set precision from the actual market price
+ // so low-priced coins do not get rounded to 0.00 on the right-hand axis.
+ const referencePrice=data[data.length-1].close;
+ const precision=referencePrice>=1000?2:referencePrice>=1?4:referencePrice>=0.01?6:referencePrice>=0.0001?8:10;
+ signalCandleSeries.applyOptions({priceFormat:{type:'price',precision,minMove:Math.pow(10,-precision)}});
  signalCandleSeries.setData(data);
  if(!signalChartHasData||dataKey!==signalChartDataKey)signalChart.timeScale().fitContent();
  signalChartHasData=true;signalChartDataKey=dataKey;
