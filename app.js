@@ -21,7 +21,7 @@ async function loadExchangeSymbols(){
 }
 function tvSymbol(){const mode=marketMode(),asset=selectedAsset();if(mode==='forex')return tvForex[asset]||'FX:'+asset;return (mode==='futures'?'BINANCE:':'BINANCE:')+asset;}
 function loadTradingView(){
- const ids=['tradingview-chart','signal-tradingview-chart'];
+ const ids=['tradingview-chart'];
  const containers=ids.map(id=>({id,container:$(id)})).filter(item=>item.container);
  if(!containers.length)return;
  const asset=selectedAsset(),time=selectedTime(),symbol=tvSymbol(),interval=tvIntervals[time]||'60';
@@ -64,6 +64,84 @@ function loadTradingView(){
 function resizeTradingViewCharts(){
  Object.values(tvWidgets).forEach(widget=>{if(widget&&typeof widget.resize==='function')try{widget.resize();}catch(e){}});
 }
+
+// Customer signal chart: Binance candles plus automatic Entry / SL / TP price lines.
+let signalChart=null,signalCandleSeries=null,signalChartResizeObserver=null,signalChartPriceLines=[],signalChartRefreshTimer=null;
+function initSignalChart(){
+ const container=$('signal-tradingview-chart');if(!container||signalChart)return;
+ if(!window.LightweightCharts||typeof window.LightweightCharts.createChart!=='function'){
+  container.innerHTML='<div class="chart-loading">The live chart library could not load. Check your connection and refresh.</div>';return;
+ }
+ signalChart=window.LightweightCharts.createChart(container,{
+  width:Math.max(320,container.clientWidth),height:460,
+  layout:{background:{type:'solid',color:'#0b1422'},textColor:'#aebdd2',fontFamily:'Inter, sans-serif'},
+  grid:{vertLines:{color:'rgba(105,132,164,.10)'},horzLines:{color:'rgba(105,132,164,.10)'}},
+  rightPriceScale:{borderColor:'rgba(105,132,164,.25)',scaleMargins:{top:.12,bottom:.12}},
+  timeScale:{borderColor:'rgba(105,132,164,.25)',timeVisible:true,secondsVisible:false},
+  crosshair:{mode:window.LightweightCharts.CrosshairMode?.Normal??0},
+  handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},
+  handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true}
+ });
+ signalCandleSeries=signalChart.addCandlestickSeries({
+  upColor:'#20b887',downColor:'#ef5364',borderUpColor:'#20b887',borderDownColor:'#ef5364',
+  wickUpColor:'#20b887',wickDownColor:'#ef5364'
+ });
+ if(typeof ResizeObserver!=='undefined'){
+  signalChartResizeObserver=new ResizeObserver(entries=>{for(const entry of entries){if(signalChart)signalChart.applyOptions({width:Math.max(320,Math.floor(entry.contentRect.width))});}});
+  signalChartResizeObserver.observe(container);
+ }
+}
+function setSignalChartBars(bars){
+ if(!signalCandleSeries||!Array.isArray(bars)||!bars.length)return;
+ const data=bars.map(bar=>({time:Math.floor(Number(bar.time)/1000),open:Number(bar.open),high:Number(bar.high),low:Number(bar.low),close:Number(bar.close)}))
+  .filter(bar=>Number.isFinite(bar.time)&&Number.isFinite(bar.open)&&Number.isFinite(bar.high)&&Number.isFinite(bar.low)&&Number.isFinite(bar.close))
+  .sort((a,b)=>a.time-b.time);
+ if(!data.length)return;
+ signalCandleSeries.setData(data);
+ signalChart.timeScale().fitContent();
+}
+function clearSignalChartPriceLines(){
+ if(signalCandleSeries)signalChartPriceLines.forEach(line=>{try{signalCandleSeries.removePriceLine(line);}catch(e){}});
+ signalChartPriceLines=[];
+}
+function applySignalPlanToChart(plan){
+ if(!signalCandleSeries)return;
+ clearSignalChartPriceLines();
+ if(!plan||!plan.valid)return;
+ const levels=[
+  {title:'ENTRY',price:plan.limitEntry??plan.entry,color:'#3b82f6'},
+  {title:'SL',price:plan.limitStop??plan.stop,color:'#ef4444'},
+  {title:'TP1',price:plan.limitTp1??plan.tp1,color:'#22c55e'},
+  {title:'TP2',price:plan.limitTp2??plan.tp2,color:'#22c55e'},
+  {title:'TP3',price:plan.limitTp3??plan.tp3,color:'#22c55e'}
+ ];
+ levels.forEach(level=>{
+  const price=Number(level.price);if(!(Number.isFinite(price)&&price>0))return;
+  signalChartPriceLines.push(signalCandleSeries.createPriceLine({
+   price,color:level.color,lineWidth:2,lineStyle:window.LightweightCharts.LineStyle?.Solid??0,
+   axisLabelVisible:true,title:level.title
+  }));
+ });
+}
+async function loadSignalChartData(){
+ const container=$('signal-tradingview-chart');if(!container)return;
+ initSignalChart();if(!signalChart||!signalCandleSeries)return;
+ const mode=$('analysis-market')?.value||'spot',asset=($('analysis-asset')?.value||'BTCUSDT').trim().toUpperCase(),time=$('analysis-time')?.value||'15m';
+ if(mode==='forex'){container.dataset.feed='unavailable';if(!signalChartBarsReady())container.innerHTML='<div class="chart-loading">Forex live candle data is not connected yet. No simulated chart or signal is shown.</div>';return;}
+ try{
+  const base=mode==='futures'?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
+  const response=await fetch(base+'?symbol='+encodeURIComponent(asset)+'&interval='+encodeURIComponent(time)+'&limit=500');
+  if(!response.ok)throw Error('Binance returned HTTP '+response.status);
+  const rows=await response.json(),now=Date.now();
+  const bars=rows.filter(k=>Number(k[6])<now).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
+  setSignalChartBars(bars);container.dataset.feed='ready';
+ }catch(error){
+  console.warn('Signal chart data unavailable:',error);
+  if(!signalChartBarsReady())container.innerHTML='<div class="chart-loading">Could not load Binance candles: '+String(error.message).replace(/[<>]/g,'')+'</div>';
+ }
+}
+function signalChartBarsReady(){return Boolean(signalCandleSeries&&signalCandleSeries.data&&signalCandleSeries.data().length);}
+
 function buildTradePlan(bars,candidate){
  return window.WavePilotEngine?.buildTradePlan?.(bars,candidate)||null;
 }
@@ -158,6 +236,7 @@ async function toggleEntryAlerts(){
  scanLiveCandles();alertTimer=setInterval(()=>{if(!document.hidden)scanLiveCandles();},30000);
 }
 function updateSignalWidgets(plan,asset,time,mode,reason,currentPrice=null){
+ applySignalPlanToChart(plan);
  const currentKey=plan&&plan.valid?asset+'|'+time+'|'+plan.direction:null;
  if(alertEnabled&&currentKey&&currentKey!==previousAlertState){sendEntryAlert(plan.direction==='bullish'?'BUY ENTRY SETUP READY':'SELL ENTRY SETUP READY',asset+' · '+time+' · Estimated entry '+fmt(plan.entry)+' · SL '+fmt(plan.stop));}
  if(alertEnabled&&previousAlertState&&!currentKey&&plan&&!plan.valid&&plan.reasonType==='invalidation'&&plan.reason){sendEntryAlert('SETUP INVALIDATED',asset+' · '+time+' · '+plan.reason,'invalid');}
@@ -321,7 +400,7 @@ async function scanLiveCandles(){
   const base=mode==='futures'?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
   const url=base+'?symbol='+encodeURIComponent(asset)+'&interval='+encodeURIComponent(time)+'&limit=500';
   const response=await fetch(url);if(!response.ok)throw Error('Market data service returned HTTP '+response.status);
-  const raw=await response.json(),now=Date.now(),bars=raw.filter(k=>Number(k[6])<now).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));out.dataset.lastCandleTime=String(bars[bars.length-1]?.time||'');
+  const raw=await response.json(),now=Date.now(),bars=raw.filter(k=>Number(k[6])<now).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));out.dataset.lastCandleTime=String(bars[bars.length-1]?.time||'');setSignalChartBars(bars);
   // Fetch a higher timeframe independently; if unavailable, keep the primary scan usable and disclose the missing context.
   const higherMap={'1m':'5m','3m':'15m','5m':'30m','15m':'1h','30m':'2h','1h':'4h','2h':'1d','4h':'1d','6h':'1d','8h':'1d','12h':'1d','1d':'1w','3d':'1w','1w':'1M'};
   let higherTimeframeBars=null,higherTimeframeInterval=higherMap[time]||null,higherTimeframeError=null;
@@ -349,10 +428,10 @@ document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',(
 $('dashboard-trade-scan').addEventListener('click',()=>{showPage('signals');scanLiveCandles();});
 $('alert-toggle').addEventListener('click',toggleEntryAlerts);$('refresh').addEventListener('click',loadTradingView);$('asset').addEventListener('change',()=>{const pair=$('asset').value.trim().toUpperCase();$('asset').value=pair;$('analysis-asset').value=pair;loadTradingView();});$('asset').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('asset').blur();}});$('timeframe').addEventListener('change',loadTradingView);
 $('market-type').addEventListener('change',()=>{syncMarketSelectors();loadTradingView();});
-$('analysis-market').addEventListener('change',()=>{const mode=$('analysis-market').value;$('market-type').value=mode;syncMarketSelectors();$('analysis-market').value=mode;loadTradingView();});
-$('analysis-asset').addEventListener('change',()=>{const pair=$('analysis-asset').value.trim().toUpperCase();$('analysis-asset').value=pair;$('asset').value=pair;loadTradingView();});$('analysis-asset').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('analysis-asset').blur();}});
-$('analysis-time').addEventListener('change',()=>{$('timeframe').value=$('analysis-time').value;loadTradingView();});
+$('analysis-market').addEventListener('change',()=>{const mode=$('analysis-market').value;$('market-type').value=mode;syncMarketSelectors();$('analysis-market').value=mode;loadTradingView();loadSignalChartData();});
+$('analysis-asset').addEventListener('change',()=>{const pair=$('analysis-asset').value.trim().toUpperCase();$('analysis-asset').value=pair;$('asset').value=pair;loadTradingView();loadSignalChartData();});$('analysis-asset').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('analysis-asset').blur();}});
+$('analysis-time').addEventListener('change',()=>{$('timeframe').value=$('analysis-time').value;loadTradingView();loadSignalChartData();});
 $('analyze-btn').addEventListener('click',()=>{showPage('analysis');scanLiveCandles();});
 $('analysis-run').addEventListener('click',scanLiveCandles);$('auto-scan-run').addEventListener('click',runAutomaticScan);$('calculate').addEventListener('click',calculateRisk);
 window.addEventListener('resize',resizeTradingViewCharts);
-syncMarketSelectors();loadExchangeSymbols();loadTradingView();calculateRisk();
+syncMarketSelectors();loadExchangeSymbols();loadTradingView();initSignalChart();loadSignalChartData();signalChartRefreshTimer=setInterval(loadSignalChartData,30000);calculateRisk();
