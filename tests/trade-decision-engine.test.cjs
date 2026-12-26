@@ -47,6 +47,11 @@ test('waits on invalid levels, malformed data and missing entry time',()=>{
  assert.equal(engine.analyze(trade(),bars(),0).decision,'WAIT');
  assert.equal(engine.analyze(trade({createdAt:null}),bars(),100).decision,'WAIT');
 });
+test('waits when actual fill price makes the original stop and target plan invalid',()=>{
+ const r=engine.analyze(trade({actualEntry:106}),bars(),106);
+ assert.equal(r.decision,'WAIT');assert.equal(r.code,'DATA_UNAVAILABLE');
+ assert.match(r.reason,/Actual fill price is outside/);
+});
 test('ignores candles that occurred before the recorded entry time',()=>{
  const later=new Date(baseTime+19*60000).toISOString();
  const r=engine.analyze(trade({createdAt:later}),bars([[18,{low:90}]]),100);
