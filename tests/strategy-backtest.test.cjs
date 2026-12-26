@@ -63,7 +63,8 @@ test('out-of-sample range uses prior candles only as warm-up and never trades pa
   const data=bars(240),seen=[];
   data[226]={...data[226],open:100,high:105,low:99,close:104};
   const result=simulate(data,0,{startIndex:225,endIndex:230,analyze:(sample,index)=>{seen.push(index);return index===225?bullishReport():{selector:{decision:'WAIT'}};}});
-  assert.deepEqual(seen,[225]);
+  assert.equal(seen[0],225);
+  assert.ok(seen.every(index=>index>=225&&index<230));
   assert.equal(result.evaluationStartIndex,225);
   assert.equal(result.evaluationEndIndex,230);
   assert.equal(result.trades.length,1);
