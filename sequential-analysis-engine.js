@@ -44,17 +44,57 @@
       else if(direction==='bullish'){zone={low:current-vol*.75,high:current-vol*.35};}
       else {zone={low:current+vol*.35,high:current+vol*.75};}
     }
-    let entry=null,stop=null,tp1=null,tp2=null,tp3=null,rr=null;
+    let entry=null,stop=null,tp1=null,tp2=null,tp3=null,rr=null,levelReason=null,stopSource=null,targetSource='Confirmed swing targets';
     if(direction&&zone){
       const sign=direction==='bullish'?1:-1;
       entry=(zone.low+zone.high)/2;
       // A limit order must be passive relative to the latest closed price.
       if(direction==='bullish'&&entry>=current)entry=current-vol*.5;
       if(direction==='bearish'&&entry<=current)entry=current+vol*.5;
-      stop=direction==='bullish'?Math.min(zone.low,support??zone.low)-vol*.25:Math.max(zone.high,resistance??zone.high)+vol*.25;
-      const risk=Math.abs(entry-stop);
-      if(risk>0){tp1=entry+sign*risk;tp2=entry+sign*risk*2;tp3=entry+sign*risk*3;rr=3;}
-      else {entry=stop=tp1=tp2=tp3=null;}
+
+      // Use confirmed swing pivots for invalidation and profit objectives.
+      // ATR is only a small structural buffer; it must not define all three targets.
+      const pivots=window.WavePilotSMC?.confirmedPivots?.(bars,3)||[];
+      const recent=pivots.filter(p=>Number.isFinite(Number(p.price))&&p.index<bars.length-3&&p.index>=Math.max(0,bars.length-160));
+      const buffer=Math.max(vol*.12,entry*0.00005);
+      const stopCandidates=direction==='bearish'
+        ?recent.filter(p=>p.type==='H'&&p.price>zone.high).sort((a,b)=>a.price-b.price)
+        :recent.filter(p=>p.type==='L'&&p.price<zone.low).sort((a,b)=>b.price-a.price);
+      const structuralStop=stopCandidates[0]||null;
+      if(!structuralStop){
+        levelReason='No confirmed swing exists beyond the pullback zone to define structural invalidation. No order levels are issued.';
+      }else{
+        stop=direction==='bearish'?structuralStop.price+buffer:structuralStop.price-buffer;
+        stopSource='Confirmed swing '+(direction==='bearish'?'high':'low')+' + ATR buffer';
+        const risk=Math.abs(entry-stop);
+        const maxRisk=vol*3;
+        if(!(risk>0&&Number.isFinite(risk))||risk>maxRisk){
+          levelReason='The nearest structural invalidation is too far from the proposed entry (over 3 ATR). Risk is excessive; wait for a better pullback.';
+          stop=null;
+        }else{
+          const targetType=direction==='bearish'?'L':'H';
+          const targets=recent.filter(p=>p.type===targetType&&(direction==='bearish'?p.price<entry:p.price>entry))
+            .map(p=>Number(p.price))
+            .sort((a,b)=>direction==='bearish'?b-a:a-b)
+            .filter((v,i,arr)=>i===0||Math.abs(v-arr[i-1])>=vol*.15);
+          const chooseAtR=(minimumR,after)=>{
+            return targets.find(v=>{
+              const r=Math.abs(entry-v)/risk;
+              const beyond=after===null?true:(direction==='bearish'?v<after:v>after);
+              return r>=minimumR&&beyond;
+            })??null;
+          };
+          tp1=chooseAtR(1,null);
+          tp2=tp1===null?null:chooseAtR(2,tp1);
+          tp3=tp2===null?null:chooseAtR(3,tp2);
+          if(tp1===null||tp2===null||tp3===null){
+            levelReason='There are not three distinct confirmed swing targets offering at least 1R, 2R and 3R. The engine will not invent or artificially stretch targets.';
+            stop=tp1=tp2=tp3=null;
+          }else{
+            rr=Number((Math.abs(entry-tp3)/risk).toFixed(2));
+          }
+        }
+      }
     }
     const stages=[
       {number:1,name:'Market Structure',strategy:'Dow Theory · Confirmed Swing High / Low',status:directionStructure?'PASS':'REVIEW',result:structure,detail:'HH/HL and LH/LL structure is derived from confirmed swing pivots.'},
@@ -63,14 +103,14 @@
       {number:4,name:'Liquidity',strategy:'Equal Highs / Lows · Buy-side / Sell-side Sweep',status:(equalHighs||equalLows||liquidity.sweptBuySide||liquidity.sweptSellSide)?'PASS':'MONITOR',result:[equalHighs?'Equal highs':null,equalLows?'Equal lows':null,liquidity.sweptBuySide?'Buy-side swept':null,liquidity.sweptSellSide?'Sell-side swept':null].filter(Boolean).join(' · ')||'No confirmed sweep',detail:'Liquidity observations are derived from recent swing levels and closed-candle sweeps.'},
       {number:5,name:'BOS / CHoCH Confirmation',strategy:'Structure Break · Change of Character',status:trigger?'PASS':'WAIT FOR CONFIRMATION',result:'BOS '+(smc?.bos||'—')+' · CHoCH '+(smc?.choch||'—'),detail:'A directional structural break, character change, or matching liquidity sweep is required to mark this stage confirmed.'},
       {number:6,name:'Entry Zone',strategy:'Order Block · FVG · Retest · ATR fallback',status:zone?'LIMIT ZONE READY':'BLOCKED',result:zone?zoneSource+' · '+zone.low+' – '+zone.high:'No directional zone',detail:zone?'The limit price is placed inside a directional pullback zone; it is not an instruction to execute automatically.':'A directional bias is not available.'},
-      {number:7,name:'Stop Loss & Take Profit',strategy:'Structural Invalidation · 1R / 2R / 3R',status:entry&&stop&&tp3?'CALCULATED':'BLOCKED',result:entry?'SL '+stop+' · TP '+tp1+' / '+tp2+' / '+tp3:'Risk levels unavailable',detail:'Targets are R-multiples from the structural stop; fees, spread, funding and slippage are not included.'},
-      {number:8,name:'Final AI Decision',strategy:'Sequential validation · Pending Limit Order',status:entry?'LIMIT ORDER':'NO SAFE ORDER',result:entry?(direction==='bullish'?'BUY LIMIT':'SELL LIMIT'):'No directional limit order',detail:entry?(trigger?'Structure and trigger support a pending limit setup.':'Provisional limit scenario only; wait for stage 5 confirmation before treating it as actionable.'):'No safe directional limit price can be calculated from the current structure.'}
+      {number:7,name:'Stop Loss & Take Profit',strategy:'Confirmed Swing Invalidation · Structural Targets',status:entry&&stop&&tp3?'CALCULATED':'BLOCKED',result:entry&&stop&&tp3?'SL '+stop+' · TP '+tp1+' / '+tp2+' / '+tp3:'Risk levels unavailable',detail:levelReason||('SL: '+stopSource+'. TP1/TP2/TP3: separate confirmed swing targets meeting minimum 1R / 2R / 3R. Fees, spread, funding and slippage are excluded.')},
+      {number:8,name:'Final AI Decision',strategy:'Sequential validation · Pending Limit Order',status:entry&&stop&&tp3?(trigger?'LIMIT ORDER':'WAIT FOR CONFIRMATION'):'NO SAFE ORDER',result:entry&&stop&&tp3?(direction==='bullish'?'BUY LIMIT':'SELL LIMIT'):'No actionable limit plan',detail:entry&&stop&&tp3?(trigger?'Structure and structural risk/reward levels support a provisional pending limit setup.':'Provisional scenario only; wait for stage 5 confirmation before treating it as actionable.'):(levelReason||'No safe directional limit price and three structural targets are available.')}
     ];
     const usable=!!(direction&&entry&&stop&&tp1&&tp2&&tp3);
     return {version:'1.0.1',symbol,timeframe,market,currentPrice:current,lastCandleTime:last.time,atr:vol,direction,structure,htfDirection,htfConflict,smc,htf,stages,
-      plan:usable?{valid:true,direction,entry,limitEntry:entry,stop,limitStop:stop,tp1,limitTp1:tp1,tp2,limitTp2:tp2,tp3,limitTp3:tp3,zone,zoneSource,triggerConfirmed:!!trigger,provisional:!trigger,rr,currentPrice:current}:null,
+      plan:usable?{valid:true,direction,entry,limitEntry:entry,stop,limitStop:stop,tp1,limitTp1:tp1,tp2,limitTp2:tp2,tp3,limitTp3:tp3,zone,zoneSource,stopSource,targetSource,triggerConfirmed:!!trigger,provisional:!trigger,rr,currentPrice:current}:null,
       decision:usable?(direction==='bullish'?'BUY LIMIT':'SELL LIMIT'):'NO SAFE LIMIT ORDER',
-      reason:usable?(trigger?'Sequential structure checks produced a pending limit-order setup.':'A provisional limit zone is available, but BOS/CHoCH confirmation is still missing.'):htfConflict?'Higher-timeframe and current-timeframe structures conflict. No limit order is allowed until they align.':'No confirmed directional structure; the engine will not invent an order direction.'};
+      reason:usable?(trigger?'Sequential structure checks produced a pending limit-order setup.':'A provisional limit zone is available, but BOS/CHoCH confirmation is still missing.'):levelReason|| (htfConflict?'Higher-timeframe and current-timeframe structures conflict. No limit order is allowed until they align.':'No confirmed directional structure; the engine will not invent an order direction.')};
   }
   window.WavePilotSequential={analyze};
 })();
