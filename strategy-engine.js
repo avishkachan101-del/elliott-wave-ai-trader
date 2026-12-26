@@ -232,6 +232,7 @@
     }else if(best){decisionReason='Insufficient independent confluence: '+agree+' evidence families and directional score '+Math.max(bullScore,bearScore)+'. WAIT until at least two independent families confirm.';}
     const riskStop=a?price+(decision==='BUY'?-1.5:1.5)*a:null;
     const risk=Math.abs(price-(riskStop??price));
+    const selectedHarmonic=selected?.id==='harmonic'?harmonic?.best:null;
     const output={
       candlesUsed:bars.length,lastCandleTime:cur.time,price,regime,trend,adx,atr:a,atrPercent:volatilityPct,
       rsi:rsi[last],volumeRatio:volRatio,vwap,smc,harmonic,strategies:candidates,ranked,strategyDiagnostics,
@@ -240,8 +241,11 @@
       directionalEvidence:{bullish:bullScore,bearish:bearScore,dominant,
         bullishFamilies:bullEvidence.groups.map(g=>g.family),bearishFamilies:bearEvidence.groups.map(g=>g.family)},
       selector:{decision,selected,agreement:agree,opposition:opposing,agreementFamilies:aligned?.groups.map(g=>g.family)||[],reason:decisionReason,
-        entry:selected?price:null,stop:selected?riskStop:null,target1:selected?price+(selected.direction==='bullish'?1:-1)*risk: null,
-        target2:selected?price+(selected.direction==='bullish'?2:-2)*risk: null}
+        entry:selected?(selectedHarmonic?.entry??price):null,stop:selected?(selectedHarmonic?.stop??riskStop):null,
+        target1:selected?(selectedHarmonic?.targets?.target1??price+(selected.direction==='bullish'?1:-1)*risk):null,
+        target2:selected?(selectedHarmonic?.targets?.target2??price+(selected.direction==='bullish'?2:-2)*risk):null,
+        target3:selected?(selectedHarmonic?.targets?.target3??price+(selected.direction==='bullish'?3:-3)*risk):null,
+        planType:selectedHarmonic?'HARMONIC PRZ':'ATR R-MULTIPLE'}
     };
     return output;
   }
@@ -293,16 +297,18 @@ const initStrategyScanUI=()=>{
       const decisionClass=s.decision==='BUY'?'success':s.decision==='SELL'?'danger':'warning';
       const rows=report.ranked.length?report.ranked.map(x=>'<div class="strategy-row"><div><b>'+esc(x.label)+'</b><small>'+esc(x.reason)+'</small></div><span class="strategy-side '+(x.direction==='bullish'?'buy':'sell')+'">'+(x.direction==='bullish'?'BUY':'SELL')+'</span><span class="strategy-score">'+x.score+' pts</span></div>').join(''):'<div class="empty-state">No individual strategy triggered on the latest closed candle.</div>';
       const diagnosticRows=report.strategyDiagnostics.map(x=>'<div class="strategy-row"><div><b>'+esc(x.label)+'</b><small>'+esc(x.reason)+'</small></div><span class="strategy-score">'+esc(x.status)+'</span>'+(x.direction?'<span class="strategy-side '+(x.direction==='bullish'?'buy':'sell')+'">'+(x.direction==='bullish'?'BUY':'SELL')+'</span>':'')+(x.score!==null?'<span class="strategy-score">'+x.score+' pts</span>':'')+'</div>').join('');
+      const harmonic=report.harmonic?.best;
+      const harmonicPanel=harmonic?'<div class="strategy-wave-context"><h4>Harmonic pattern detail</h4><p><b>Pattern:</b> '+esc(harmonic.pattern)+' · '+esc(harmonic.direction.toUpperCase())+' · Rule-fit '+harmonic.score+'/100</p><p><b>Ratios:</b> B/XA '+(harmonic.ratios.bOfXA*100).toFixed(1)+'% · C/AB '+(harmonic.ratios.cOfAB*100).toFixed(1)+'% · D/XA '+(harmonic.ratios.dOfXA*100).toFixed(1)+'% · CD/BC '+harmonic.ratios.cdOfBC.toFixed(2)+'x</p><p><b>PRZ / D:</b> '+fmtPrice(harmonic.potentialReversalZone.price)+' · <b>Entry:</b> '+fmtPrice(harmonic.entry)+' · <b>Stop:</b> '+fmtPrice(harmonic.stop)+'</p><p><b>Targets:</b> '+fmtPrice(harmonic.targets.target1)+' / '+fmtPrice(harmonic.targets.target2)+' / '+fmtPrice(harmonic.targets.target3)+'</p><p>'+esc(harmonic.note)+'</p></div>':'<div class="strategy-wave-context"><h4>Harmonic pattern detail</h4><p>No completed XABCD pattern passed ratio and reversal confirmation checks.</p></div>';
       const smc=report.smc;
       const smcPanel=smc?'<div class="strategy-wave-context"><h4>Smart Money Concepts detail</h4><p><b>Structure:</b> '+esc(smc.structure)+' · <b>BOS:</b> '+esc(smc.bos||'None')+' · <b>CHoCH:</b> '+esc(smc.choch||'None')+'</p><p><b>Location:</b> '+esc(smc.zone)+' · <b>FVG:</b> '+(smc.fvg?esc(smc.fvg.direction)+' ('+fmtPrice(smc.fvg.low)+'–'+fmtPrice(smc.fvg.high)+')':'None')+' · <b>Order block:</b> '+(smc.orderBlock?esc(smc.orderBlock.direction)+' ('+fmtPrice(smc.orderBlock.low)+'–'+fmtPrice(smc.orderBlock.high)+')':'None')+'</p><p><b>Liquidity:</b> '+(smc.liquidity?.sweptSellSide&&smc.liquidity?.sweptBuySide?'Sell-side and buy-side swept':smc.liquidity?.sweptSellSide?'Sell-side swept':smc.liquidity?.sweptBuySide?'Buy-side swept':'No confirmed sweep')+'</p><p><b>Observations:</b> '+(smc.signals?.length?smc.signals.map(x=>esc(x.detail)).join(' '):'No BOS, CHoCH, sweep, FVG or order-block observation qualified.')+'</p><p><b>SMC selector candidate:</b> '+(smc.candidate?esc(smc.candidate.direction.toUpperCase())+' · '+smc.candidate.score+' pts':'None; SMC filters were not all satisfied.')+'</p></div>':'<div class="empty-state">SMC engine unavailable.</div>';
-      const levels=selected?'<div class="strategy-levels"><div><small>ENTRY REFERENCE</small><b>'+fmtPrice(s.entry)+'</b></div><div><small>ATR STOP</small><b>'+fmtPrice(s.stop)+'</b></div><div><small>TARGET 1 · 1R</small><b>'+fmtPrice(s.target1)+'</b></div><div><small>TARGET 2 · 2R</small><b>'+fmtPrice(s.target2)+'</b></div></div>':'';
+      const levels=selected?'<div class="strategy-levels"><div><small>ENTRY REFERENCE</small><b>'+fmtPrice(s.entry)+'</b></div><div><small>STOP LOSS</small><b>'+fmtPrice(s.stop)+'</b></div><div><small>TARGET 1</small><b>'+fmtPrice(s.target1)+'</b></div><div><small>TARGET 2</small><b>'+fmtPrice(s.target2)+'</b></div><div><small>TARGET 3</small><b>'+fmtPrice(s.target3)+'</b></div></div>':'';
       results.className='strategy-output';
       const wd=report.waveDiagnostics;
       const wavePanel=wd?'<div class="strategy-wave-context" style="margin:12px 0;padding:12px;border:1px solid #2b3b55;border-radius:9px;background:#0c1524"><h4>Elliott Wave + Fibonacci diagnostics</h4><p><b>Impulse:</b> '+esc(wd.direction)+' · Grade '+esc(wd.grade||'—')+' · Quality '+fmt(wd.qualityScore)+'</p><p><b>Higher timeframe:</b> '+(wd.higherTimeframe?esc(wd.higherTimeframe.trend)+(wd.higherTimeframe.aligned?' · aligned':wd.higherTimeframe.conflict?' · conflicting':' · mixed'):'Unavailable')+'</p><p><b>ABC:</b> '+(wd.correction?esc(wd.correction.status)+' · '+esc(wd.correction.pattern||'not classified'):'No confirmed correction')+'</p><p>'+esc(wd.correction?.note||'Correction diagnostics are not available for this scan.')+'</p></div>':'';
       results.innerHTML='<div class="strategy-summary"><div><small>MARKET REGIME</small><b>'+esc(report.regime)+'</b></div><div><small>ADX</small><b>'+fmt(report.adx)+'</b></div><div><small>RSI 14</small><b>'+fmt(report.rsi)+'</b></div><div><small>ATR / PRICE</small><b>'+fmt(report.atrPercent)+'%</b></div><div><small>VOLUME / AVG</small><b>'+fmt(report.volumeRatio)+'x</b></div><div><small>STRATEGY SETUPS</small><b>'+report.counts.total+'</b></div></div>'+
         '<div class="strategy-decision '+decisionClass+'"><div><small>INTELLIGENT SELECTOR</small><h3>'+esc(s.decision)+' · '+(selected?esc(selected.label):'NO TRADE')+'</h3><p>'+esc(s.reason)+'</p></div><span>'+s.agreement+' aligned</span></div>'+levels+wavePanel+
         '<h4>Triggered setups</h4><div class="strategy-list">'+rows+'</div>'+
-        '<h4>All strategy checks</h4><div class="strategy-list">'+diagnosticRows+'</div>'+smcPanel+
+        '<h4>All strategy checks</h4><div class="strategy-list">'+diagnosticRows+'</div>'+harmonicPanel+smcPanel+
         '<p class="strategy-disclaimer">Closed candles only · '+bars.length+' candles · '+esc(symbol)+' · '+esc(interval)+' · '+(market==='futures'?'Binance USDⓈ-M Futures':'Binance Spot')+'. Scores are rule weights, not probabilities. Fees, slippage, funding and execution are not simulated in this live scan. No exchange orders are placed.</p>';
       window.WavePilotStrategies.lastReport={report,market,symbol,interval,scannedAt:Date.now()};
       window.dispatchEvent(new CustomEvent('wavepilot:strategy-report',{detail:window.WavePilotStrategies.lastReport}));
