@@ -34,6 +34,7 @@
     <button class="nav" data-page="overview"><span class="nav-icon">▦</span><span>Dashboard</span></button>
     <button class="nav" data-page="analysis"><span class="nav-icon">⌁</span><span>AI Analysis</span></button>
     <button class="nav active" data-page="signals"><span class="nav-icon">◈</span><span>Signals & Journal</span></button>
+    <button class="nav" data-page="signal-tracker"><span class="nav-icon">◎</span><span>Signal Tracker</span></button>
     <div class="nav-label nav-label-tools">TOOLS</div>
     <button class="nav" data-page="risk"><span class="nav-icon">◉</span><span>Risk Manager</span></button>
     <button class="nav" data-page="order-planner"><span class="nav-icon">↗</span><span>Limit Order Planner</span></button>
@@ -105,6 +106,30 @@
           <div class="metric"><span>Win rate · closed only</span><strong id="journal-winrate">—</strong></div>
         </div>
         <div id="journal-list" class="journal-list empty-state">No signals recorded yet. Valid scanner signals will be saved automatically.</div>
+      </article>
+    </section>
+    <section id="signal-tracker" class="page">
+      <div class="section-intro"><h2>Signal Tracker</h2><p>Upload a signal and follow its trade status in one place.</p></div>
+      <article class="panel tracker-upload-panel">
+        <div class="panel-head"><div><h3>Upload Signal</h3><p>Add a scanner signal or enter a trade plan manually.</p></div><span class="tag purple">LOCAL TRACKING</span></div>
+        <form id="tracker-upload-form" class="tracker-form">
+          <div><label for="tracker-market">Market</label><select id="tracker-market"><option value="spot">Binance Spot</option><option value="futures">USDⓈ-M Futures</option><option value="forex">Forex · Manual only</option></select></div>
+          <div><label for="tracker-symbol">Instrument</label><input id="tracker-symbol" required maxlength="24" placeholder="BTCUSDT"></div>
+          <div><label for="tracker-time">Timeframe</label><select id="tracker-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option selected>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div>
+          <div><label for="tracker-side">Direction</label><select id="tracker-side"><option value="bullish">BUY / LONG</option><option value="bearish">SELL / SHORT</option></select></div>
+          <div><label for="tracker-entry-type">Entry type</label><select id="tracker-entry-type"><option value="market">Market</option><option value="limit">Limit</option></select></div>
+          <div><label for="tracker-entry">Entry</label><input id="tracker-entry" type="number" min="0" step="any" required placeholder="Entry price"></div>
+          <div><label for="tracker-stop">Stop Loss</label><input id="tracker-stop" type="number" min="0" step="any" required placeholder="Stop price"></div>
+          <div><label for="tracker-tp1">Take Profit 1</label><input id="tracker-tp1" type="number" min="0" step="any" required placeholder="TP1"></div>
+          <div><label for="tracker-tp2">Take Profit 2</label><input id="tracker-tp2" type="number" min="0" step="any" required placeholder="TP2"></div>
+          <div><label for="tracker-tp3">Take Profit 3</label><input id="tracker-tp3" type="number" min="0" step="any" required placeholder="TP3"></div>
+          <button class="primary" type="submit">＋ Add Signal to Tracker</button>
+        </form>
+        <p class="tracker-note">Signals are stored in this browser only. Binance Spot/Futures prices refresh automatically. Entry fills and manual closes must be confirmed by you; WavePilot does not place or close exchange orders.</p>
+      </article>
+      <article class="panel">
+        <div class="panel-head"><div><h3>My Tracked Signals</h3><p id="tracker-summary">Status updates as market prices move.</p></div><div class="tracker-panel-actions"><span class="tag" id="tracker-count">0</span><button class="secondary" id="tracker-refresh-all" type="button">Refresh Prices</button></div></div>
+        <div id="signal-tracker-list" class="empty-state">No signals uploaded yet.</div>
       </article>
     </section>
     <section id="order-planner" class="page">
@@ -204,6 +229,7 @@
 <script src="strategy-engine.js?v=harmonic-selector-20261226"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
 <script src="signal-journal.js?v=manual-tracked-opusdt-20261223"></script>
+<script src="signal-tracker.js?v=signal-tracker-v1"></script>
 <script src="journal-review.js?v=timestamp-guard-20261223"></script>
 <script src="trade-decision-engine.js?v=trade-decision-v1-20261226"></script>
 <script src="trade-decision-monitor.js?v=trade-monitor-v1-20261226"></script>
