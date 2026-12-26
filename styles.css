@@ -436,3 +436,17 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 .tracker-levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:13px}.tracker-levels>div{min-width:0;padding:9px;background:#111f31;border-radius:7px}.tracker-levels small,.tracker-levels b{display:block}.tracker-levels small{font-size:8px;color:#91a5bf;font-weight:800}.tracker-levels b{font-size:11px;color:#edf4ff;margin-top:5px;overflow-wrap:anywhere}.tracker-live{display:flex;align-items:center;gap:8px;margin-top:11px;font-size:10px;color:#9fb1c7}.tracker-live b{color:#eaf3ff;font-size:12px}.tracker-live span:last-child{margin-left:auto;font-size:9px}.tracker-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}.tracker-actions button{font-size:9px;padding:7px 10px}.tracker-remove{background:transparent;border:1px solid #63404a;color:#e9aab4;border-radius:7px}.tracker-footnote{margin-top:9px}
 @media(max-width:800px){.tracker-form{grid-template-columns:repeat(2,minmax(0,1fr))}.tracker-levels{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:500px){.tracker-form{grid-template-columns:1fr}.tracker-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.tracker-card-head{flex-direction:column}.tracker-status{max-width:100%}.tracker-live{flex-wrap:wrap}.tracker-live span:last-child{width:100%;margin-left:0}.tracker-panel-actions{flex-wrap:wrap}}
+
+/* Automatic Signal Tracker v2 */
+#signal-tracker .tracker-legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:0 0 14px;color:#9fb1c7;font-size:10px}
+.tracker-legend span{display:inline-flex;align-items:center;gap:6px}
+.tracker-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tracker-legend .bullish-dot{background:#2dd4a0;box-shadow:0 0 10px #2dd4a055}
+.tracker-legend .bearish-dot{background:#fb7185;box-shadow:0 0 10px #fb718555}
+.auto-tracker-card.bullish{border-color:rgba(45,212,160,.42);box-shadow:inset 4px 0 #2dd4a0,0 8px 24px rgba(0,0,0,.12)}
+.auto-tracker-card.bearish{border-color:rgba(251,113,133,.42);box-shadow:inset 4px 0 #fb7185,0 8px 24px rgba(0,0,0,.12)}
+.auto-tracker-card.bullish .tracker-card-head small{color:#8fe8c8}
+.auto-tracker-card.bearish .tracker-card-head small{color:#ffadb8}
+.auto-tracker-card.bullish .tracker-levels>div{border:1px solid rgba(45,212,160,.12)}
+.auto-tracker-card.bearish .tracker-levels>div{border:1px solid rgba(251,113,133,.12)}
+.tracker-auto-detail{margin:10px 0 0;color:#c3d1e1;font-size:10px;line-height:1.6}
