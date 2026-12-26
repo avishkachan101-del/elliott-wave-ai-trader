@@ -1,0 +1,8 @@
+.github/
+.gitignore
+README.md
+database-schema.sql
+scripts/
+tests/
+*.md
+*.sql
