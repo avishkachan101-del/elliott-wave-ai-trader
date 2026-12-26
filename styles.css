@@ -567,3 +567,64 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 .pair-picker .pair-options::-webkit-scrollbar{width:7px}
 .pair-picker .pair-options::-webkit-scrollbar-track{background:#0a1524;border-radius:8px}
 .pair-picker .pair-options::-webkit-scrollbar-thumb{background:#344d69;border-radius:8px}
+
+
+/* Premium dark dropdown styling — Market, Timeframe and Analysis Style */
+#market-type,
+#timeframe,
+#analysis-market,
+#analysis-time,
+#analysis-style{
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  color-scheme:dark;
+  min-height:48px!important;
+  padding:0 42px 0 14px!important;
+  border:1px solid #38536f!important;
+  border-radius:11px!important;
+  outline:none!important;
+  background-color:#101e30!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2365dcb5' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),linear-gradient(135deg,#172b42 0%,#0d1929 100%)!important;
+  background-repeat:no-repeat,no-repeat!important;
+  background-position:right 14px center,center!important;
+  background-size:16px 16px,cover!important;
+  color:#eff6ff!important;
+  font:750 12px Manrope,sans-serif!important;
+  letter-spacing:.1px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 14px rgba(0,0,0,.16)!important;
+  cursor:pointer;
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+#market-type:hover,
+#timeframe:hover,
+#analysis-market:hover,
+#analysis-time:hover,
+#analysis-style:hover{
+  border-color:#547b9d!important;
+  background-color:#172b42!important;
+}
+#market-type:focus,
+#timeframe:focus,
+#analysis-market:focus,
+#analysis-time:focus,
+#analysis-style:focus{
+  border-color:#35c99b!important;
+  box-shadow:0 0 0 3px rgba(45,212,160,.13),0 8px 22px rgba(0,0,0,.22)!important;
+}
+#market-type option,
+#timeframe option,
+#analysis-market option,
+#analysis-time option,
+#analysis-style option{
+  color:#edf5ff!important;
+  background:#101e30!important;
+  font-weight:600;
+}
+.toolbar #market-type{min-width:190px}
+.toolbar #timeframe{min-width:104px}
+.analysis-layout>div>select{width:100%}
+@media(max-width:650px){
+  .toolbar #market-type{min-width:0;flex:1 1 100%}
+  .toolbar #timeframe{min-width:0;flex:1 1 120px}
+  #analysis-market,#analysis-time,#analysis-style{width:100%}
+}
