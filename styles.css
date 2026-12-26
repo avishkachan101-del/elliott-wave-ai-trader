@@ -450,3 +450,28 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 .auto-tracker-card.bullish .tracker-levels>div{border:1px solid rgba(45,212,160,.12)}
 .auto-tracker-card.bearish .tracker-levels>div{border:1px solid rgba(251,113,133,.12)}
 .tracker-auto-detail{margin:10px 0 0;color:#c3d1e1;font-size:10px;line-height:1.6}
+
+/* Sequential limit-order signal and chart screenshot reference */
+.limit-order-card{border:1px solid #36516c!important;background:linear-gradient(145deg,#12243a,#0b1524 78%)!important}
+.limit-order-card .signal-hero h3{font-size:clamp(30px,5vw,42px);letter-spacing:1px;color:#dcecff}
+.limit-order-side{font-weight:900!important;color:#79d9b5!important;letter-spacing:.7px}
+.limit-order-card .limit-entry-level{border-color:#3f8b76!important;background:#102a29!important}
+.sequential-stages{margin-top:18px;padding-top:14px;border-top:1px solid #2b3b55}
+.sequential-stages h4{font-size:11px;letter-spacing:1px;color:#b7c8dc;margin:0 0 10px}
+.sequential-stage{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid rgba(90,115,145,.18)}
+.stage-number{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1c3048;color:#c8dcf4;font-size:10px;font-weight:900}
+.sequential-stage b,.sequential-stage small,.sequential-stage p{display:block}
+.sequential-stage b{font-size:11px;color:#edf4ff}
+.sequential-stage small{font-size:9px;color:#93a9c3;margin-top:3px;line-height:1.5}
+.sequential-stage p{font-size:9px;color:#9aabc0;line-height:1.5;margin:4px 0 0}
+.stage-status{font-style:normal;font-size:8px;font-weight:900;letter-spacing:.4px;color:#b9c8da;padding:5px 7px;border-radius:5px;background:#26364a;max-width:125px;text-align:center}
+.stage-status.pass,.stage-status.limit-order{color:#9ce8c8;background:#12382f}
+.stage-status.conflict,.stage-status.blocked,.stage-status.no-safe-order{color:#ffc0c8;background:#40232b}
+.stage-status.monitor,.stage-status.review,.stage-status.wait-for-confirmation{color:#f2d18f;background:#3a301e}
+.chart-review-panel{margin-top:14px}
+.chart-review-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chart-review-controls input{max-width:100%;font-size:11px;color:#aebdd2}
+.chart-upload-label{display:inline-flex;padding:10px 13px;border:1px solid #3a5877;border-radius:8px;background:#15263b;color:#dceaff;font-size:10px;font-weight:800;cursor:pointer}
+#chart-review-preview{display:block;max-width:100%;max-height:420px;object-fit:contain;margin-top:14px;border:1px solid #344760;border-radius:9px;background:#08111d}
+.chart-review-status{font-size:10px;line-height:1.6;color:#9fb1c7;margin:10px 0 0}
+@media(max-width:560px){.sequential-stage{grid-template-columns:24px minmax(0,1fr)}.stage-status{grid-column:2;justify-self:start}.chart-review-controls{align-items:stretch}.chart-review-controls>*{max-width:100%}}
