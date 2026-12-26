@@ -88,17 +88,18 @@
       const samples=x.examples.length?x.examples.map((ex,i)=>
         '<tr><td>'+(i+1)+'</td><td>'+ex.pivotIndices.map(fmt).join(' → ')+'</td>'+
         '<td>'+Number(ex.wave1End).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
+        '<td>'+Number(ex.wave4PivotPrice).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
         '<td>'+Number(ex.wave4ExtremePrice).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
         '<td>'+Number(ex.overlapAmount).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
         '<td>'+ex.overlapPct.toFixed(3)+'%</td></tr>'
-      ).join(''):'<tr><td colspan="6">No eligible overlap examples captured</td></tr>';
+      ).join(''):'<tr><td colspan="7">No eligible overlap examples captured</td></tr>';
       return '<h4>'+title+' Wave 4 · isolated overlap depth</h4>'+
         '<div class="metric-grid backtest-metrics">'+
         metric('Average overlap · Wave 1 range',avg.toFixed(3)+'%')+
         metric('Maximum overlap · Wave 1 range',x.maxPct.toFixed(3)+'%')+
         metric('Rolling overlap observations',fmt(x.count))+'</div>'+
         '<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr>'+
-        '<th>Example</th><th>All six pivot indices</th><th>Wave 1 end</th><th>Wave 4 price</th><th>Overlap amount</th><th>Overlap %</th>'+
+        '<th>Example</th><th>All six pivot indices</th><th>Wave 1 end</th><th>Wave 4 pivot</th><th>Wave 4 path extreme</th><th>Overlap amount</th><th>Overlap %</th>'+
         '</tr></thead><tbody>'+samples+'</tbody></table></div>';
     }).join('');
     $('wave-validation-results').innerHTML=
