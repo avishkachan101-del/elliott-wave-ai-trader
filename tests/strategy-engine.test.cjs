@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 global.window = {};
 global.document = {addEventListener(){},getElementById(){return null;}};
 require('../smc-engine.js');
+require('../harmonic-engine.js');
 require('../strategy-engine.js');
 const strategies = global.window.WavePilotStrategies;
 
@@ -34,7 +35,7 @@ test('strategy diagnostics report every strategy even when no setup triggers', (
   const report=strategies.analyze(flatBars(),null);
   assert.deepEqual(report.strategyDiagnostics.map(x=>x.id),[
     'ema-trend','donchian','mean-reversion','vwap-pullback',
-    'liquidity-sweep','macd-momentum','smc','elliott-wave'
+    'liquidity-sweep','macd-momentum','smc','harmonic','elliott-wave'
   ]);
   assert.ok(report.strategyDiagnostics.every(x=>typeof x.status==='string'&&typeof x.reason==='string'));
   assert.equal(report.strategyDiagnostics.find(x=>x.id==='smc').status,'NO SETUP');
@@ -120,4 +121,16 @@ test('SMC and legacy liquidity sweep from the same candle count as one structure
   }finally{
     global.window.WavePilotSMC.analyze=original;
   }
+});
+
+test('confirmed harmonic pattern is exposed as an independent strategy family',()=>{
+  const harmonic=global.window.WavePilotHarmonic;
+  const original=harmonic.analyze;
+  harmonic.analyze=()=>({status:'CONFIRMED REVERSAL',best:{pattern:'Gartley',direction:'bullish',score:91}});
+  try{
+    const report=strategies.analyze(flatBars(),null);
+    assert.ok(report.strategies.some(x=>x.id==='harmonic'&&x.direction==='bullish'));
+    assert.ok(report.directionalEvidence.bullishFamilies.includes('harmonic'));
+    assert.equal(report.strategyDiagnostics.find(x=>x.id==='harmonic').status,'TRIGGERED');
+  }finally{harmonic.analyze=original;}
 });
