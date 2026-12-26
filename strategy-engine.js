@@ -134,7 +134,11 @@
     const smc=window.WavePilotSMC?.analyze?window.WavePilotSMC.analyze(bars):null;
     if(smc?.candidate)push(candidates,'smc','Smart Money Concepts',smc.candidate.direction,smc.candidate.score,
       smc.candidate.reasons.join(' ')+' Location: '+smc.candidate.zone+'.');
-    // 8) Elliott Wave remains an independent structural input, never fabricated.
+    // 8) Harmonic XABCD patterns: only confirmed pivots plus a closed-candle reversal qualify.
+    const harmonic=window.WavePilotHarmonic?.analyze?window.WavePilotHarmonic.analyze(bars):null;
+    if(harmonic?.best)push(candidates,'harmonic','Harmonic '+harmonic.best.pattern,harmonic.best.direction,4,
+      'Confirmed '+harmonic.best.pattern+' XABCD ratios and closed-candle reversal; rule-fit score '+harmonic.best.score+'/100.');
+    // 9) Elliott Wave remains an independent structural input, never fabricated.
     const wave=waveAnalysis?.candidate;
     const waveContext=wave?.higherTimeframe||waveAnalysis?.multiTimeframe?.[wave?.direction]||null;
     const waveCorrection=waveAnalysis?.correction||null;
@@ -159,7 +163,7 @@
       'ema-trend':'trend','vwap-pullback':'trend',
       'donchian':'breakout','mean-reversion':'reversion',
       'liquidity-sweep':'structure','smc':'structure',
-      'elliott-wave':'wave','macd-momentum':'momentum'
+      'elliott-wave':'wave','harmonic':'harmonic','macd-momentum':'momentum'
     }[id]||id);
     const scoreSide=side=>{
       const groups=new Map();
@@ -191,10 +195,14 @@
       {id:'liquidity-sweep',label:'Liquidity Sweep',notTriggered:'No qualifying range sweep, reclaim/rejection and RSI confirmation.'},
       {id:'macd-momentum',label:'MACD + RSI Momentum',notTriggered:'No fresh MACD histogram zero-cross with RSI confirmation.'},
       {id:'smc',label:'Smart Money Concepts',notTriggered:'No SMC candidate passed structural trigger, score and location filters.'},
+      {id:'harmonic',label:'Harmonic XABCD',notTriggered:'No completed XABCD pattern passed ratio, pivot and reversal confirmation checks.'},
       {id:'elliott-wave',label:'Elliott Wave + Fibonacci',notTriggered:'No fresh Grade A/B Elliott candidate qualified.'}
     ].map(item=>{
       const hit=candidateById.get(item.id);
       if(hit)return {...item,status:'TRIGGERED',triggered:true,direction:hit.direction,score:hit.score,reason:hit.reason};
+      if(item.id==='harmonic'&&harmonic){
+        return {...item,status:'NO SETUP',triggered:false,direction:null,score:null,reason:item.notTriggered};
+      }
       if(item.id==='smc'&&smc){
         const observations=smc.signals||[];
         return {...item,status:observations.length?'CONTEXT ONLY':'NO SETUP',triggered:false,direction:null,score:null,reason:observations.length?observations.map(x=>x.detail).join(' '):item.notTriggered};
@@ -226,7 +234,7 @@
     const risk=Math.abs(price-(riskStop??price));
     const output={
       candlesUsed:bars.length,lastCandleTime:cur.time,price,regime,trend,adx,atr:a,atrPercent:volatilityPct,
-      rsi:rsi[last],volumeRatio:volRatio,vwap,smc,strategies:candidates,ranked,strategyDiagnostics,
+      rsi:rsi[last],volumeRatio:volRatio,vwap,smc,harmonic,strategies:candidates,ranked,strategyDiagnostics,
       waveDiagnostics:wave?{direction:wave.direction,grade:wave.fibQuality?.grade||null,qualityScore:wave.qualityScore??null,higherTimeframe:waveContext?{trend:waveContext.trend,aligned:waveContext.aligned,conflict:waveContext.conflict}:null,correction:waveCorrection?{status:waveCorrection.status,pattern:waveCorrection.pattern,note:waveCorrection.note}:null,fibonacciTargets:waveFibTargets?{wave3:waveFibTargets.wave3ExtensionFromWave2,wave4:waveFibTargets.wave4RetracementFromWave3,wave5:waveFibTargets.wave5ProjectionFromWave4}:null}:null,
       counts:{bullish:bulls.length,bearish:bears.length,total:candidates.length},
       directionalEvidence:{bullish:bullScore,bearish:bearScore,dominant,
