@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WavePilot AI — Elliott Wave Trading Intelligence</title>
 <link rel="icon" type="image/webp" href="assets/wavepilot-logo.webp">
-<link rel="stylesheet" href="styles.css?v=clean-ui-v1">
+<link rel="stylesheet" href="styles.css?v=clean-dashboard-20261226">
 
 <style>
 .strategy-engine-panel{margin-top:16px}.strategy-engine-panel>#strategy-run{margin:4px 0 12px}.strategy-output{margin-top:14px}
@@ -32,9 +32,14 @@
     <div class="brand"><img class="brand-logo" src="assets/wavepilot-logo.webp" alt="WavePilot AI emblem"><div><b>WavePilot <span>AI</span></b><small>TRADING INTELLIGENCE</small></div></div>
     <div class="nav-label">WORKSPACE</div>
     <button class="nav active" data-page="overview"><span class="nav-icon">▦</span><span>Dashboard</span></button>
-    <button class="nav" data-page="analysis"><span class="nav-icon">⌁</span><span>Wave Analysis</span></button>
-    <button class="nav" data-page="signals"><span class="nav-icon">◈</span><span>Signals</span></button>
-    <button class="nav" data-page="risk"><span class="nav-icon">◉</span><span>Risk Calculator</span></button>
+    <button class="nav" data-page="analysis"><span class="nav-icon">⌁</span><span>AI Analysis</span></button>
+    <button class="nav" data-page="signals"><span class="nav-icon">◈</span><span>Signals & Journal</span></button>
+    <div class="nav-label nav-label-tools">TOOLS</div>
+    <button class="nav" data-page="risk"><span class="nav-icon">◉</span><span>Risk Manager</span></button>
+    <button class="nav" data-page="order-planner"><span class="nav-icon">↗</span><span>Limit Order Planner</span></button>
+    <button class="nav" data-page="backtesting"><span class="nav-icon">▤</span><span>Performance & Tests</span></button>
+    <div class="nav-label nav-label-system">SYSTEM</div>
+    <button class="nav" data-page="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
     <div class="sidebar-bottom"><div class="status-dot"></div><span>Live market data</span><small>v0.3.0 · BETA</small></div>
   </aside>
   <main class="main">
@@ -192,9 +197,9 @@
   </main>
 </div>
 <script src="wave-engine.js?v=wave-engine-v3.1"></script>
-<script src="app.js?v=unified-signal-v1"></script>
+<script src="app.js?v=clean-navigation-20261226"></script>
 <script src="smc-engine.js?v=smc-v1"></script>
-<script src="strategy-engine.js?v=unified-smc-v1"></script>
+<script src="strategy-engine.js?v=scan-init-fix-20261226"></script>
 <script src="limit-order.js?v=limitpreview1"></script>
 <script src="signal-journal.js?v=manual-tracked-opusdt-20261223"></script>
 <script src="journal-review.js?v=timestamp-guard-20261223"></script>
