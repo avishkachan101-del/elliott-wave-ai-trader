@@ -66,7 +66,7 @@ function resizeTradingViewCharts(){
 }
 
 // Customer signal chart: Binance candles plus automatic Entry / SL / TP price lines.
-let signalChart=null,signalCandleSeries=null,signalChartResizeObserver=null,signalChartPriceLines=[],signalChartRefreshTimer=null,signalChartHasData=false,signalChartDataKey='';
+let signalChart=null,signalCandleSeries=null,signalChartResizeObserver=null,signalChartPriceLines=[],signalChartRefreshTimer=null,signalChartHasData=false,signalChartDataKey='',signalChartLoadGeneration=0;
 function initSignalChart(){
  const container=$('signal-tradingview-chart');if(!container||signalChart)return;
  container.innerHTML='';
@@ -129,14 +129,16 @@ async function loadSignalChartData(){
  const container=$('signal-tradingview-chart');if(!container)return;
  initSignalChart();if(!signalChart||!signalCandleSeries)return;
  const mode=$('analysis-market')?.value||'spot',asset=($('analysis-asset')?.value||'BTCUSDT').trim().toUpperCase(),time=$('analysis-time')?.value||'15m';
+ const dataKey=mode+'|'+asset+'|'+time,requestGeneration=++signalChartLoadGeneration;
+ if(dataKey!==signalChartDataKey){clearSignalChartPriceLines();signalCandleSeries.setData([]);signalChartHasData=false;signalChartDataKey=dataKey;}
  if(mode==='forex'){container.dataset.feed='unavailable';const note=container.parentElement.querySelector('.live-tv-note');if(note)note.textContent='Forex live candle data is not connected yet. No simulated chart or signal is shown.';return;}
  try{
   const base=mode==='futures'?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
   const response=await fetch(base+'?symbol='+encodeURIComponent(asset)+'&interval='+encodeURIComponent(time)+'&limit=500');
   if(!response.ok)throw Error('Binance returned HTTP '+response.status);
-  const rows=await response.json();
+  const rows=await response.json();if(requestGeneration!==signalChartLoadGeneration)return;
   const bars=rows.map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
-  setSignalChartBars(bars,mode+'|'+asset+'|'+time);container.dataset.feed='ready';
+  setSignalChartBars(bars,dataKey);container.dataset.feed='ready';
   const note=container.parentElement.querySelector('.live-tv-note');if(note)note.textContent='Chart candles use Binance market data and refresh automatically. Price lines are drawn from the generated signal plan; no exchange orders are placed.';
  }catch(error){
   console.warn('Signal chart data unavailable:',error);
