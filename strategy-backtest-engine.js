@@ -22,8 +22,11 @@
       const wave=window.WavePilotEngine.analyze(bars);
       return window.WavePilotStrategies.analyze(bars,wave);
     });
-    const trades=[];let i=220;
-    while(i<inputBars.length-1){
+    const startIndex=Number.isInteger(options.startIndex)?options.startIndex:220;
+    const endIndex=Number.isInteger(options.endIndex)?options.endIndex:inputBars.length-1;
+    if(startIndex<220||startIndex>=endIndex||endIndex>=inputBars.length)throw new Error('Invalid backtest evaluation range. Keep at least 220 warm-up candles before the start and include a later end candle.');
+    const trades=[];let i=startIndex;
+    while(i<endIndex){
       const sample=inputBars.slice(0,i+1);
       let report;
       try{report=analyzeAt(sample,i);}catch(error){if(options.onAnalysisError)options.onAnalysisError(error,i);i++;continue;}
@@ -38,7 +41,7 @@
       if(!(risk>0)){i++;continue;}
       const sign=bullish?1:-1,targets=[1,2,3].map(r=>entry+sign*risk*r);
       let exit=null,exitIndex=-1,result='open',tp1Touched=false,tp2Touched=false,mfe=0,mae=0;
-      for(let j=i+1;j<inputBars.length;j++){
+      for(let j=i+1;j<=endIndex;j++){
         const b=inputBars[j];
         const favorable=bullish?b.high-entry:entry-b.low;
         const adverse=bullish?entry-b.low:b.high-entry;
@@ -67,9 +70,12 @@
     let equity=0,peak=0,maxDrawdown=0;
     for(const trade of trades){equity+=trade.netR;peak=Math.max(peak,equity);maxDrawdown=Math.max(maxDrawdown,peak-equity);}
     const wins=trades.filter(t=>t.result==='tp3').length;
+    const positiveNet=trades.filter(t=>t.netR>0).reduce((sum,t)=>sum+t.netR,0);
+    const negativeNetAbs=Math.abs(trades.filter(t=>t.netR<0).reduce((sum,t)=>sum+t.netR,0));
     return {trades,metrics:{
       closedTrades:trades.length,wins,losses:trades.length-wins,
       winRate:trades.length?wins/trades.length*100:null,
+      profitFactor:negativeNetAbs>0?positiveNet/negativeNetAbs:null,
       grossR:trades.reduce((sum,t)=>sum+t.grossR,0),
       feesR:trades.reduce((sum,t)=>sum+t.feeCostR,0),
       netR:trades.reduce((sum,t)=>sum+t.netR,0),
