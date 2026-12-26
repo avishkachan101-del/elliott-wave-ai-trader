@@ -85,14 +85,17 @@
     const rows = read();
     let changed = false;
     for (const row of rows) {
-      if (row.source !== 'auto' || row.result !== 'open' || !['spot','futures'].includes(row.market)) continue;
+      if (row.source !== 'auto' || !['open','tp1','tp2'].includes(row.result) || !['spot','futures'].includes(row.market)) continue;
       try {
         const price = await fetchPrice(row);
         row.trackerPrice = price;
         row.updatedAt = new Date().toISOString();
         row.trackerError = '';
         const outcome = getOutcome(row, price);
-        if (outcome !== 'open') {
+        if (outcome === 'tp1' || outcome === 'tp2') {
+          const rank = {tp1:1,tp2:2,tp3:3};
+          if ((rank[outcome] || 0) > (rank[row.maxTargetReached] || 0)) row.maxTargetReached = outcome;
+        } else if (outcome === 'tp3' || outcome === 'sl') {
           row.result = outcome;
           row.reviewStatus = 'live_price_target_reached';
           row.outcomeAt = row.updatedAt;
