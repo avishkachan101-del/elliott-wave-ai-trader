@@ -34,6 +34,37 @@ test('confirmed pivots are emitted only after right-side confirmation candles ex
   assert.ok(pivots.every(p=>p.index<=bars.length-4));
 });
 
+function structuredBars(lastClose=100,lastHigh=102,lastLow=96) {
+  const bars=flatBars(260);
+  const pivots=[
+    [230,'H',110],[235,'L',95],[240,'H',115],[245,'L',98]
+  ];
+  for(const [index,type,price] of pivots){
+    if(type==='H') bars[index]={...bars[index],high:price};
+    else bars[index]={...bars[index],low:price};
+  }
+  bars[258]={...bars[258],open:100,high:102,low:99,close:100};
+  bars[259]={...bars[259],open:100,high:lastHigh,low:lastLow,close:lastClose};
+  return bars;
+}
+
+test('bullish swing structure followed by a confirmed close below the latest swing low is bearish CHoCH, not BOS', () => {
+  const report=smc.analyze(structuredBars(97,101,96));
+  assert.equal(report.structure,'BULLISH');
+  assert.equal(report.swingHigh.price,115);
+  assert.equal(report.swingLow.price,98);
+  assert.equal(report.bos,null);
+  assert.equal(report.choch,'BEARISH');
+  assert.ok(report.signals.some(s=>s.id==='change-of-character'&&s.direction==='bearish'));
+});
+
+test('bullish continuation close above the latest swing high is bullish BOS, not CHoCH', () => {
+  const report=smc.analyze(structuredBars(116,117,99));
+  assert.equal(report.structure,'BULLISH');
+  assert.equal(report.bos,'BULLISH');
+  assert.equal(report.choch,null);
+});
+
 test('SMC rejects malformed OHLCV candles instead of silently dropping them', () => {
   const bars=flatBars();
   bars[240]={...bars[240],high:90};
