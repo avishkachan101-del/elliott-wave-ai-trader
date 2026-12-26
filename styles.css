@@ -351,3 +351,14 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
  .nav-icon{display:none!important}
  .analysis-layout{grid-template-columns:1fr}
 }
+
+/* Dashboard top trade plan: primary customer decision surface */
+.dashboard-plan-panel{margin:0 0 16px;border-color:#3a526d;background:linear-gradient(150deg,#142338,#0d1726 78%)}
+.dashboard-plan-panel>.panel-head{margin-bottom:12px}
+.dashboard-plan-panel>.panel-head h3{font:800 16px Manrope;margin:0 0 5px;color:#edf4ff}
+.dashboard-plan-panel>.panel-head p{font-size:11px;color:#9eafc6}
+.dashboard-plan-panel>.panel-head button{white-space:nowrap}
+.dashboard-plan-panel #dashboard-trade-plan{padding:0;border:0;background:transparent;text-align:left}
+.dashboard-plan-panel #dashboard-trade-plan .signal-context{margin:0 0 10px}
+.dashboard-plan-panel #dashboard-trade-plan .trade-plan{margin:0}
+@media(max-width:650px){.dashboard-plan-panel{padding:14px}.dashboard-plan-panel>.panel-head{align-items:flex-start;flex-direction:column}.dashboard-plan-panel>.panel-head button{width:100%}}
