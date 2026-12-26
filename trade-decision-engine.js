@@ -18,9 +18,11 @@
   function validate(row,bars,currentPrice) {
     if(!row || !['bullish','bearish'].includes(row.direction)) return 'A valid LONG/SHORT direction is required.';
     for(const key of ['entry','stop','tp1','tp2','tp3']) if(!positive(row[key])) return 'Missing or invalid '+key.toUpperCase()+' level.';
-    const sign=directionOf(row), e=Number(row.entry), s=Number(row.stop), t=[Number(row.tp1),Number(row.tp2),Number(row.tp3)];
+    const sign=directionOf(row), e=Number(row.entry), actual=positive(row.actualEntry)?Number(row.actualEntry):e, s=Number(row.stop), t=[Number(row.tp1),Number(row.tp2),Number(row.tp3)];
     if(sign*(e-s)<=0 || t.some((x,i)=>sign*(x-e)<=0) || !(sign*(t[1]-t[0])>0 && sign*(t[2]-t[1])>0))
       return 'Trade levels are inconsistent with the selected direction.';
+    if(positive(row.actualEntry) && (sign*(actual-s)<=0 || sign*(t[0]-actual)<=0))
+      return 'Actual fill price is outside the original stop-to-TP1 range. Recalculate the trade levels before relying on a decision.';
     if(!Array.isArray(bars)||bars.length<2) return 'Not enough closed candles to assess the position.';
     if(!positive(currentPrice)) return 'Current market price is unavailable.';
     for(let i=0;i<bars.length;i++) {
