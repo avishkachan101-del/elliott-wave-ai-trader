@@ -24,7 +24,9 @@
     const structure=smc?.structure||'UNKNOWN';
     const directionStructure=side(structure);
     const htfDirection=side(htf?.structure);
-    const direction=htfDirection||directionStructure;
+    const htfConflict=!!(htfDirection&&directionStructure&&htfDirection!==directionStructure);
+    // Never create an order when the local and higher-timeframe structures disagree.
+    const direction=htfConflict?null:(htfDirection||directionStructure);
     const srHigh=price(smc?.swingHigh?.price),srLow=price(smc?.swingLow?.price);
     const support=srLow, resistance=srHigh;
     const equalHighs=bars.slice(-80).filter(b=>Math.abs(b.high-(resistance||b.high))<=vol*.12).length>=2;
@@ -65,10 +67,10 @@
       {number:8,name:'Final AI Decision',strategy:'Sequential validation · Pending Limit Order',status:entry?'LIMIT ORDER':'NO SAFE ORDER',result:entry?(direction==='bullish'?'BUY LIMIT':'SELL LIMIT'):'No directional limit order',detail:entry?(trigger?'Structure and trigger support a pending limit setup.':'Provisional limit scenario only; wait for stage 5 confirmation before treating it as actionable.'):'No safe directional limit price can be calculated from the current structure.'}
     ];
     const usable=!!(direction&&entry&&stop&&tp1&&tp2&&tp3);
-    return {version:'1.0.0',symbol,timeframe,market,currentPrice:current,lastCandleTime:last.time,atr:vol,direction,structure,htfDirection,smc,htf,stages,
+    return {version:'1.0.1',symbol,timeframe,market,currentPrice:current,lastCandleTime:last.time,atr:vol,direction,structure,htfDirection,htfConflict,smc,htf,stages,
       plan:usable?{valid:true,direction,entry,limitEntry:entry,stop,limitStop:stop,tp1,limitTp1:tp1,tp2,limitTp2:tp2,tp3,limitTp3:tp3,zone,zoneSource,triggerConfirmed:!!trigger,provisional:!trigger,rr,currentPrice:current}:null,
       decision:usable?(direction==='bullish'?'BUY LIMIT':'SELL LIMIT'):'NO SAFE LIMIT ORDER',
-      reason:usable?(trigger?'Sequential structure checks produced a pending limit-order setup.':'A provisional limit zone is available, but BOS/CHoCH confirmation is still missing.'):'No confirmed directional structure; the engine will not invent an order direction.'};
+      reason:usable?(trigger?'Sequential structure checks produced a pending limit-order setup.':'A provisional limit zone is available, but BOS/CHoCH confirmation is still missing.'):htfConflict?'Higher-timeframe and current-timeframe structures conflict. No limit order is allowed until they align.':'No confirmed directional structure; the engine will not invent an order direction.'};
   }
   window.WavePilotSequential={analyze};
 })();
