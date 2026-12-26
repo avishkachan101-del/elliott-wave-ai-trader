@@ -390,7 +390,7 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 @media(max-width:650px){.trade-decision-head{align-items:flex-start;flex-direction:column}.trade-decision-head button{width:100%}.trade-decision-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* WavePilot signal-first customer screen */
-.sidebar .nav:not([data-page="signals"]){display:none!important}
+.sidebar .nav:not([data-page="overview"]):not([data-page="signals"]):not([data-page="signal-tracker"]){display:none!important}
 .sidebar .nav-label,.sidebar .nav-label-tools,.sidebar .nav-label-system{display:none!important}
 #signals .section-intro p{display:none}
 #signals .signal-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:10px;margin:0 0 14px;padding:14px}
@@ -425,7 +425,7 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 
 
 /* Dedicated Signal Tracker page */
-.sidebar .nav:not([data-page="signals"]):not([data-page="signal-tracker"]){display:none!important}
+.sidebar .nav:not([data-page="overview"]):not([data-page="signals"]):not([data-page="signal-tracker"]){display:none!important}
 #signal-tracker{display:none}#signal-tracker.active{display:block}
 #signal-tracker .section-intro p{display:block;color:#91a5bf;font-size:11px;margin-top:5px}
 .tracker-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
