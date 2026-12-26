@@ -85,3 +85,31 @@ test('stale or Grade C Elliott candidates do not enter the unified selector', ()
   assert.equal(strategies.analyze(flatBars(),stale).strategies.some(x=>x.id==='elliott-wave'),false);
   assert.equal(strategies.analyze(flatBars(),gradeC).strategies.some(x=>x.id==='elliott-wave'),false);
 });
+
+test('SMC and legacy liquidity sweep from the same candle count as one structure family', () => {
+  const bars=flatBars();
+  let previousClose=100;
+  for(let i=235;i<259;i++){
+    const close=100-(i-235)*0.4;
+    bars[i]={time:bars[i].time,open:previousClose,high:previousClose+0.1,low:close-0.2,close,volume:1000};
+    previousClose=close;
+  }
+  bars[259]={time:bars[259].time,open:previousClose,high:previousClose+0.6,low:previousClose-1.3,close:previousClose+0.2,volume:1000};
+  const original=global.window.WavePilotSMC.analyze;
+  global.window.WavePilotSMC.analyze=()=>({
+    candidate:{direction:'bullish',score:4,liquiditySweep:true,reasons:['Sell-side sweep and reclaim.'],zone:'DISCOUNT'},
+    signals:[{id:'sell-side-liquidity-sweep',direction:'bullish',weight:2,detail:'Sell-side sweep.'}],
+    structure:'BULLISH',bos:null,choch:null,zone:'DISCOUNT',
+    liquidity:{sweptSellSide:true,sweptBuySide:false}
+  });
+  try{
+    const report=strategies.analyze(bars,null);
+    assert.ok(report.strategies.some(x=>x.id==='liquidity-sweep'&&x.direction==='bullish'));
+    assert.ok(report.strategies.some(x=>x.id==='smc'&&x.direction==='bullish'));
+    assert.deepEqual(report.directionalEvidence.bullishFamilies,['structure']);
+    assert.equal(report.directionalEvidence.bullish,3);
+    assert.equal(report.selector.agreement,1);
+  }finally{
+    global.window.WavePilotSMC.analyze=original;
+  }
+});
