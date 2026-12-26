@@ -22,6 +22,17 @@ test('unified selector returns WAIT when no independent strategy has a setup', (
   assert.equal(report.smc.candidate,null);
 });
 
+test('strategy diagnostics report every strategy even when no setup triggers', () => {
+  const report=strategies.analyze(flatBars(),null);
+  assert.deepEqual(report.strategyDiagnostics.map(x=>x.id),[
+    'ema-trend','donchian','mean-reversion','vwap-pullback',
+    'liquidity-sweep','macd-momentum','smc','elliott-wave'
+  ]);
+  assert.ok(report.strategyDiagnostics.every(x=>typeof x.status==='string'&&typeof x.reason==='string'));
+  assert.equal(report.strategyDiagnostics.find(x=>x.id==='smc').status,'NO SETUP');
+  assert.equal(report.strategyDiagnostics.find(x=>x.id==='elliott-wave').status,'NO SETUP');
+});
+
 test('unified selector requires at least 220 valid closed candles', () => {
   assert.throws(()=>strategies.analyze(flatBars(100)),/220 closed candles/);
 });
