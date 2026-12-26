@@ -22,6 +22,14 @@ test('unified selector returns WAIT when no independent strategy has a setup', (
   assert.equal(report.smc.candidate,null);
 });
 
+test('zero triggered strategies reports no setup rather than a directional tie', () => {
+  const report=strategies.analyze(flatBars(),null);
+  assert.equal(report.counts.total,0);
+  assert.equal(report.selector.decision,'WAIT');
+  assert.match(report.selector.reason,/No strategy triggered/);
+  assert.doesNotMatch(report.selector.reason,/tied/);
+});
+
 test('strategy diagnostics report every strategy even when no setup triggers', () => {
   const report=strategies.analyze(flatBars(),null);
   assert.deepEqual(report.strategyDiagnostics.map(x=>x.id),[
