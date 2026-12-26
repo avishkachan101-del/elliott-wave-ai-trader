@@ -147,3 +147,30 @@ test('does not promote a weak three-swing correction to a confirmed pattern', ()
   assert.notEqual(engine.findCorrections(swings,impulse).pattern,'zigzag');
   assert.notEqual(engine.findCorrections(swings,impulse).pattern,'flat');
 });
+
+
+test('historical audit rejects bullish intrabar Wave 4 overlap when the endpoint is clear', () => {
+  const bars=Array.from({length:80},(_,i)=>({time:1700000000000+i*60000,open:115,high:120,low:112,close:115,volume:1000}));
+  bars[20]={...bars[20],high:110}; bars[30]={...bars[30],low:104};
+  bars[40]={...bars[40],high:125}; bars[50]={...bars[50],low:116};
+  bars[60]={...bars[60],high:132}; bars[45]={...bars[45],low:109.5};
+  const points=[100,110,104,125,116,132].map((price,i)=>({index:[10,20,30,40,50,60][i],price,type:['L','H','L','H','L','H'][i]}));
+  const audit=engine.auditSequences([{points,depth:3}],bars);
+  assert.equal(audit.wave4Isolated.bullish.failed,1);
+  assert.equal(audit.wave4Overlap.bullish.count,1);
+  assert.equal(audit.wave4Overlap.bullish.examples[0].wave4PivotPrice,116);
+  assert.equal(audit.wave4Overlap.bullish.examples[0].wave4ExtremePrice,109.5);
+});
+
+test('historical audit rejects bearish intrabar Wave 4 overlap when the endpoint is clear', () => {
+  const bars=Array.from({length:80},(_,i)=>({time:1700000000000+i*60000,open:120,high:125,low:105,close:120,volume:1000}));
+  bars[20]={...bars[20],low:130}; bars[30]={...bars[30],high:138};
+  bars[40]={...bars[40],low:110}; bars[50]={...bars[50],high:118};
+  bars[60]={...bars[60],low:100}; bars[45]={...bars[45],high:131};
+  const points=[150,130,138,110,118,100].map((price,i)=>({index:[10,20,30,40,50,60][i],price,type:['H','L','H','L','H','L'][i]}));
+  const audit=engine.auditSequences([{points,depth:3}],bars);
+  assert.equal(audit.wave4Isolated.bearish.failed,1);
+  assert.equal(audit.wave4Overlap.bearish.count,1);
+  assert.equal(audit.wave4Overlap.bearish.examples[0].wave4PivotPrice,118);
+  assert.equal(audit.wave4Overlap.bearish.examples[0].wave4ExtremePrice,131);
+});
