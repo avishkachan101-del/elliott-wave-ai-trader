@@ -213,7 +213,7 @@
 
 
 /* Browser UI: fetches a fresh closed-candle sample and presents the selector output. */
-document.addEventListener('DOMContentLoaded',()=>{
+const initStrategyScanUI=()=>{
   const button=document.getElementById('strategy-run');
   const status=document.getElementById('strategy-status');
   const results=document.getElementById('strategy-results');
@@ -269,4 +269,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     }catch(error){status.textContent='Strategy scan failed: '+error.message;results.className='empty-state';results.textContent='No strategy decision generated. Correct the data issue and scan again.';}
     finally{button.disabled=false;button.textContent='Run Intelligent Strategy Scan';}
   });
-});
+};
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',initStrategyScanUI,{once:true});
+}else{
+  initStrategyScanUI();
+}
