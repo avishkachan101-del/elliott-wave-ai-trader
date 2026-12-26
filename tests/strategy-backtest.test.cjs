@@ -57,3 +57,29 @@ test('backtest does not use candles beyond the signal point to make a decision',
   simulate(data,0,{analyze:(sample,index)=>{lengths.push(sample.length);assert.equal(sample.length,index+1);return {selector:{decision:'WAIT'}};}});
   assert.ok(lengths.every((length,i)=>length===221+i));
 });
+
+
+test('out-of-sample range uses prior candles only as warm-up and never trades past its end',()=>{
+  const data=bars(240),seen=[];
+  data[226]={...data[226],open:100,high:105,low:99,close:104};
+  const result=simulate(data,0,{startIndex:225,endIndex:230,analyze:(sample,index)=>{seen.push(index);return index===225?bullishReport():{selector:{decision:'WAIT'}};}});
+  assert.deepEqual(seen,[225]);
+  assert.equal(result.evaluationStartIndex,225);
+  assert.equal(result.evaluationEndIndex,230);
+  assert.equal(result.trades.length,1);
+  assert.ok(result.trades[0].exitTime<=data[230].time);
+});
+
+test('profit factor is calculated from net winning and losing R after fees',()=>{
+  const data=bars();
+  data[221]={...data[221],open:100,high:105,low:99,close:104};
+  const result=simulate(data,0.1,{analyze:(sample,index)=>index===220?bullishReport():{selector:{decision:'WAIT'}}});
+  assert.ok(result.metrics.profitFactor>0);
+  assert.equal(result.metrics.profitFactor,
+    result.trades.filter(x=>x.netR>0).reduce((s,x)=>s+x.netR,0)/
+    Math.abs(result.trades.filter(x=>x.netR<0).reduce((s,x)=>s+x.netR,0)));
+});
+
+test('out-of-sample range rejects a start index without 220 warm-up candles',()=>{
+  assert.throws(()=>simulate(bars(),0,{startIndex:100,endIndex:224}),/Invalid backtest evaluation range/);
+});
