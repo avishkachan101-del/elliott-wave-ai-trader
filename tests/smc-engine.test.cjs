@@ -93,3 +93,18 @@ test('ATR is finite and positive for a non-zero range sample', () => {
 test('pivot detector rejects invalid depth', () => {
   assert.throws(()=>smc.confirmedPivots(flatBars(30),0),/positive integer/);
 });
+
+test('consecutive same-side pivots are normalized before classifying swing structure', () => {
+  const bars=flatBars(260);
+  const pivots=[
+    [230,'H',110],[235,'L',95],[240,'H',120],[245,'H',115],[250,'L',97]
+  ];
+  for(const [index,type,price] of pivots){
+    if(type==='H') bars[index]={...bars[index],high:price};
+    else bars[index]={...bars[index],low:price};
+  }
+  const report=smc.analyze(bars);
+  assert.equal(report.structure,'BULLISH');
+  assert.equal(report.swingHigh.price,120);
+  assert.equal(report.swingLow.price,97);
+});
