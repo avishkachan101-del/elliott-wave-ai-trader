@@ -165,8 +165,11 @@
       const groups=new Map();
       for(const item of candidates.filter(x=>x.direction===side)){
         const family=familyOf(item.id),prior=groups.get(family);
-        if(!prior||item.score>prior.score)groups.set(family,{family,score:item.score,items:[item]});
-        else if(item.score===prior.score)prior.items.push(item);
+        if(!prior)groups.set(family,{family,score:item.score,items:[item]});
+        else{
+          prior.items.push(item);
+          if(item.score>prior.score)prior.score=item.score;
+        }
       }
       // SMC and the legacy sweep detector may describe the same sweep; retain only the strongest structure evidence.
       const structure=groups.get('structure');
