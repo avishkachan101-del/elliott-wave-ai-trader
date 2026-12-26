@@ -66,9 +66,10 @@ function resizeTradingViewCharts(){
 }
 
 // Customer signal chart: Binance candles plus automatic Entry / SL / TP price lines.
-let signalChart=null,signalCandleSeries=null,signalChartResizeObserver=null,signalChartPriceLines=[],signalChartRefreshTimer=null;
+let signalChart=null,signalCandleSeries=null,signalChartResizeObserver=null,signalChartPriceLines=[],signalChartRefreshTimer=null,signalChartHasData=false,signalChartDataKey='';
 function initSignalChart(){
  const container=$('signal-tradingview-chart');if(!container||signalChart)return;
+ container.innerHTML='';
  if(!window.LightweightCharts||typeof window.LightweightCharts.createChart!=='function'){
   container.innerHTML='<div class="chart-loading">The live chart library could not load. Check your connection and refresh.</div>';return;
  }
@@ -91,14 +92,15 @@ function initSignalChart(){
   signalChartResizeObserver.observe(container);
  }
 }
-function setSignalChartBars(bars){
+function setSignalChartBars(bars,dataKey=''){
  if(!signalCandleSeries||!Array.isArray(bars)||!bars.length)return;
  const data=bars.map(bar=>({time:Math.floor(Number(bar.time)/1000),open:Number(bar.open),high:Number(bar.high),low:Number(bar.low),close:Number(bar.close)}))
   .filter(bar=>Number.isFinite(bar.time)&&Number.isFinite(bar.open)&&Number.isFinite(bar.high)&&Number.isFinite(bar.low)&&Number.isFinite(bar.close))
   .sort((a,b)=>a.time-b.time);
  if(!data.length)return;
  signalCandleSeries.setData(data);
- signalChart.timeScale().fitContent();
+ if(!signalChartHasData||dataKey!==signalChartDataKey)signalChart.timeScale().fitContent();
+ signalChartHasData=true;signalChartDataKey=dataKey;
 }
 function clearSignalChartPriceLines(){
  if(signalCandleSeries)signalChartPriceLines.forEach(line=>{try{signalCandleSeries.removePriceLine(line);}catch(e){}});
@@ -127,20 +129,21 @@ async function loadSignalChartData(){
  const container=$('signal-tradingview-chart');if(!container)return;
  initSignalChart();if(!signalChart||!signalCandleSeries)return;
  const mode=$('analysis-market')?.value||'spot',asset=($('analysis-asset')?.value||'BTCUSDT').trim().toUpperCase(),time=$('analysis-time')?.value||'15m';
- if(mode==='forex'){container.dataset.feed='unavailable';if(!signalChartBarsReady())container.innerHTML='<div class="chart-loading">Forex live candle data is not connected yet. No simulated chart or signal is shown.</div>';return;}
+ if(mode==='forex'){container.dataset.feed='unavailable';const note=container.parentElement.querySelector('.live-tv-note');if(note)note.textContent='Forex live candle data is not connected yet. No simulated chart or signal is shown.';return;}
  try{
   const base=mode==='futures'?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
   const response=await fetch(base+'?symbol='+encodeURIComponent(asset)+'&interval='+encodeURIComponent(time)+'&limit=500');
   if(!response.ok)throw Error('Binance returned HTTP '+response.status);
-  const rows=await response.json(),now=Date.now();
-  const bars=rows.filter(k=>Number(k[6])<now).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
-  setSignalChartBars(bars);container.dataset.feed='ready';
+  const rows=await response.json();
+  const bars=rows.map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
+  setSignalChartBars(bars,mode+'|'+asset+'|'+time);container.dataset.feed='ready';
+  const note=container.parentElement.querySelector('.live-tv-note');if(note)note.textContent='Chart candles use Binance market data and refresh automatically. Price lines are drawn from the generated signal plan; no exchange orders are placed.';
  }catch(error){
   console.warn('Signal chart data unavailable:',error);
-  if(!signalChartBarsReady())container.innerHTML='<div class="chart-loading">Could not load Binance candles: '+String(error.message).replace(/[<>]/g,'')+'</div>';
+  const note=container.parentElement.querySelector('.live-tv-note');if(note)note.textContent='Could not refresh Binance candles: '+String(error.message).replace(/[<>]/g,'');
  }
 }
-function signalChartBarsReady(){return Boolean(signalCandleSeries&&signalCandleSeries.data&&signalCandleSeries.data().length);}
+function signalChartBarsReady(){return signalChartHasData;}
 
 function buildTradePlan(bars,candidate){
  return window.WavePilotEngine?.buildTradePlan?.(bars,candidate)||null;
@@ -400,7 +403,7 @@ async function scanLiveCandles(){
   const base=mode==='futures'?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
   const url=base+'?symbol='+encodeURIComponent(asset)+'&interval='+encodeURIComponent(time)+'&limit=500';
   const response=await fetch(url);if(!response.ok)throw Error('Market data service returned HTTP '+response.status);
-  const raw=await response.json(),now=Date.now(),bars=raw.filter(k=>Number(k[6])<now).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));out.dataset.lastCandleTime=String(bars[bars.length-1]?.time||'');setSignalChartBars(bars);
+  const raw=await response.json(),now=Date.now(),bars=raw.filter(k=>Number(k[6])<now).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));out.dataset.lastCandleTime=String(bars[bars.length-1]?.time||'');
   // Fetch a higher timeframe independently; if unavailable, keep the primary scan usable and disclose the missing context.
   const higherMap={'1m':'5m','3m':'15m','5m':'30m','15m':'1h','30m':'2h','1h':'4h','2h':'1d','4h':'1d','6h':'1d','8h':'1d','12h':'1d','1d':'1w','3d':'1w','1w':'1M'};
   let higherTimeframeBars=null,higherTimeframeInterval=higherMap[time]||null,higherTimeframeError=null;
