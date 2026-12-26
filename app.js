@@ -258,12 +258,12 @@ async function toggleEntryAlerts(){
 }
 function updateSignalWidgets(plan,asset,time,mode,reason,currentPrice=null){
  applySignalPlanToChart(plan);
- const currentKey=plan&&plan.valid?asset+'|'+time+'|'+plan.direction:null;
+ const currentKey=plan&&plan.valid&&plan.triggerConfirmed?asset+'|'+time+'|'+plan.direction:null;
  if(alertEnabled&&currentKey&&currentKey!==previousAlertState){sendEntryAlert(plan.direction==='bullish'?'BUY ENTRY SETUP READY':'SELL ENTRY SETUP READY',asset+' · '+time+' · Estimated entry '+fmt(plan.entry)+' · SL '+fmt(plan.stop));}
  if(alertEnabled&&previousAlertState&&!currentKey&&plan&&!plan.valid&&plan.reasonType==='invalidation'&&plan.reason){sendEntryAlert('SETUP INVALIDATED',asset+' · '+time+' · '+plan.reason,'invalid');}
  previousAlertState=currentKey;
  const html='<div class="signal-context"><b>'+asset+'</b><span>'+time+' · '+(mode==='futures'?'Binance USDⓈ-M Futures':'Binance Spot')+'</span></div>'+renderTradePlan(plan,reason,currentPrice);
- if(plan&&plan.valid)window.WavePilotJournal?.trackSignal({symbol:asset,timeframe:time,market:mode,direction:plan.direction,entry:plan.entry,stop:plan.stop,tp1:plan.tp1,tp2:plan.tp2,tp3:plan.tp3});
+ if(plan&&plan.valid&&plan.triggerConfirmed)window.WavePilotJournal?.trackSignal({symbol:asset,timeframe:time,market:mode,direction:plan.direction,entry:plan.entry,stop:plan.stop,tp1:plan.tp1,tp2:plan.tp2,tp3:plan.tp3});
  const latest=$('signal-card'),history=$('signal-history'),dashboard=$('dashboard-trade-plan');
  if(latest){latest.className='signal-widget';latest.innerHTML=html;}
  if(history){history.className='signal-widget';history.innerHTML=html;}
