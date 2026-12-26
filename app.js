@@ -8,7 +8,7 @@ const fmt=n=>{const value=Number(n);if(!Number.isFinite(value))return '—';cons
 function marketMode(){return $('market-type')?.value||'spot';}
 function selectedAsset(){return $('asset')?.value||'BTCUSDT';}
 function selectedTime(){return $('timeframe')?.value||'1h';}
-function setOptions(select,values,preferred){if(!select)return;const old=select.value;select.innerHTML=values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');select.value=values.includes(old)?old:(values.includes(preferred)?preferred:values[0]);}
+function setOptions(select,values,preferred){if(!select)return;const old=select.value;const options=values.map(v=>'<option value="'+v+'"></option>').join('');if(select.tagName==='INPUT'){const list=$(select.getAttribute('list'));if(list)list.innerHTML=options;select.value=values.includes(old)?old:(values.includes(preferred)?preferred:(values[0]||''));return;}select.innerHTML=values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');select.value=values.includes(old)?old:(values.includes(preferred)?preferred:values[0]);}
 function syncAnalysisSelectors(){if($('analysis-market'))$('analysis-market').value=marketMode();setOptions($('analysis-asset'),currentAssets(),selectedAsset());setOptions($('analysis-time'),intervals,selectedTime());}
 function currentAssets(){const mode=marketMode();if(mode==='forex')return forexPairs;if(mode==='futures')return futureSymbols.length?futureSymbols:['BTCUSDT'];return spotSymbols.length?spotSymbols:['BTCUSDT'];}
 function syncMarketSelectors(){setOptions($('asset'),currentAssets(), 'BTCUSDT');syncAnalysisSelectors();}
@@ -347,10 +347,10 @@ async function scanLiveCandles(){
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));
 $('dashboard-trade-scan').addEventListener('click',()=>{showPage('signals');scanLiveCandles();});
-$('alert-toggle').addEventListener('click',toggleEntryAlerts);$('refresh').addEventListener('click',loadTradingView);$('asset').addEventListener('change',loadTradingView);$('timeframe').addEventListener('change',loadTradingView);
+$('alert-toggle').addEventListener('click',toggleEntryAlerts);$('refresh').addEventListener('click',loadTradingView);$('asset').addEventListener('change',()=>{const pair=$('asset').value.trim().toUpperCase();$('asset').value=pair;$('analysis-asset').value=pair;loadTradingView();});$('asset').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('asset').blur();}});$('timeframe').addEventListener('change',loadTradingView);
 $('market-type').addEventListener('change',()=>{syncMarketSelectors();loadTradingView();});
 $('analysis-market').addEventListener('change',()=>{const mode=$('analysis-market').value;$('market-type').value=mode;syncMarketSelectors();$('analysis-market').value=mode;loadTradingView();});
-$('analysis-asset').addEventListener('change',()=>{$('asset').value=$('analysis-asset').value;loadTradingView();});
+$('analysis-asset').addEventListener('change',()=>{const pair=$('analysis-asset').value.trim().toUpperCase();$('analysis-asset').value=pair;$('asset').value=pair;loadTradingView();});$('analysis-asset').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('analysis-asset').blur();}});
 $('analysis-time').addEventListener('change',()=>{$('timeframe').value=$('analysis-time').value;loadTradingView();});
 $('analyze-btn').addEventListener('click',()=>{showPage('analysis');scanLiveCandles();});
 $('analysis-run').addEventListener('click',scanLiveCandles);$('auto-scan-run').addEventListener('click',runAutomaticScan);$('calculate').addEventListener('click',calculateRisk);
