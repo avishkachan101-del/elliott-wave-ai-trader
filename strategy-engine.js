@@ -215,6 +215,7 @@
     const highVol=volatilityPct>=2.5;
     let selected=null,decision='WAIT',decisionReason='No strategy produced a qualifying closed-candle setup.';
     if(highVol){decisionReason='Volatility filter: ATR is '+volatilityPct.toFixed(2)+'% of price. Wait for conditions to normalize.';}
+    else if(bullScore===0&&bearScore===0){decisionReason='No strategy triggered on the latest closed candle. Wait for a qualifying setup.';}
     else if(!dominant||bullScore===bearScore){decisionReason='Bullish and bearish independent strategy families are tied. No trade selected.';}
     else if(opposing>=2||Math.max(bullScore,bearScore)-Math.min(bullScore,bearScore)<2){decisionReason='Independent strategy evidence is mixed or too close. No trade selected.';}
     else if(best&&Math.max(bullScore,bearScore)>=5&&agree>=2&&opposing<=1){
