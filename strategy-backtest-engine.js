@@ -84,7 +84,7 @@
       tp2Touches:trades.filter(t=>t.tp2Touched).length,
       averageMfeR:trades.length?trades.reduce((sum,t)=>sum+t.mfeR,0)/trades.length:null,
       averageMaeR:trades.length?trades.reduce((sum,t)=>sum+t.maeR,0)/trades.length:null
-    },candlesUsed:inputBars.length,method:'Walk-forward closed-candle scan; next-candle open entry; ATR stop from selector; TP3-only exit; same-candle stop priority; estimated round-trip fees; open trades excluded.'};
+    },candlesUsed:inputBars.length,evaluationStartIndex:startIndex,evaluationEndIndex:endIndex,method:'Walk-forward closed-candle scan; next-candle open entry; ATR stop from selector; TP3-only exit; same-candle stop priority; estimated round-trip fees; open trades excluded.'};
   }
   window.WavePilotStrategyBacktest={simulate};
   if(typeof module!=='undefined'&&module.exports)module.exports={simulate};
