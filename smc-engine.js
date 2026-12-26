@@ -45,9 +45,21 @@
   function analyze(input){
     const bars=validateBars(input),last=bars.length-1,cur=bars[last],prev=bars[last-1];
     const volatility=atr(bars),pivots=confirmedPivots(bars,3);
-    const highs=pivots.filter(p=>p.type==='H'),lows=pivots.filter(p=>p.type==='L');
+    // Normalize consecutive same-side pivots: retain only the more extreme swing
+    // until an opposite-side pivot confirms an alternating market structure.
+    const swings=[];
+    for(const pivot of pivots){
+      const prior=swings.at(-1);
+      if(prior&&prior.type===pivot.type){
+        const moreExtreme=pivot.type==='H'?pivot.price>prior.price:pivot.price<prior.price;
+        if(moreExtreme)swings[swings.length-1]=pivot;
+      }else swings.push(pivot);
+    }
+    const recentSwings=swings.slice(-4);
+    const highs=recentSwings.filter(p=>p.type==='H'),lows=recentSwings.filter(p=>p.type==='L');
     const h1=highs.at(-1)||null,h2=highs.at(-2)||null,l1=lows.at(-1)||null,l2=lows.at(-2)||null;
-    const structure=h1&&h2&&l1&&l2?
+    const alternating=recentSwings.length===4&&recentSwings.every((p,i)=>i===0||p.type!==recentSwings[i-1].type);
+    const structure=alternating&&h1&&h2&&l1&&l2?
       (h1.price>h2.price&&l1.price>l2.price?'BULLISH':
        h1.price<h2.price&&l1.price<l2.price?'BEARISH':'RANGE'):'UNKNOWN';
     const breakHigh=!!h1&&cur.close>h1.price&&prev.close<=h1.price;
