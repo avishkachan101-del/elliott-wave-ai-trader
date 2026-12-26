@@ -30,31 +30,17 @@ function loadTradingView(){
 function buildTradePlan(bars,candidate){
  return window.WavePilotEngine?.buildTradePlan?.(bars,candidate)||null;
 }
-function buildUnifiedTradePlan(report,bars,waveCandidate){
- const selector=report?.selector,selected=selector?.selected;
- const price=Number(report?.price),atr=Number(report?.atr);
- if(!selector||!['BUY','SELL'].includes(selector.decision)||!selected){
-  return {valid:false,reasonType:'strategy',reason:selector?.reason||'No sufficiently strong combined strategy setup is available. WAIT.',currentPrice:price,invalidation:null,invalidationLabel:'SETUP INVALIDATION'};
- }
- if(!(Number.isFinite(price)&&price>0&&Number.isFinite(atr)&&atr>0))
-  return {valid:false,reasonType:'risk',reason:'A valid ATR-based risk distance is unavailable. No trade plan was created.',currentPrice:price};
- if(selected.id==='elliott-wave'&&waveCandidate){
-  const wavePlan=buildTradePlan(bars,waveCandidate);
-  if(wavePlan?.valid)return {...wavePlan,invalidationLabel:'ELLIOTT IMPULSE INVALIDATION',strategy:selected.label,strategyScore:selected.score};
-  return wavePlan;
- }
- const bullish=selected.direction==='bullish',sign=bullish?1:-1,entry=price;
- const stop=entry-sign*atr*1.5,risk=Math.abs(entry-stop);
- if(!(risk>0&&Number.isFinite(risk)))return {valid:false,reasonType:'risk',reason:'The selected setup has no valid stop distance. WAIT.',currentPrice:price};
- const limitEntry=entry-sign*atr*.5,limitValid=bullish?limitEntry>stop:limitEntry<stop;
- const limitRisk=limitValid?Math.abs(limitEntry-stop):null;
- return {valid:true,direction:selected.direction,entry,stop,invalidation:stop,invalidationLabel:'SETUP INVALIDATION',
-  tp1:entry+sign*risk,tp2:entry+sign*risk*2,tp3:entry+sign*risk*3,
-  limitEntry:limitValid?limitEntry:null,limitStop:limitValid?stop:null,
-  limitTp1:limitValid?limitEntry+sign*limitRisk:null,limitTp2:limitValid?limitEntry+sign*limitRisk*2:null,
-  limitTp3:limitValid?limitEntry+sign*limitRisk*3:null,riskDistance:risk,atr,rr1:'1:1',rr2:'1:2',rr3:'1:3',
-  strategy:selected.label,strategyScore:selected.score,selectorReason:selector.reason,
-  note:'ATR-based research plan from the unified strategy selector. Not validated execution advice.'};
+function buildUnifiedTradePlan(report,bars,waveCandidate,higherTimeframeBars=null,market='spot',asset='BTCUSDT',time='15m'){
+ const price=Number(report?.price??bars?.[bars.length-1]?.close);
+ try{
+  const sequential=window.WavePilotSequential?.analyze?.({bars,higherBars:higherTimeframeBars,symbol:asset,timeframe:time,market});
+  if(sequential){
+   window.WavePilotSequential.lastReport=sequential;
+   if(sequential.plan)return {...sequential.plan,sequential,stages:sequential.stages,invalidation:sequential.plan.stop,invalidationLabel:'STRUCTURAL INVALIDATION',strategy:'Sequential Market Analysis',selectorReason:sequential.reason};
+   return {valid:false,reasonType:'strategy',reason:sequential.reason,currentPrice:price,sequential,stages:sequential.stages,decision:sequential.decision};
+  }
+ }catch(error){console.warn('Sequential analysis unavailable:',error);}
+ return {valid:false,reasonType:'strategy',reason:'Sequential analysis engine is unavailable. No limit order was generated.',currentPrice:price};
 }
 function displayMarketPrice(primary,secondary){const price=[primary,secondary].map(Number).find(value=>Number.isFinite(value)&&value>0);return price===undefined?'—':fmt(price);}
 function applyStrategyGate(plan,bars,mode,asset,time){
@@ -106,14 +92,14 @@ function applyStrategyGuard(out,mode,asset,time){
 }
 window.addEventListener('wavepilot:strategy-report',()=>{scanLiveCandles();});
 function renderTradePlan(plan,waitMessage,currentPrice=null){
- const waiting=!plan||!plan.valid;
- if(waiting){
+ const stages=Array.isArray(plan?.stages)?'<div class="sequential-stages"><h4>8-STEP MARKET ANALYSIS</h4>'+plan.stages.map(x=>'<div class="sequential-stage"><span class="stage-number">'+x.number+'</span><div><b>'+x.name+'</b><small>'+x.strategy+' · '+x.result+'</small><p>'+x.detail+'</p></div><em class="stage-status '+String(x.status).toLowerCase().replace(/[^a-z]+/g,'-')+'">'+x.status+'</em></div>').join('')+'</div>':'';
+ if(!plan||!plan.valid){
   const price=displayMarketPrice(currentPrice,plan?.currentPrice);
-  return '<section class="trade-plan unavailable wait-card"><div class="signal-hero"><span class="trade-plan-kicker">WAVEPILOT AI SIGNAL</span><h3><span class="wait-pulse"></span> WAIT</h3><p>No clear entry right now. Wait for the next confirmed setup.</p></div><div class="signal-level-grid"><div><small>LIVE PRICE</small><b>'+price+'</b></div></div></section>';
+  return '<section class="trade-plan unavailable limit-order-card"><div class="signal-hero"><span class="trade-plan-kicker">WAVEPILOT AI · PENDING ORDER PLANNER</span><h3>LIMIT ORDER</h3><p>NO SAFE DIRECTIONAL ORDER · '+(plan?.decision||'ANALYSIS REQUIRED')+'</p><p>'+String(plan?.reason||'A valid directional setup is not available on the latest closed candles.')+'</p></div><div class="signal-level-grid"><div><small>LIVE PRICE</small><b>'+price+'</b></div></div>'+stages+'<p class="trade-plan-note">No order is placed. The engine will not invent a BUY/SELL direction when structure is unclear.</p></section>';
  }
  const isLong=plan.direction==='bullish';
- const side=isLong?'BUY':'SELL';
- return '<section class="trade-plan '+(isLong?'long':'short')+'"><div class="signal-hero"><span class="trade-plan-kicker">WAVEPILOT AI SIGNAL</span><h3>'+(isLong?'▲ BUY':'▼ SELL')+'</h3><p>'+ (isLong?'Bullish setup confirmed by the signal engine.':'Bearish setup confirmed by the signal engine.')+'</p></div><div class="signal-level-grid"><div><small>ENTRY</small><b>'+fmt(plan.entry)+'</b></div><div class="level-stop"><small>STOP LOSS</small><b>'+fmt(plan.stop)+'</b></div><div class="level-target"><small>TAKE PROFIT 1</small><b>'+fmt(plan.tp1)+'</b></div><div class="level-target"><small>TAKE PROFIT 2</small><b>'+fmt(plan.tp2)+'</b></div><div class="level-target"><small>TAKE PROFIT 3</small><b>'+fmt(plan.tp3)+'</b></div></div><p class="trade-plan-note">AI analysis is an estimate, not a guaranteed result. Always manage your risk.</p></section>';
+ const headline=isLong?'BUY LIMIT':'SELL LIMIT';
+ return '<section class="trade-plan '+(isLong?'long':'short')+' limit-order-card"><div class="signal-hero"><span class="trade-plan-kicker">WAVEPILOT AI · PENDING ORDER PLAN</span><h3>LIMIT ORDER</h3><p class="limit-order-side">'+headline+(plan.provisional?' · PROVISIONAL — CONFIRM BOS / CHoCH':' · STRUCTURE CONFIRMED')+'</p><p>Entry is planned at the selected pullback zone. This is a proposal only; no exchange order is sent.</p></div><div class="signal-level-grid"><div class="limit-entry-level"><small>LIMIT ENTRY</small><b>'+fmt(plan.limitEntry??plan.entry)+'</b></div><div class="level-stop"><small>STOP LOSS</small><b>'+fmt(plan.limitStop??plan.stop)+'</b></div><div class="level-target"><small>TAKE PROFIT 1</small><b>'+fmt(plan.limitTp1??plan.tp1)+'</b></div><div class="level-target"><small>TAKE PROFIT 2</small><b>'+fmt(plan.limitTp2??plan.tp2)+'</b></div><div class="level-target"><small>TAKE PROFIT 3</small><b>'+fmt(plan.limitTp3??plan.tp3)+'</b></div></div><p class="trade-plan-note">Entry zone: '+(plan.zoneSource||'Market pullback')+' · '+(plan.zone?fmt(plan.zone.low)+' – '+fmt(plan.zone.high):'—')+' · Current price '+fmt(plan.currentPrice)+'. '+(plan.provisional?'This is a conditional setup; wait for structural confirmation before considering execution.':'Always verify spread, fees and risk before placing an order.')+'</p>'+stages+'</section>';
 }
 let alertEnabled=false,alertTimer=null,previousAlertState=null;
 function playAlertTone(kind='entry'){
@@ -311,7 +297,7 @@ async function scanLiveCandles(){
     if(higherTimeframeBars.length<100)throw Error('Not enough closed higher-timeframe candles');
    }catch(hError){higherTimeframeBars=null;higherTimeframeError=hError.message;console.warn('Higher-timeframe context unavailable:',hError);}
   }
-  let livePrice=null;const tickerUrls=mode==='futures'?['https://fapi.binance.com/fapi/v1/ticker/price?symbol='+encodeURIComponent(asset),'https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+encodeURIComponent(asset)]:['https://api.binance.com/api/v3/ticker/price?symbol='+encodeURIComponent(asset),'https://api.binance.com/api/v3/ticker/24hr?symbol='+encodeURIComponent(asset)];for(const tickerUrl of tickerUrls){try{const tickerResponse=await fetch(tickerUrl);if(!tickerResponse.ok)continue;const ticker=await tickerResponse.json();const parsed=Number(ticker.price??ticker.markPrice??ticker.lastPrice);if(Number.isFinite(parsed)&&parsed>0){livePrice=parsed;break;}}catch(tickerError){console.warn('Market ticker endpoint unavailable:',tickerError);}}if(!(Number.isFinite(Number(livePrice))&&Number(livePrice)>0)){const candleClose=Number(bars[bars.length-1]?.close);livePrice=Number.isFinite(candleClose)&&candleClose>0?candleClose:null;}const analysisStyle=$('analysis-style')?.value||'conservative';const result=window.WavePilotEngine.analyze(bars,{style:analysisStyle,higherTimeframeBars}),candidate=result.candidate;const strategyReport=window.WavePilotStrategies?.analyze?.(bars,result)||null;const strategyMarket=mode==='futures'?'futures':'spot';if(strategyReport)window.WavePilotStrategies.lastReport={report:strategyReport,market:strategyMarket,symbol:asset,interval:time,scannedAt:Date.now()};const unifiedPlan=buildUnifiedTradePlan(strategyReport,bars,candidate);const comparisonHtml=renderWaveComparison(result.comparison,result.candidates);
+  let livePrice=null;const tickerUrls=mode==='futures'?['https://fapi.binance.com/fapi/v1/ticker/price?symbol='+encodeURIComponent(asset),'https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+encodeURIComponent(asset)]:['https://api.binance.com/api/v3/ticker/price?symbol='+encodeURIComponent(asset),'https://api.binance.com/api/v3/ticker/24hr?symbol='+encodeURIComponent(asset)];for(const tickerUrl of tickerUrls){try{const tickerResponse=await fetch(tickerUrl);if(!tickerResponse.ok)continue;const ticker=await tickerResponse.json();const parsed=Number(ticker.price??ticker.markPrice??ticker.lastPrice);if(Number.isFinite(parsed)&&parsed>0){livePrice=parsed;break;}}catch(tickerError){console.warn('Market ticker endpoint unavailable:',tickerError);}}if(!(Number.isFinite(Number(livePrice))&&Number(livePrice)>0)){const candleClose=Number(bars[bars.length-1]?.close);livePrice=Number.isFinite(candleClose)&&candleClose>0?candleClose:null;}const analysisStyle=$('analysis-style')?.value||'conservative';const result=window.WavePilotEngine.analyze(bars,{style:analysisStyle,higherTimeframeBars}),candidate=result.candidate;const strategyReport=window.WavePilotStrategies?.analyze?.(bars,result)||null;const strategyMarket=mode==='futures'?'futures':'spot';if(strategyReport)window.WavePilotStrategies.lastReport={report:strategyReport,market:strategyMarket,symbol:asset,interval:time,scannedAt:Date.now()};const unifiedPlan=buildUnifiedTradePlan(strategyReport,bars,candidate,higherTimeframeBars,mode,asset,time);const comparisonHtml=renderWaveComparison(result.comparison,result.candidates);
   summary.className='panel';summary.innerHTML='<div class="analysis-result"><h3>'+asset+' · '+time+' · Binance '+(mode==='futures'?'USDⓈ-M Futures':'Spot')+'</h3><p>Market candles loaded: '+result.barCount+' · Confirmed swing pivots: '+result.pivotCount+' · Last candle: '+new Date(result.updatedAt).toLocaleString()+'</p><p>Data source: Binance public '+(mode==='futures'?'USDⓈ-M Futures':'Spot')+' candles. Only completed candles are used; the still-forming candle is excluded.</p><p>Higher-timeframe context: '+(result.multiTimeframe?(result.multiTimeframe.bullish.trend.toUpperCase()+' on '+higherTimeframeInterval+' · '+(candidate?(candidate.higherTimeframe.aligned?'aligned with this count':candidate.higherTimeframe.conflict?'conflicts with this count':'mixed / neutral'):'context checked')):(higherTimeframeError?'unavailable ('+higherTimeframeError+')':'not configured for this interval'))+'.</p></div>';
   if(!candidate){const reason='No valid five-wave Elliott count was found. The unified strategy selector is checking the other independent strategies.';updateSignalWidgets(unifiedPlan,asset,time,mode,unifiedPlan?.valid?null:reason,livePrice);out.className='panel';out.innerHTML=renderTradePlan(unifiedPlan,reason,livePrice)+comparisonHtml+'<div class="empty-state"><b>No valid overall five-wave Elliott candidate found.</b><br>The strongest independent strategy setup may still be considered by the unified selector. If confluence is weak or conflicting, the result remains WAIT.</div>';return;}
   const correction=result.correction,p=candidate.points,f=candidate.fib;const waveMapHtml=renderWaveMap(bars,candidate,correction);const tradePlan=unifiedPlan;updateSignalWidgets(tradePlan,asset,time,mode,tradePlan?.valid?null:strategyReport?.selector?.reason,livePrice);
