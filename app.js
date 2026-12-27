@@ -76,51 +76,74 @@ function initCoinPairPicker(inputId,peerId){
  search.addEventListener('input',render);
  document.addEventListener('click',e=>{if(!host.contains(e.target))close();});
 }
-function tvSymbol(){const mode=marketMode(),asset=selectedAsset();if(mode==='forex')return tvForex[asset]||'FX:'+asset;return (mode==='futures'?'BINANCE:':'BINANCE:')+asset;}
-function loadTradingView(){
- const ids=['tradingview-chart','signal-tradingview-chart'];
- const containers=ids.map(id=>({id,container:$(id)})).filter(item=>item.container);
+function tvSymbol(){const mode=marketMode(),asset=selectedAsset();if(mode==='forex')return tvForex[asset]||'FX:'+asset;return 'BINANCE:'+asset;}
+let wavePilotChartLib=null, wavePilotChartPromise=null, wavePilotCharts=Object.create(null);
+let activeChartPlan=null,activeChartPlanType='market',activeChartMeta=null,activeChartLines=Object.create(null);
+function loadLightweightCharts(){
+ if(window.LightweightCharts)return Promise.resolve(window.LightweightCharts);
+ if(!wavePilotChartPromise)wavePilotChartPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js';script.onload=()=>resolve(window.LightweightCharts);script.onerror=()=>reject(Error('Chart library could not load'));document.head.appendChild(script);});
+ return wavePilotChartPromise;
+}
+function chartLevels(){
+ const p=activeChartPlan;if(!p||!p.valid)return [];
+ const limit=activeChartPlanType==='limit';
+ const entry=Number(limit?p.limitEntry:p.entry),stop=Number(limit?(p.limitStop??p.stop):p.stop);
+ const t1=Number(limit?p.limitTp1:p.tp1),t2=Number(limit?p.limitTp2:p.tp2),t3=Number(limit?p.limitTp3:p.tp3);
+ if(![entry,stop,t1,t2,t3].every(v=>Number.isFinite(v)&&v>0))return [];
+ return [{key:'sl',title:'STOP LOSS',price:stop,color:'#f16d7a'},{key:'entry',title:limit?'LIMIT ENTRY':'MARKET ENTRY',price:entry,color:'#60a5fa'},{key:'tp1',title:'TP1',price:t1,color:'#20c997'},{key:'tp2',title:'TP2',price:t2,color:'#20c997'},{key:'tp3',title:'TP3',price:t3,color:'#20c997'}];
+}
+function applyChartPriceLines(id){
+ const item=wavePilotCharts[id];if(!item)return;
+ (activeChartLines[id]||[]).forEach(line=>{try{item.series.removePriceLine(line);}catch(e){}});
+ activeChartLines[id]=[];
+ chartLevels().forEach(level=>{const line=item.series.createPriceLine({price:level.price,color:level.color,lineWidth:2,lineStyle:0,axisLabelVisible:true,title:level.title});activeChartLines[id].push(line);});
+ const controls=document.querySelector('[data-level-controls="'+id+'"]');
+ if(controls){const limitAvailable=!!(activeChartPlan?.valid&&Number(activeChartPlan.limitEntry)>0&&Number(activeChartPlan.limitStop)>0&&Number(activeChartPlan.limitTp1)>0&&Number(activeChartPlan.limitTp2)>0&&Number(activeChartPlan.limitTp3)>0);
+ controls.querySelectorAll('[data-plan-type]').forEach(btn=>{btn.classList.toggle('active',btn.dataset.planType===activeChartPlanType);btn.disabled=btn.dataset.planType==='limit'&&!limitAvailable;});
+ const note=controls.querySelector('.chart-level-status');if(note)note.textContent=activeChartPlan?.valid?(activeChartPlanType==='limit'?(limitAvailable?'LIMIT ORDER LEVELS':'Limit levels unavailable for this signal'):'MARKET ORDER LEVELS'):'Generate a valid signal to display trade levels';}
+}
+function setChartTradePlan(plan,type='market',meta=null){
+ activeChartPlan=plan?.valid?plan:null;activeChartPlanType=type==='limit'?'limit':'market';activeChartMeta=meta;
+ Object.keys(wavePilotCharts).forEach(applyChartPriceLines);
+}
+function addChartLevelControls(id,container){
+ if(document.querySelector('[data-level-controls="'+id+'"]'))return;
+ const controls=document.createElement('div');controls.className='chart-level-controls';controls.dataset.levelControls=id;
+ controls.innerHTML='<div class="chart-level-heading"><b>TRADE LEVELS</b><span class="chart-level-status">Generate a valid signal to display trade levels</span></div><div class="chart-level-buttons"><button type="button" data-plan-type="market" class="active">Market Order</button><button type="button" data-plan-type="limit">Limit Order</button></div>';
+ controls.addEventListener('click',e=>{const btn=e.target.closest('[data-plan-type]');if(!btn||btn.disabled)return;activeChartPlanType=btn.dataset.planType;Object.keys(wavePilotCharts).forEach(applyChartPriceLines);});
+ container.parentElement.insertBefore(controls,container);
+}
+function chartInterval(){return tvIntervals[selectedTime()]||'60';}
+async function loadTradingView(){
+ const ids=['tradingview-chart','signal-tradingview-chart'],containers=ids.map(id=>({id,container:$(id)})).filter(x=>x.container);
  if(!containers.length)return;
- const asset=selectedAsset(),time=selectedTime(),symbol=tvSymbol(),interval=tvIntervals[time]||'60';
+ const asset=selectedAsset(),time=selectedTime(),mode=marketMode(),generation=++tvLoadGeneration;
  if($('analysis-asset'))$('analysis-asset').value=asset;
  if($('analysis-time')){$('analysis-time').value=time;$('analysis-time')._refreshChoicePicker?.();}
- const generation=++tvLoadGeneration;
- containers.forEach(({id,container})=>{
-  container.innerHTML='<div class="chart-loading">Connecting to TradingView…</div>';
-  if(tvWidgets[id]){try{tvWidgets[id].remove();}catch(e){}delete tvWidgets[id];}
- });
- if(!tvScriptPromise)tvScriptPromise=new Promise((resolve,reject)=>{
-  if(window.TradingView){resolve();return;}
-  const s=document.createElement('script');s.src='https://s3.tradingview.com/tv.js';
-  s.onload=resolve;s.onerror=()=>reject(Error('TradingView could not load'));
-  document.head.appendChild(s);
- });
- tvScriptPromise.then(()=>{
+ containers.forEach(({id,container})=>{addChartLevelControls(id,container);container.innerHTML='<div class="chart-loading">Loading live market candles…</div>';if(wavePilotCharts[id]){try{wavePilotCharts[id].chart.remove();}catch(e){}delete wavePilotCharts[id];delete activeChartLines[id];}});
+ if(mode==='forex'){containers.forEach(({container})=>container.innerHTML='<div class="chart-loading">Forex chart data requires a connected licensed OHLC provider. No simulated prices are displayed.</div>');return;}
+ try{
+  const [L]=await Promise.all([loadLightweightCharts()]);
+  if(generation!==tvLoadGeneration)return;
+  const base=mode==='futures'?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
+  const response=await fetch(base+'?symbol='+encodeURIComponent(asset)+'&interval='+encodeURIComponent(time)+'&limit=500');
+  if(!response.ok)throw Error('Market data service returned HTTP '+response.status);
+  const rows=await response.json(),now=Date.now();
+  const candles=rows.filter(k=>Number(k[6])<now).map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
+  if(!candles.length)throw Error('No completed market candles were returned');
   if(generation!==tvLoadGeneration)return;
   containers.forEach(({id,container})=>{
    if(!container.isConnected)return;
-   try{
-    container.innerHTML='';
-    tvWidgets[id]=new TradingView.widget({
-     autosize:true,symbol,interval,timezone:'Etc/UTC',theme:'dark',style:'1',locale:'en',
-     enable_publishing:false,allow_symbol_change:true,hide_top_toolbar:false,hide_legend:false,
-     save_image:false,container_id:id,studies:[],withdateranges:true,enable_scroll:true,
-     enable_zoom:true,enabled_features:['mouse_wheel_scale','axis_pressed_mouse_move']
-    });
-   }catch(error){
-    container.innerHTML='<div class="chart-loading">TradingView chart could not initialize. Retry after checking your connection.</div>';
-    console.warn('TradingView widget initialization failed for '+id,error);
-   }
+   container.innerHTML='';
+   const chart=L.createChart(container,{width:container.clientWidth||900,height:420,layout:{background:{type:'solid',color:'#0b1220'},textColor:'#9aabc3'},grid:{vertLines:{color:'#1d2a3d'},horzLines:{color:'#1d2a3d'}},rightPriceScale:{borderColor:'#334155'},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false},crosshair:{mode:L.CrosshairMode.Normal},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true},handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true}});
+   const series=chart.addCandlestickSeries({upColor:'#20c997',downColor:'#f16d7a',borderUpColor:'#20c997',borderDownColor:'#f16d7a',wickUpColor:'#20c997',wickDownColor:'#f16d7a',priceLineVisible:true,lastValueVisible:true});
+   series.setData(candles);chart.timeScale().fitContent();
+   wavePilotCharts[id]={chart,series,asset,time,mode};applyChartPriceLines(id);
+   if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>{if(container.isConnected)chart.applyOptions({width:container.clientWidth||900});});ro.observe(container);wavePilotCharts[id].resizeObserver=ro;}
   });
- }).catch(error=>{
-  if(generation!==tvLoadGeneration)return;
-  containers.forEach(({container})=>container.innerHTML='<div class="chart-loading">TradingView could not load. Check your connection and retry.</div>');
-  console.warn('TradingView script unavailable:',error);
- });
+ }catch(error){if(generation!==tvLoadGeneration)return;containers.forEach(({container})=>container.innerHTML='<div class="chart-loading">Live chart unavailable: '+String(error.message||error)+'</div>');console.warn('WavePilot chart error:',error);}
 }
-function resizeTradingViewCharts(){
- Object.values(tvWidgets).forEach(widget=>{if(widget&&typeof widget.resize==='function')try{widget.resize();}catch(e){}});
-}
+function resizeTradingViewCharts(){Object.values(wavePilotCharts).forEach(item=>{if(item?.chart&&item.chart.resize){const node=item.chart.chartElement?.();if(node)item.chart.resize(node.clientWidth||900,420);}});}
 function buildTradePlan(bars,candidate){
  return window.WavePilotEngine?.buildTradePlan?.(bars,candidate)||null;
 }
@@ -199,6 +222,8 @@ function applyStrategyGuard(out,mode,asset,time){
  out.prepend(notice);
 }
 window.addEventListener('wavepilot:strategy-report',()=>{scanLiveCandles();});
+window.addEventListener('wavepilot:order-preview',event=>{const plan=event.detail;setChartTradePlan(plan, 'limit',{asset:$('order-symbol')?.value,mode:$('order-market')?.value,time:selectedTime()});});
+
 function renderTradePlan(plan,waitMessage,currentPrice=null){
  const waiting=!plan||!plan.valid;
  if(waiting){
@@ -234,6 +259,7 @@ function updateSignalWidgets(plan,asset,time,mode,reason,currentPrice=null){
  if(alertEnabled&&previousAlertState&&!currentKey&&plan&&!plan.valid&&plan.reasonType==='invalidation'&&plan.reason){sendEntryAlert('SETUP INVALIDATED',asset+' · '+time+' · '+plan.reason,'invalid');}
  previousAlertState=currentKey;
  const html='<div class="signal-context"><b>'+asset+'</b><span>'+time+' · '+(mode==='futures'?'Binance USDⓈ-M Futures':'Binance Spot')+'</span></div>'+renderTradePlan(plan,reason,currentPrice);
+ setChartTradePlan(plan,'market',{asset,time,mode});
  if(plan&&plan.valid)window.WavePilotJournal?.trackSignal({symbol:asset,timeframe:time,market:mode,direction:plan.direction,entry:plan.entry,stop:plan.stop,tp1:plan.tp1,tp2:plan.tp2,tp3:plan.tp3});
  const latest=$('signal-card'),history=$('signal-history'),dashboard=$('dashboard-trade-plan');
  if(latest){latest.className='signal-widget';latest.innerHTML=html;}
