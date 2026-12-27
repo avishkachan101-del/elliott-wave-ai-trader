@@ -656,3 +656,18 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 .pair-picker-list::-webkit-scrollbar{width:6px}
 .pair-picker-list::-webkit-scrollbar-thumb{background:#344d6b;border-radius:8px}
 @media(max-width:430px){.pair-picker-menu{max-height:340px}.pair-picker-list{max-height:210px}}
+
+
+/* Market and timeframe selectors use the same polished dropdown as Coin Pairs */
+.market-control-box:has(#market-type),.market-control-box:has(#timeframe),
+.signal-controls .control-box:has(#analysis-market),.signal-controls .control-box:has(#analysis-time){position:relative}
+.picker-native-select{display:none!important}
+.pair-picker-trigger{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;min-height:40px;
+ padding:0 11px;border-radius:8px;border:1px solid rgba(112,145,184,.34);
+ background:#0a1524;color:#eff6ff;font-size:12px;font-weight:750;text-align:left;cursor:pointer
+}
+.pair-picker-trigger::after{content:"⌄";color:#9db6d3;font-size:17px;font-weight:500}
+.pair-picker-trigger:hover,.pair-picker-trigger[aria-expanded="true"]{border-color:#42d5aa;box-shadow:0 0 0 3px rgba(45,212,160,.1)}
+.choice-picker-menu .pair-picker-list{max-height:260px}
+.choice-picker-menu .pair-picker-option{min-height:40px}
