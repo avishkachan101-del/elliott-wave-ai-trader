@@ -3,12 +3,12 @@ const intervals = ['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d
 const forexPairs = ['EURUSD','GBPUSD','USDJPY','USDCHF','USDCAD','AUDUSD','NZDUSD','EURGBP','EURJPY','EURCHF','EURAUD','EURNZD','EURCAD','GBPJPY','GBPCHF','GBPAUD','GBPCAD','GBPNZD','AUDJPY','AUDCAD','AUDCHF','AUDNZD','CADJPY','CADCHF','NZDJPY','NZDCAD','NZDCHF','USDTRY','USDZAR','USDMXN','USDSEK','USDNOK','USDPLN'];
 const tvForex = {EURUSD:'FX:EURUSD',GBPUSD:'FX:GBPUSD',USDJPY:'FX:USDJPY',USDCHF:'FX:USDCHF',USDCAD:'FX:USDCAD',AUDUSD:'FX:AUDUSD',NZDUSD:'FX:NZDUSD',EURGBP:'FX:EURGBP',EURJPY:'FX:EURJPY',EURCHF:'FX:EURCHF',EURAUD:'FX:EURAUD',EURNZD:'FX:EURNZD',EURCAD:'FX:EURCAD',GBPJPY:'FX:GBPJPY',GBPCHF:'FX:GBPCHF',GBPAUD:'FX:GBPAUD',GBPCAD:'FX:GBPCAD',GBPNZD:'FX:GBPNZD',AUDJPY:'FX:AUDJPY',AUDCAD:'FX:AUDCAD',AUDCHF:'FX:AUDCHF',AUDNZD:'FX:AUDNZD',CADJPY:'FX:CADJPY',CADCHF:'FX:CADCHF',NZDJPY:'FX:NZDJPY',NZDCAD:'FX:NZDCAD',NZDCHF:'FX:NZDCHF',USDTRY:'FX_IDC:USDTRY',USDZAR:'FX_IDC:USDZAR',USDMXN:'FX_IDC:USDMXN',USDSEK:'FX:USDSEK',USDNOK:'FX:USDNOK',USDPLN:'FX:USDPLN'};
 const tvIntervals = {'1m':'1','3m':'3','5m':'5','15m':'15','30m':'30','1h':'60','2h':'120','4h':'240','6h':'360','8h':'480','12h':'720','1d':'D','3d':'3D','1w':'W','1M':'M'};
-let tvWidget=null,tvScriptPromise=null,spotSymbols=[],futureSymbols=[];
+const tvWidgets=Object.create(null);let tvLoadGeneration=0,tvScriptPromise=null,spotSymbols=[],futureSymbols=[];
 const fmt=n=>{const value=Number(n);if(!Number.isFinite(value))return '—';const abs=Math.abs(value);const digits=abs>=1000?2:abs>=1?4:abs>=0.01?8:10;return value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:digits});};
 function marketMode(){return $('market-type')?.value||'spot';}
 function selectedAsset(){return $('asset')?.value||'BTCUSDT';}
 function selectedTime(){return $('timeframe')?.value||'1h';}
-function setOptions(select,values,preferred){if(!select)return;const old=select.value;select.innerHTML=values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');select.value=values.includes(old)?old:(values.includes(preferred)?preferred:values[0]);}
+function setOptions(select,values,preferred){if(!select)return;const old=select.value;const options=values.map(v=>'<option value="'+v+'"></option>').join('');if(select.tagName==='INPUT'){const list=$(select.getAttribute('list'));if(list)list.innerHTML=options;select.value=values.includes(old)?old:(values.includes(preferred)?preferred:(values[0]||''));return;}select.innerHTML=values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');select.value=values.includes(old)?old:(values.includes(preferred)?preferred:values[0]);}
 function syncAnalysisSelectors(){if($('analysis-market'))$('analysis-market').value=marketMode();setOptions($('analysis-asset'),currentAssets(),selectedAsset());setOptions($('analysis-time'),intervals,selectedTime());}
 function currentAssets(){const mode=marketMode();if(mode==='forex')return forexPairs;if(mode==='futures')return futureSymbols.length?futureSymbols:['BTCUSDT'];return spotSymbols.length?spotSymbols:['BTCUSDT'];}
 function syncMarketSelectors(){setOptions($('asset'),currentAssets(), 'BTCUSDT');syncAnalysisSelectors();}
@@ -21,11 +21,48 @@ async function loadExchangeSymbols(){
 }
 function tvSymbol(){const mode=marketMode(),asset=selectedAsset();if(mode==='forex')return tvForex[asset]||'FX:'+asset;return (mode==='futures'?'BINANCE:':'BINANCE:')+asset;}
 function loadTradingView(){
- const container=$('tradingview-chart');if(!container)return;
- const asset=selectedAsset(),time=selectedTime();if($('analysis-asset'))$('analysis-asset').value=asset;if($('analysis-time'))$('analysis-time').value=time;
- container.innerHTML='<div class="chart-loading">Connecting to TradingView…</div>';if(tvWidget){try{tvWidget.remove();}catch(e){}tvWidget=null;}
- if(!tvScriptPromise)tvScriptPromise=new Promise((resolve,reject)=>{if(window.TradingView){resolve();return;}const s=document.createElement('script');s.src='https://s3.tradingview.com/tv.js';s.onload=resolve;s.onerror=()=>reject(Error('TradingView could not load'));document.head.appendChild(s);});
- tvScriptPromise.then(()=>{container.innerHTML='';tvWidget=new TradingView.widget({autosize:true,symbol:tvSymbol(),interval:tvIntervals[time]||'60',timezone:'Etc/UTC',theme:'dark',style:'1',locale:'en',enable_publishing:false,allow_symbol_change:true,hide_top_toolbar:false,hide_legend:false,save_image:false,container_id:'tradingview-chart',studies:[],withdateranges:true,enable_scroll:true,enable_zoom:true,enabled_features:['mouse_wheel_scale','axis_pressed_mouse_move']});}).catch(()=>container.innerHTML='<div class="chart-loading">TradingView could not load. Check your connection and retry.</div>');
+ const ids=['tradingview-chart','signal-tradingview-chart'];
+ const containers=ids.map(id=>({id,container:$(id)})).filter(item=>item.container);
+ if(!containers.length)return;
+ const asset=selectedAsset(),time=selectedTime(),symbol=tvSymbol(),interval=tvIntervals[time]||'60';
+ if($('analysis-asset'))$('analysis-asset').value=asset;
+ if($('analysis-time'))$('analysis-time').value=time;
+ const generation=++tvLoadGeneration;
+ containers.forEach(({id,container})=>{
+  container.innerHTML='<div class="chart-loading">Connecting to TradingView…</div>';
+  if(tvWidgets[id]){try{tvWidgets[id].remove();}catch(e){}delete tvWidgets[id];}
+ });
+ if(!tvScriptPromise)tvScriptPromise=new Promise((resolve,reject)=>{
+  if(window.TradingView){resolve();return;}
+  const s=document.createElement('script');s.src='https://s3.tradingview.com/tv.js';
+  s.onload=resolve;s.onerror=()=>reject(Error('TradingView could not load'));
+  document.head.appendChild(s);
+ });
+ tvScriptPromise.then(()=>{
+  if(generation!==tvLoadGeneration)return;
+  containers.forEach(({id,container})=>{
+   if(!container.isConnected)return;
+   try{
+    container.innerHTML='';
+    tvWidgets[id]=new TradingView.widget({
+     autosize:true,symbol,interval,timezone:'Etc/UTC',theme:'dark',style:'1',locale:'en',
+     enable_publishing:false,allow_symbol_change:true,hide_top_toolbar:false,hide_legend:false,
+     save_image:false,container_id:id,studies:[],withdateranges:true,enable_scroll:true,
+     enable_zoom:true,enabled_features:['mouse_wheel_scale','axis_pressed_mouse_move']
+    });
+   }catch(error){
+    container.innerHTML='<div class="chart-loading">TradingView chart could not initialize. Retry after checking your connection.</div>';
+    console.warn('TradingView widget initialization failed for '+id,error);
+   }
+  });
+ }).catch(error=>{
+  if(generation!==tvLoadGeneration)return;
+  containers.forEach(({container})=>container.innerHTML='<div class="chart-loading">TradingView could not load. Check your connection and retry.</div>');
+  console.warn('TradingView script unavailable:',error);
+ });
+}
+function resizeTradingViewCharts(){
+ Object.values(tvWidgets).forEach(widget=>{if(widget&&typeof widget.resize==='function')try{widget.resize();}catch(e){}});
 }
 function buildTradePlan(bars,candidate){
  return window.WavePilotEngine?.buildTradePlan?.(bars,candidate)||null;
@@ -153,7 +190,7 @@ function calculateRisk(){
  $('risk-output').innerHTML='<span>Risk amount</span><strong>$'+fmt(amount)+'</strong><span>Stop distance</span><strong>'+fmt(Math.abs(entry-stop))+'</strong><span>Position quantity</span><strong>'+qty.toFixed(6)+' units</strong><small>Illustrative calculation excluding fees, slippage, leverage, lot sizes and contract specifications. Verify with your exchange before use.</small>';
  $('risk-preview').textContent='$'+fmt(amount);$('risk-preview-pct').textContent=risk.toFixed(2)+'%';$('balance-preview').textContent='$'+fmt(bal);$('risk-metric').textContent=risk.toFixed(1)+'%';
 }
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));const labels={overview:'Overview',analysis:'Wave Analysis',signals:'Trading Signals','signal-tracker':'Signal Tracker',backtesting:'Performance & Tests','order-planner':'Limit Order Planner',risk:'Risk Manager',plans:'Plans & Billing',settings:'Settings'};$('page-title').textContent=labels[id]||'Overview';if(id==='overview')setTimeout(()=>{if(tvWidget&&tvWidget.resize)try{tvWidget.resize()}catch(e){}},100);}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));const labels={overview:'Overview',analysis:'Wave Analysis',signals:'Trading Signals','signal-tracker':'Signal Tracker',backtesting:'Performance & Tests','order-planner':'Limit Order Planner',risk:'Risk Manager',plans:'Plans & Billing',settings:'Settings'};$('page-title').textContent=labels[id]||'Overview';if(id==='overview'||id==='signals')setTimeout(resizeTradingViewCharts,150);}
 
 let autoScanRunning=false;
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -324,12 +361,12 @@ async function scanLiveCandles(){
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));
 $('dashboard-trade-scan').addEventListener('click',()=>{showPage('signals');scanLiveCandles();});
-$('alert-toggle').addEventListener('click',toggleEntryAlerts);$('refresh').addEventListener('click',loadTradingView);$('asset').addEventListener('change',loadTradingView);$('timeframe').addEventListener('change',loadTradingView);
+$('alert-toggle').addEventListener('click',toggleEntryAlerts);$('refresh').addEventListener('click',loadTradingView);$('asset').addEventListener('change',()=>{const pair=$('asset').value.trim().toUpperCase();$('asset').value=pair;$('analysis-asset').value=pair;loadTradingView();});$('asset').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('asset').blur();}});$('timeframe').addEventListener('change',loadTradingView);
 $('market-type').addEventListener('change',()=>{syncMarketSelectors();loadTradingView();});
 $('analysis-market').addEventListener('change',()=>{const mode=$('analysis-market').value;$('market-type').value=mode;syncMarketSelectors();$('analysis-market').value=mode;loadTradingView();});
-$('analysis-asset').addEventListener('change',()=>{$('asset').value=$('analysis-asset').value;loadTradingView();});
+$('analysis-asset').addEventListener('change',()=>{const pair=$('analysis-asset').value.trim().toUpperCase();$('analysis-asset').value=pair;$('asset').value=pair;loadTradingView();});$('analysis-asset').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('analysis-asset').blur();}});
 $('analysis-time').addEventListener('change',()=>{$('timeframe').value=$('analysis-time').value;loadTradingView();});
 $('analyze-btn').addEventListener('click',()=>{showPage('analysis');scanLiveCandles();});
 $('analysis-run').addEventListener('click',scanLiveCandles);$('auto-scan-run').addEventListener('click',runAutomaticScan);$('calculate').addEventListener('click',calculateRisk);
-window.addEventListener('resize',()=>{if(tvWidget&&tvWidget.resize)try{tvWidget.resize()}catch(e){}});
+window.addEventListener('resize',resizeTradingViewCharts);
 syncMarketSelectors();loadExchangeSymbols();loadTradingView();calculateRisk();
