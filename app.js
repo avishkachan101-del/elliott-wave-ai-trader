@@ -77,7 +77,7 @@ function initCoinPairPicker(inputId,peerId){
  document.addEventListener('click',e=>{if(!host.contains(e.target))close();});
 }
 function tvSymbol(){const mode=marketMode(),asset=selectedAsset();if(mode==='forex')return tvForex[asset]||'FX:'+asset;return 'BINANCE:'+asset;}
-let wavePilotChartLib=null, wavePilotChartPromise=null, wavePilotCharts=Object.create(null);
+let wavePilotChartLib=null, wavePilotChartPromise=null, wavePilotCharts=Object.create(null),wavePilotChartRefreshTimer=null;
 let activeChartPlan=null,activeChartPlanType='market',activeChartMeta=null,activeChartLines=Object.create(null);
 function loadLightweightCharts(){
  if(window.LightweightCharts)return Promise.resolve(window.LightweightCharts);
@@ -129,7 +129,7 @@ async function loadTradingView(){
   const response=await fetch(base+'?symbol='+encodeURIComponent(asset)+'&interval='+encodeURIComponent(time)+'&limit=500');
   if(!response.ok)throw Error('Market data service returned HTTP '+response.status);
   const rows=await response.json(),now=Date.now();
-  const candles=rows.filter(k=>Number(k[6])<now).map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
+  const candles=rows.map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
   if(!candles.length)throw Error('No completed market candles were returned');
   if(generation!==tvLoadGeneration)return;
   containers.forEach(({id,container})=>{
@@ -144,6 +144,20 @@ async function loadTradingView(){
  }catch(error){if(generation!==tvLoadGeneration)return;containers.forEach(({container})=>container.innerHTML='<div class="chart-loading">Live chart unavailable: '+String(error.message||error)+'</div>');console.warn('WavePilot chart error:',error);}
 }
 function resizeTradingViewCharts(){Object.values(wavePilotCharts).forEach(item=>{if(item?.chart&&item.chart.resize){const node=item.chart.chartElement?.();if(node)item.chart.resize(node.clientWidth||900,420);}});}
+if(wavePilotChartRefreshTimer)clearInterval(wavePilotChartRefreshTimer);wavePilotChartRefreshTimer=setInterval(refreshWavePilotChartCandles,15000);
+async function refreshWavePilotChartCandles(){
+ if(document.hidden)return;
+ const unique=new Map(Object.values(wavePilotCharts).map(item=>[item.mode+'|'+item.asset+'|'+item.time,item]));
+ for(const item of unique.values()){
+  try{
+   const base=item.mode==='futures'?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
+   const response=await fetch(base+'?symbol='+encodeURIComponent(item.asset)+'&interval='+encodeURIComponent(item.time)+'&limit=1');
+   if(!response.ok)continue;const rows=await response.json(),k=rows[0];if(!k)continue;
+   item.series.update({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])});
+  }catch(error){console.warn('Live candle refresh unavailable:',error);}
+ }
+}
+
 function buildTradePlan(bars,candidate){
  return window.WavePilotEngine?.buildTradePlan?.(bars,candidate)||null;
 }
