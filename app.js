@@ -236,7 +236,7 @@ function applyStrategyGuard(out,mode,asset,time){
  out.prepend(notice);
 }
 window.addEventListener('wavepilot:strategy-report',()=>{scanLiveCandles();});
-window.addEventListener('wavepilot:order-preview',event=>{const plan=event.detail;setChartTradePlan(plan, 'limit',{asset:$('order-symbol')?.value,mode:$('order-market')?.value,time:selectedTime()});});
+window.addEventListener('wavepilot:order-preview',event=>{const plan=event.detail,mode=$('order-market')?.value||marketMode(),asset=$('order-symbol')?.value?.trim().toUpperCase()||selectedAsset();if($('market-type')){$('market-type').value=mode;$('market-type')._refreshChoicePicker?.();}if($('analysis-market')){$('analysis-market').value=mode;$('analysis-market')._refreshChoicePicker?.();}syncMarketSelectors();if($('asset'))$('asset').value=asset;if($('analysis-asset'))$('analysis-asset').value=asset;setChartTradePlan(plan,'limit',{asset,mode,time:selectedTime()});loadTradingView();});
 
 function renderTradePlan(plan,waitMessage,currentPrice=null){
  const waiting=!plan||!plan.valid;
