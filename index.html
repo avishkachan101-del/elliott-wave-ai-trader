@@ -96,9 +96,9 @@
       <div class="section-intro"><h2>AI Trading Signal</h2><p></p></div>
             <div class="panel analysis-layout signal-controls"><div class="control-box"><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div class="control-box"><label>Coin Pairs</label><input id="analysis-asset" list="analysis-asset-options" value="BTCUSDT" autocomplete="off" spellcheck="false" readonly aria-haspopup="listbox" aria-expanded="false" title="Choose a coin pair"><datalist id="analysis-asset-options"><option value="BTCUSDT"></datalist></div><div class="control-box"><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div class="control-box"><label>Analysis style</label><select id="analysis-style" aria-label="Analysis style"><option value="conservative" selected>Conservative</option><option value="balanced">Balanced</option><option value="aggressive">Aggressive</option></select></div><button class="primary" id="analysis-run">Get AI Signal</button></div>
       <article class="panel live-tv-panel">
-        <div class="panel-head"><div><h3>Live TradingView Chart</h3><p>Automatically follows the selected market, instrument and timeframe above.</p></div><span class="tag">LIVE CHART</span></div>
+        <div class="panel-head"><div><h3>Live Market Chart</h3><p>Automatically follows the selected market, instrument and timeframe above.</p></div><span class="tag">LIVE CHART</span></div>
         <div id="signal-tradingview-chart" class="signal-tradingview-chart"><div class="chart-loading">Connecting to TradingView…</div></div>
-        <p class="live-tv-note">Chart display is provided by TradingView. AI analysis continues to use the connected market candle feed; the embedded chart itself is not read by the analysis engine.</p>
+        <p class="live-tv-note">Live Binance candlesticks with interactive zoom and pan. Generated Market or Limit order levels are overlaid directly on the chart.</p>
       </article>
       <div class="panel"><div class="panel-head"><div><h3>Latest scanner result</h3><p>Most recent result from the current browser session</p></div><span class="tag">LIVE SCAN</span></div><div id="signal-history" class="empty-state">No confirmed setup yet. Select a market and timeframe, then run Get AI Signal. If the market conditions are unclear or the setup does not meet the strategy rules, WavePilot will show WAIT instead of forcing a trade.</div></div>
       <article class="panel journal-panel">
@@ -212,11 +212,11 @@
   </main>
 </div>
 <script src="wave-engine.js?v=wave-engine-v3.2-path-audit-20261226"></script>
-<script src="app.js?v=market-timeframe-picker-20261227"></script>
+<script src="app.js?v=trade-level-chart-20261227"></script>
 <script src="smc-engine.js?v=smc-v1"></script>
 <script src="harmonic-engine.js?v=harmonic-engine-v1-20261226"></script>
 <script src="strategy-engine.js?v=harmonic-selector-20261226"></script>
-<script src="limit-order.js?v=limitpreview1"></script>
+<script src="limit-order.js?v=chart-levels-20261227"></script>
 <script src="signal-journal.js?v=manual-tracked-opusdt-20261223"></script>
 <script src="signal-tracker.js?v=auto-tracker-v2-20261226"></script>
 <script src="journal-review.js?v=timestamp-guard-20261223"></script>
