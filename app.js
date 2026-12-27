@@ -287,7 +287,7 @@ function calculateRisk(){
  $('risk-output').innerHTML='<span>Risk amount</span><strong>$'+fmt(amount)+'</strong><span>Stop distance</span><strong>'+fmt(Math.abs(entry-stop))+'</strong><span>Position quantity</span><strong>'+qty.toFixed(6)+' units</strong><small>Illustrative calculation excluding fees, slippage, leverage, lot sizes and contract specifications. Verify with your exchange before use.</small>';
  $('risk-preview').textContent='$'+fmt(amount);$('risk-preview-pct').textContent=risk.toFixed(2)+'%';$('balance-preview').textContent='$'+fmt(bal);$('risk-metric').textContent=risk.toFixed(1)+'%';
 }
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));const labels={overview:'Overview',analysis:'Wave Analysis',signals:'Trading Signals','signal-tracker':'Signal Tracker',backtesting:'Performance & Tests','order-planner':'Limit Order Planner',risk:'Risk Manager',plans:'Plans & Billing',settings:'Settings'};$('page-title').textContent=labels[id]||'Overview';if(id==='overview'||id==='signals')setTimeout(resizeTradingViewCharts,150);}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));const labels={overview:'Overview',analysis:'Wave Analysis',signals:'Trading Signals','signal-tracker':'Signal Tracker',opportunities:'Market Opportunities',backtesting:'Performance & Tests','order-planner':'Limit Order Planner',risk:'Risk Manager',plans:'Plans & Billing',settings:'Settings'};$('page-title').textContent=labels[id]||'Overview';if(id==='overview'||id==='signals')setTimeout(resizeTradingViewCharts,150);}
 
 let autoScanRunning=false;
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -344,6 +344,67 @@ async function runAutomaticScan(){
  finally{autoScanRunning=false;run.disabled=false;}
 }
 
+let opportunityScanRunning=false;
+function setOpportunityMode(mode){
+ const crypto=mode==='crypto';
+ document.querySelectorAll('[data-opportunity-mode]').forEach(button=>{
+  const active=button.dataset.opportunityMode===mode;
+  button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));
+ });
+ $('crypto-opportunities').hidden=!crypto;
+ $('forex-opportunities').hidden=crypto;
+}
+async function runOpportunityScan(){
+ if(opportunityScanRunning)return;
+ const market=$('opportunity-crypto-market').value,time=$('opportunity-timeframe').value,limit=Number($('opportunity-count').value)||10;
+ const status=$('opportunity-status'),results=$('opportunity-results'),button=$('opportunity-scan');
+ opportunityScanRunning=true;button.disabled=true;button.textContent='Scanning…';status.textContent='Loading live Binance market activity…';results.className='empty-state';results.textContent='Preparing eligible pairs…';
+ try{
+  const futures=market==='futures',tickerUrl=futures?'https://fapi.binance.com/fapi/v1/ticker/24hr':'https://api.binance.com/api/v3/ticker/24hr';
+  const tickerResponse=await fetch(tickerUrl);if(!tickerResponse.ok)throw Error('Binance ticker service HTTP '+tickerResponse.status);
+  const tickers=await tickerResponse.json();
+  const stableBases=new Set(['USDC','BUSD','TUSD','FDUSD','USDP','DAI','USDE','USDS','PYUSD','EUR','EURI','USTC','USDD','FRAX']);
+  const leveragedSuffixes=['UP','DOWN','BULL','BEAR'];
+  const eligible=tickers.filter(t=>{
+   if(!t.symbol?.endsWith('USDT'))return false;
+   const base=t.symbol.slice(0,-4);
+   return !stableBases.has(base)&&!leveragedSuffixes.some(s=>base.endsWith(s))&&Number(t.quoteVolume)>=5000000;
+  }).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,limit);
+  if(!eligible.length)throw Error('No sufficiently liquid USDT pairs were returned.');
+  const klineBase=futures?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
+  const ranked=[],errors=[];
+  results.className='';results.innerHTML='<p>Scanning '+eligible.length+' high-volume pairs with the WavePilot strategy engine…</p>';
+  for(let i=0;i<eligible.length;i++){
+   const ticker=eligible[i],symbol=ticker.symbol;
+   status.textContent='Analysing '+(i+1)+' / '+eligible.length+' · '+symbol+' · '+time;
+   try{
+    const response=await fetch(klineBase+'?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(time)+'&limit=220');
+    if(!response.ok)throw Error('Kline HTTP '+response.status);
+    const raw=await response.json(),bars=raw.filter(k=>Number(k[6])<Date.now()).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));
+    if(bars.length<100)throw Error('Not enough closed candles');
+    const wave=window.WavePilotEngine?.analyze?.(bars,{style:$('analysis-style')?.value||'conservative'});
+    const report=window.WavePilotStrategies?.analyze?.(bars,wave)||null;
+    const selector=report?.selector;
+    if(selector&&['BUY','SELL'].includes(selector.decision)&&selector.selected){
+     ranked.push({symbol,direction:selector.decision,score:Number(selector.selected.score)||0,strategy:selector.selected.label||selector.selected.id||'Strategy setup',price:bars[bars.length-1].close,change:Number(ticker.priceChangePercent)||0,volume:Number(ticker.quoteVolume)||0});
+    }
+   }catch(error){errors.push(symbol+': '+error.message);}
+   results.innerHTML='<p>Checked '+(i+1)+' / '+eligible.length+' pairs · '+ranked.length+' directional setup(s) found.</p>';
+   await wait(100);
+  }
+  ranked.sort((a,b)=>b.score-a.score||b.volume-a.volume);
+  status.textContent='Scan complete · '+eligible.length+' liquid pairs checked · '+ranked.length+' directional setup(s) · '+errors.length+' data issue(s).';
+  if(!ranked.length){
+   results.className='empty-state';results.textContent='No strong BUY or SELL setup was confirmed among the scanned pairs. WAIT is the correct result; no trade has been forced.';
+  }else{
+   results.className='';
+   results.innerHTML='<div class="opportunity-result-head"><b>TOP CURRENT OPPORTUNITIES</b><span>Ranked by strategy score</span></div><div class="opportunity-list">'+ranked.map((item,index)=>'<div class="opportunity-row"><span class="opportunity-rank">#'+(index+1)+'</span><div class="opportunity-symbol"><b>'+item.symbol+'</b><small>'+item.strategy+'</small></div><span class="opportunity-direction '+(item.direction==='BUY'?'buy':'sell')+'">'+item.direction+'</span><div class="opportunity-numbers"><b>'+fmt(item.price)+'</b><small>24h '+(item.change>=0?'+':'')+item.change.toFixed(2)+'%</small></div><span class="opportunity-score">'+item.score+'/100</span></div>').join('')+'</div><p class="opportunity-disclaimer">Strategy scores are heuristic rankings, not win probabilities. Review the pair in AI Trading Signal before considering any trade.</p>';
+  }
+  if(errors.length)results.innerHTML+='<p class="scan-errors">Data issues: '+errors.slice(0,5).join(' · ')+(errors.length>5?' · and '+(errors.length-5)+' more':'')+'</p>';
+ }catch(error){
+  status.textContent='Scan could not complete: '+error.message;results.className='empty-state';results.textContent='Live market scan unavailable. Check your connection and try again.';
+ }finally{opportunityScanRunning=false;button.disabled=false;button.textContent='Find Best Coins';}
+}
 function renderWaveComparison(comparison,candidates=[]){
  const card=(label,item)=>{
   if(!item)return '<article class="comparison-card unavailable"><h4>'+label+'</h4><b>No valid count found</b><p>No confirmed six-pivot impulse passed all four core Elliott rules at the available degrees.</p></article>';
@@ -464,6 +525,6 @@ $('analysis-market').addEventListener('change',()=>{const mode=$('analysis-marke
 $('analysis-asset').addEventListener('change',()=>{const pair=$('analysis-asset').value.trim().toUpperCase();$('analysis-asset').value=pair;$('asset').value=pair;loadTradingView();});$('analysis-asset').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('analysis-asset').blur();}});
 $('analysis-time').addEventListener('change',()=>{$('timeframe').value=$('analysis-time').value;loadTradingView();});
 $('analyze-btn').addEventListener('click',()=>{showPage('analysis');scanLiveCandles();});
-$('analysis-run').addEventListener('click',scanLiveCandles);$('auto-scan-run').addEventListener('click',runAutomaticScan);$('calculate').addEventListener('click',calculateRisk);
+$('analysis-run').addEventListener('click',scanLiveCandles);$('auto-scan-run').addEventListener('click',runAutomaticScan);$('calculate').addEventListener('click',calculateRisk);$('opportunity-scan').addEventListener('click',runOpportunityScan);document.querySelectorAll('[data-opportunity-mode]').forEach(button=>button.addEventListener('click',()=>setOpportunityMode(button.dataset.opportunityMode)));
 window.addEventListener('resize',resizeTradingViewCharts);
 initCoinPairPicker('asset','analysis-asset');initCoinPairPicker('analysis-asset','asset');initChoicePicker('market-type','MARKET');initChoicePicker('timeframe','TIMEFRAME');initChoicePicker('analysis-market','MARKET');initChoicePicker('analysis-time','TIMEFRAME');syncMarketSelectors();loadExchangeSymbols();loadTradingView();calculateRisk();
