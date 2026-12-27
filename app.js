@@ -21,6 +21,27 @@ async function loadExchangeSymbols(){
  }catch(e){console.warn('Could not refresh Binance instrument list:',e);syncMarketSelectors();}
 }
 
+
+function initChoicePicker(selectId,title){
+ const select=$(selectId);if(!select||select.dataset.choicePickerReady)return;
+ const host=select.closest('.market-control-box,.control-box');if(!host)return;
+ select.dataset.choicePickerReady='1';select.classList.add('picker-native-select');
+ const trigger=document.createElement('button');trigger.type='button';trigger.className='pair-picker-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');trigger.dataset.pickerTrigger=selectId;
+ const menu=document.createElement('div');menu.className='pair-picker-menu choice-picker-menu';
+ menu.innerHTML='<div class="pair-picker-heading"><strong></strong><span class="pair-picker-count"></span></div><div class="pair-picker-list" role="listbox"></div>';
+ menu.querySelector('.pair-picker-heading strong').textContent='SELECT '+title;
+ const list=menu.querySelector('.pair-picker-list'),count=menu.querySelector('.pair-picker-count');
+ function update(){const option=select.options[select.selectedIndex];trigger.textContent=option?option.textContent:select.value;list.querySelectorAll('.pair-picker-option').forEach(item=>{const active=item.dataset.value===select.value;item.classList.toggle('selected',active);item.setAttribute('aria-selected',String(active));});}
+ function render(){const options=[...select.options];count.textContent=options.length+' OPTIONS';list.replaceChildren();const fragment=document.createDocumentFragment();options.forEach(option=>{const item=document.createElement('button');item.type='button';item.className='pair-picker-option';item.dataset.value=option.value;item.setAttribute('role','option');item.setAttribute('aria-selected',String(option.value===select.value));if(option.value===select.value)item.classList.add('selected');const name=document.createElement('span');name.className='pair-picker-symbol';name.textContent=option.textContent;const kind=document.createElement('span');kind.className='pair-picker-kind';kind.textContent=option.value===select.value?'SELECTED':'CHOOSE';item.append(name,kind);item.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));update();close();});fragment.appendChild(item);});list.appendChild(fragment);}
+ function close(){menu.classList.remove('open');trigger.setAttribute('aria-expanded','false');}
+ function open(){document.querySelectorAll('.pair-picker-menu.open').forEach(other=>{if(other!==menu){other.classList.remove('open');const owner=other.parentElement?.querySelector('[data-picker-trigger],input[aria-haspopup="listbox"]');if(owner)owner.setAttribute('aria-expanded','false');}});render();menu.classList.add('open');trigger.setAttribute('aria-expanded','true');}
+ trigger.addEventListener('click',()=>menu.classList.contains('open')?close():open());
+ trigger.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='ArrowDown'){e.preventDefault();open();}});
+ select.addEventListener('change',update);
+ host.insertBefore(trigger,select);host.appendChild(menu);update();
+ document.addEventListener('click',e=>{if(!host.contains(e.target))close();});
+}
+
 function initCoinPairPicker(inputId,peerId){
  const input=$(inputId),peer=$(peerId);if(!input||input.dataset.pairPickerReady)return;
  const host=input.closest('.market-control-box,.control-box');if(!host)return;
@@ -405,4 +426,4 @@ $('analysis-time').addEventListener('change',()=>{$('timeframe').value=$('analys
 $('analyze-btn').addEventListener('click',()=>{showPage('analysis');scanLiveCandles();});
 $('analysis-run').addEventListener('click',scanLiveCandles);$('auto-scan-run').addEventListener('click',runAutomaticScan);$('calculate').addEventListener('click',calculateRisk);
 window.addEventListener('resize',resizeTradingViewCharts);
-initCoinPairPicker('asset','analysis-asset');initCoinPairPicker('analysis-asset','asset');syncMarketSelectors();loadExchangeSymbols();loadTradingView();calculateRisk();
+initCoinPairPicker('asset','analysis-asset');initCoinPairPicker('analysis-asset','asset');initChoicePicker('market-type','MARKET');initChoicePicker('timeframe','TIMEFRAME');initChoicePicker('analysis-market','MARKET');initChoicePicker('analysis-time','TIMEFRAME');syncMarketSelectors();loadExchangeSymbols();loadTradingView();calculateRisk();
