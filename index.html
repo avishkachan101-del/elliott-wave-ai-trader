@@ -35,6 +35,7 @@
     <button class="nav" data-page="analysis"><span class="nav-icon">⌁</span><span>AI Analysis</span></button>
     <button class="nav active" data-page="signals"><span class="nav-icon">◈</span><span>Signals & Journal</span></button>
     <button class="nav" data-page="signal-tracker"><span class="nav-icon">◎</span><span>Signal Tracker</span></button>
+    <button class="nav" data-page="opportunities"><span class="nav-icon">✦</span><span>Market Opportunities</span></button>
     <div class="nav-label nav-label-tools">TOOLS</div>
     <button class="nav" data-page="risk"><span class="nav-icon">◉</span><span>Risk Manager</span></button>
     <button class="nav" data-page="order-planner"><span class="nav-icon">↗</span><span>Limit Order Planner</span></button>
@@ -119,6 +120,31 @@
         <div class="panel-head"><div><h3>AI Signal Performance</h3><p id="tracker-summary">Live monitoring · Binance market prices</p></div><span class="tag" id="tracker-count">0 SIGNALS</span></div>
         <div class="tracker-legend"><span><i class="bullish-dot"></i> BULLISH / BUY</span><span><i class="bearish-dot"></i> BEARISH / SELL</span><span>Updates automatically every 30 seconds</span></div>
         <div id="signal-tracker-list" class="empty-state">No AI-generated signals yet. New valid signals will appear here automatically.</div>
+      </article>
+    </section>
+    <section id="opportunities" class="page">
+      <div class="section-intro"><h2>Market Opportunities</h2><p>Discover the strongest current market setups across Crypto and Forex.</p></div>
+      <div class="opportunity-tabs" role="tablist" aria-label="Market type">
+        <button type="button" class="opportunity-tab active" data-opportunity-mode="crypto" role="tab" aria-selected="true">₿ Crypto</button>
+        <button type="button" class="opportunity-tab" data-opportunity-mode="forex" role="tab" aria-selected="false">⇄ Forex</button>
+      </div>
+      <article id="crypto-opportunities" class="panel opportunity-panel">
+        <div class="panel-head"><div><h3>Top Crypto Setups</h3><p>Live Binance market activity ranked with WavePilot strategy checks.</p></div><span class="tag">LIVE BINANCE DATA</span></div>
+        <div class="opportunity-controls">
+          <div class="control-box"><label for="opportunity-crypto-market">Market</label><select id="opportunity-crypto-market"><option value="spot">Binance Spot</option><option value="futures" selected>USDⓈ-M Futures</option></select></div>
+          <div class="control-box"><label for="opportunity-timeframe">Timeframe</label><select id="opportunity-timeframe"><option>5m</option><option selected>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option></select></div>
+          <div class="control-box"><label for="opportunity-count">Pairs to scan</label><select id="opportunity-count"><option value="10" selected>Top 10</option><option value="20">Top 20</option></select></div>
+          <button id="opportunity-scan" class="primary" type="button">Find Best Coins</button>
+        </div>
+        <div id="opportunity-status" class="scan-status">Ready. Run a scan to find current opportunities.</div>
+        <div id="opportunity-results" class="empty-state">No scan results yet. WavePilot will rank only pairs with a valid directional strategy decision.</div>
+        <p class="opportunity-disclaimer">Rankings are experimental strategy estimates, not probabilities or trading recommendations. A WAIT result is valid when no strong setup is found.</p>
+      </article>
+      <article id="forex-opportunities" class="panel opportunity-panel" hidden>
+        <div class="panel-head"><div><h3>Forex Opportunities</h3><p>Major, minor and selected cross-currency pairs.</p></div><span class="tag">PROVIDER REQUIRED</span></div>
+        <div class="notice"><b>Live Forex scanner is not connected yet.</b><br>WavePilot currently has no licensed Forex OHLC feed. It will not invent prices or rank pairs using delayed or simulated data. A live data provider must be connected before real-time Forex opportunities can be calculated.</div>
+        <div class="forex-watchlist"><span>EURUSD</span><span>GBPUSD</span><span>USDJPY</span><span>USDCHF</span><span>USDCAD</span><span>AUDUSD</span><span>NZDUSD</span><span>EURJPY</span><span>GBPJPY</span><span>EURGBP</span><span>AUDJPY</span><span>CADJPY</span></div>
+        <p class="opportunity-disclaimer">These are supported watchlist symbols only, not live rankings or trade signals.</p>
       </article>
     </section>
     <section id="order-planner" class="page">
