@@ -671,3 +671,10 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 .pair-picker-trigger:hover,.pair-picker-trigger[aria-expanded="true"]{border-color:#42d5aa;box-shadow:0 0 0 3px rgba(45,212,160,.1)}
 .choice-picker-menu .pair-picker-list{max-height:260px}
 .choice-picker-menu .pair-picker-option{min-height:40px}
+
+/* Professional trade-level chart controls */
+.chart-level-controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 14px;margin:0 0 10px;background:#0d1727;border:1px solid #26364e;border-radius:12px}
+.chart-level-heading{display:flex;flex-direction:column;gap:4px}.chart-level-heading b{font-size:11px;letter-spacing:.12em;color:#a9bad2}.chart-level-status{font-size:11px;color:#8294ad}
+.chart-level-buttons{display:flex;gap:8px}.chart-level-buttons button{border:1px solid #33465f;background:#142238;color:#c4d1e2;border-radius:8px;padding:8px 13px;font-size:12px;font-weight:700;cursor:pointer}.chart-level-buttons button.active{background:#1d3552;border-color:#60a5fa;color:#dbeafe}.chart-level-buttons button:disabled{opacity:.38;cursor:not-allowed}
+#tradingview-chart,#signal-tradingview-chart{min-height:420px;overflow:hidden;border-radius:10px;background:#0b1220}
+@media(max-width:640px){.chart-level-controls{align-items:flex-start}.chart-level-heading{width:100%}#tradingview-chart,#signal-tradingview-chart{min-height:340px}}
