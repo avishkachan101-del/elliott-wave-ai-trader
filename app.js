@@ -20,6 +20,41 @@ async function loadExchangeSymbols(){
  syncMarketSelectors();loadTradingView();
  }catch(e){console.warn('Could not refresh Binance instrument list:',e);syncMarketSelectors();}
 }
+
+function initCoinPairPicker(inputId,peerId){
+ const input=$(inputId),peer=$(peerId);if(!input||input.dataset.pairPickerReady)return;
+ const host=input.closest('.market-control-box,.control-box');if(!host)return;
+ input.dataset.pairPickerReady='1';host.classList.add('pair-picker-host');
+ const menu=document.createElement('div');menu.className='pair-picker-menu';
+ menu.innerHTML='<div class="pair-picker-heading"><strong>SELECT COIN PAIR</strong><span class="pair-picker-count"></span></div><input class="pair-picker-search" type="search" placeholder="Search symbol… e.g. BTCUSDT" aria-label="Search coin pairs"><div class="pair-picker-list" role="listbox"></div>';
+ host.appendChild(menu);
+ const search=menu.querySelector('.pair-picker-search'),list=menu.querySelector('.pair-picker-list'),count=menu.querySelector('.pair-picker-count');
+ function render(){
+  const all=currentAssets(),term=search.value.trim().toUpperCase(),matches=all.filter(symbol=>symbol.toUpperCase().includes(term));
+  count.textContent=matches.length+' PAIRS';
+  list.replaceChildren();
+  if(!matches.length){const empty=document.createElement('div');empty.className='pair-picker-empty';empty.textContent='No matching pairs found.';list.appendChild(empty);return;}
+  const fragment=document.createDocumentFragment();
+  matches.forEach(symbol=>{
+   const button=document.createElement('button');button.type='button';button.className='pair-picker-option'+(symbol===input.value?' selected':'');button.setAttribute('role','option');button.setAttribute('aria-selected',String(symbol===input.value));
+   const name=document.createElement('span');name.className='pair-picker-symbol';name.textContent=symbol;
+   const kind=document.createElement('span');kind.className='pair-picker-kind';kind.textContent=marketMode()==='forex'?'FOREX':'CRYPTO';
+   button.append(name,kind);button.addEventListener('click',()=>{
+    input.value=symbol;if(peer)peer.value=symbol;
+    if(inputId==='asset'&&$('analysis-asset'))$('analysis-asset').value=symbol;
+    if(inputId==='analysis-asset'&&$('asset'))$('asset').value=symbol;
+    close();loadTradingView();
+   });fragment.appendChild(button);
+  });
+  list.appendChild(fragment);
+ }
+ function open(){document.querySelectorAll('.pair-picker-menu.open').forEach(other=>{if(other!==menu){other.classList.remove('open');const owner=other.parentElement?.querySelector('input[aria-haspopup="listbox"]');if(owner)owner.setAttribute('aria-expanded','false');}});render();menu.classList.add('open');input.setAttribute('aria-expanded','true');search.value='';render();search.focus();}
+ function close(){menu.classList.remove('open');input.setAttribute('aria-expanded','false');}
+ input.addEventListener('click',e=>{e.preventDefault();menu.classList.contains('open')?close():open();});
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'){e.preventDefault();open();}if(e.key==='Escape')close();});
+ search.addEventListener('input',render);
+ document.addEventListener('click',e=>{if(!host.contains(e.target))close();});
+}
 function tvSymbol(){const mode=marketMode(),asset=selectedAsset();if(mode==='forex')return tvForex[asset]||'FX:'+asset;return (mode==='futures'?'BINANCE:':'BINANCE:')+asset;}
 function loadTradingView(){
  const ids=['tradingview-chart','signal-tradingview-chart'];
@@ -370,4 +405,4 @@ $('analysis-time').addEventListener('change',()=>{$('timeframe').value=$('analys
 $('analyze-btn').addEventListener('click',()=>{showPage('analysis');scanLiveCandles();});
 $('analysis-run').addEventListener('click',scanLiveCandles);$('auto-scan-run').addEventListener('click',runAutomaticScan);$('calculate').addEventListener('click',calculateRisk);
 window.addEventListener('resize',resizeTradingViewCharts);
-syncMarketSelectors();loadExchangeSymbols();loadTradingView();calculateRisk();
+initCoinPairPicker('asset','analysis-asset');initCoinPairPicker('analysis-asset','asset');syncMarketSelectors();loadExchangeSymbols();loadTradingView();calculateRisk();
