@@ -9,9 +9,78 @@ function marketMode(){return $('market-type')?.value||'spot';}
 function selectedAsset(){return $('asset')?.value||'BTCUSDT';}
 function selectedTime(){return $('timeframe')?.value||'1h';}
 function setOptions(select,values,preferred){if(!select)return;const old=select.value;const options=values.map(v=>'<option value="'+v+'"></option>').join('');if(select.tagName==='INPUT'){const list=$(select.getAttribute('list'));if(list)list.innerHTML=options;select.value=values.includes(old)?old:(values.includes(preferred)?preferred:(values[0]||''));return;}select.innerHTML=values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');select.value=values.includes(old)?old:(values.includes(preferred)?preferred:values[0]);}
-function syncAnalysisSelectors(){if($('analysis-market'))$('analysis-market').value=marketMode();setOptions($('analysis-asset'),currentAssets(),selectedAsset());setOptions($('analysis-time'),intervals,selectedTime());}
+
+/* Custom, searchable dropdowns keep the original controls as the single source of truth. */
+const wavePilotDropdownIds=['market-type','asset','timeframe','analysis-market','analysis-asset','analysis-time'];
+const wavePilotDropdowns=new Map();
+function wavePilotControlOptions(control){
+ if(!control)return [];
+ if(control.tagName==='SELECT')return Array.from(control.options).map(o=>({value:o.value,label:o.textContent.trim()||o.value}));
+ const list=$(control.getAttribute('list'));
+ return list?Array.from(list.options).map(o=>({value:o.value,label:o.label||o.textContent||o.value})): [];
+}
+function refreshWavePilotDropdowns(){
+ wavePilotDropdownIds.forEach(id=>{
+  const control=$(id),root=wavePilotDropdowns.get(id);if(!control||!root)return;
+  const current=control.value,options=wavePilotControlOptions(control),chosen=options.find(o=>o.value===current);
+  const label=root.querySelector('.wp-dropdown-current');
+  if(label)label.textContent=chosen?.label||current||'Select…';
+  const menu=root.querySelector('.wp-dropdown-options'),search=root.querySelector('.wp-dropdown-search');
+  if(menu&&root.classList.contains('open'))renderWavePilotDropdownOptions(id,search?.value||'');
+ });
+}
+function renderWavePilotDropdownOptions(id,query=''){
+ const root=wavePilotDropdowns.get(id),control=$(id);if(!root||!control)return;
+ const menu=root.querySelector('.wp-dropdown-options');if(!menu)return;
+ const q=query.trim().toLowerCase(),options=wavePilotControlOptions(control).filter(o=>(o.label+' '+o.value).toLowerCase().includes(q));
+ menu.replaceChildren();
+ if(!options.length){const empty=document.createElement('div');empty.className='wp-dropdown-empty';empty.textContent='No matching options';menu.appendChild(empty);return;}
+ options.slice(0,160).forEach(option=>{
+  const item=document.createElement('button');item.type='button';item.className='wp-dropdown-option';item.textContent=option.label;item.setAttribute('aria-selected',String(control.value===option.value));
+  if(control.value===option.value){const tick=document.createElement('span');tick.textContent='✓';tick.setAttribute('aria-hidden','true');item.appendChild(tick);}
+  item.addEventListener('click',()=>{
+   control.value=option.value;control.dispatchEvent(new Event('change',{bubbles:true}));
+   root.classList.remove('open');root.querySelector('.wp-dropdown-trigger')?.setAttribute('aria-expanded','false');
+   const search=root.querySelector('.wp-dropdown-search');if(search)search.value='';
+   refreshWavePilotDropdowns();
+  });
+  menu.appendChild(item);
+ });
+ if(options.length>160){const note=document.createElement('div');note.className='wp-dropdown-empty';note.textContent='Showing first 160 matches. Type to narrow the list.';menu.appendChild(note);}
+}
+function initWavePilotDropdowns(){
+ wavePilotDropdownIds.forEach(id=>{
+  const control=$(id);if(!control||wavePilotDropdowns.has(id))return;
+  const root=document.createElement('div');root.className='wp-dropdown';root.dataset.control=id;
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='wp-dropdown-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+  const current=document.createElement('span');current.className='wp-dropdown-current';
+  const chevron=document.createElement('span');chevron.className='wp-dropdown-chevron';chevron.textContent='▾';chevron.setAttribute('aria-hidden','true');
+  trigger.append(current,chevron);
+  const menu=document.createElement('div');menu.className='wp-dropdown-menu';
+  const search=document.createElement('input');search.type='search';search.className='wp-dropdown-search';search.placeholder=id.includes('asset')?'Search pairs…':'Search options…';search.setAttribute('aria-label','Search '+id+' options');
+  const options=document.createElement('div');options.className='wp-dropdown-options';options.setAttribute('role','listbox');
+  menu.append(search,options);root.append(trigger,menu);
+  control.classList.add('wp-native-control');control.insertAdjacentElement('afterend',root);wavePilotDropdowns.set(id,root);
+  trigger.addEventListener('click',()=>{
+   const opening=!root.classList.contains('open');
+   document.querySelectorAll('.wp-dropdown.open').forEach(other=>{other.classList.remove('open');other.querySelector('.wp-dropdown-trigger')?.setAttribute('aria-expanded','false');});
+   root.classList.toggle('open',opening);trigger.setAttribute('aria-expanded',String(opening));
+   if(opening){search.value='';renderWavePilotDropdownOptions(id);search.focus();}
+  });
+  search.addEventListener('input',()=>renderWavePilotDropdownOptions(id,search.value));
+  search.addEventListener('keydown',e=>{if(e.key==='Escape'){root.classList.remove('open');trigger.setAttribute('aria-expanded','false');trigger.focus();}});
+  control.addEventListener('change',refreshWavePilotDropdowns);
+ });
+ document.addEventListener('click',e=>{
+  if(e.target.closest('.wp-dropdown'))return;
+  document.querySelectorAll('.wp-dropdown.open').forEach(root=>{root.classList.remove('open');root.querySelector('.wp-dropdown-trigger')?.setAttribute('aria-expanded','false');});
+ });
+ refreshWavePilotDropdowns();
+}
+
+function syncAnalysisSelectors(){if($('analysis-market'))$('analysis-market').value=marketMode();setOptions($('analysis-asset'),currentAssets(),selectedAsset());setOptions($('analysis-time'),intervals,selectedTime());refreshWavePilotDropdowns();}
 function currentAssets(){const mode=marketMode();if(mode==='forex')return forexPairs;if(mode==='futures')return futureSymbols.length?futureSymbols:['BTCUSDT'];return spotSymbols.length?spotSymbols:['BTCUSDT'];}
-function syncMarketSelectors(){setOptions($('asset'),currentAssets(), 'BTCUSDT');syncAnalysisSelectors();}
+function syncMarketSelectors(){setOptions($('asset'),currentAssets(), 'BTCUSDT');syncAnalysisSelectors();refreshWavePilotDropdowns();}
 async function loadExchangeSymbols(){
  try{const [s,f]=await Promise.all([fetch('https://api.binance.com/api/v3/exchangeInfo').then(r=>{if(!r.ok)throw Error('Spot exchange info HTTP '+r.status);return r.json()}),fetch('https://fapi.binance.com/fapi/v1/exchangeInfo').then(r=>{if(!r.ok)throw Error('Futures exchange info HTTP '+r.status);return r.json()})]);
  spotSymbols=s.symbols.filter(x=>x.status==='TRADING'&&x.isSpotTradingAllowed).map(x=>x.symbol).sort();
@@ -369,4 +438,4 @@ $('analysis-time').addEventListener('change',()=>{$('timeframe').value=$('analys
 $('analyze-btn').addEventListener('click',()=>{showPage('analysis');scanLiveCandles();});
 $('analysis-run').addEventListener('click',scanLiveCandles);$('auto-scan-run').addEventListener('click',runAutomaticScan);$('calculate').addEventListener('click',calculateRisk);
 window.addEventListener('resize',resizeTradingViewCharts);
-syncMarketSelectors();loadExchangeSymbols();loadTradingView();calculateRisk();
+initWavePilotDropdowns();syncMarketSelectors();loadExchangeSymbols();loadTradingView();calculateRisk();
