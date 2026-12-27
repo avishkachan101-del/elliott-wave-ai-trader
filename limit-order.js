@@ -5,6 +5,7 @@
   const showError = message => {
     $('order-validation').className='order-validation error';
     $('order-validation').textContent=message;
+    window.dispatchEvent(new CustomEvent('wavepilot:order-preview',{detail:{valid:false}}));
     $('order-preview').className='order-preview-empty';
     $('order-preview').textContent='Please correct the order details to see a valid preview.';
   };
@@ -37,7 +38,8 @@
       ? 'Preview calculated. Position size was reduced to fit the selected balance and leverage; estimated price risk is below your risk budget.'
       : 'Preview calculated. Estimated loss at the stop is within your selected risk budget. No order has been sent.';
     $('order-preview').className='order-preview';
-    $('order-preview').innerHTML=`
+    window.dispatchEvent(new CustomEvent('wavepilot:order-preview',{detail:{valid:true,direction:side==='BUY'?'bullish':'bearish',entry,stop,tp1,tp2,tp3,limitEntry:entry,limitStop:stop,limitTp1:tp1,limitTp2:tp2,limitTp3:tp3}}));
+  $('order-preview').innerHTML=`
       <div class="order-direction ${side==='BUY'?'buy':'sell'}"><div><small>${symbol} · ${market.toUpperCase()}</small><br><b>${side==='BUY'?'BUY / LONG':'SELL / SHORT'}</b></div><span class="tag">LIMIT · PREVIEW</span></div>
       <div class="order-summary">
         <div class="order-stat emphasis"><small>LIMIT ENTRY</small><b>${money(entry,8)}</b></div>
