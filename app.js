@@ -10,7 +10,7 @@ function selectedAsset(){return $('asset')?.value||'BTCUSDT';}
 function selectedTime(){return $('timeframe')?.value||'1h';}
 function setOptions(select,values,preferred){if(!select)return;const old=select.value;const options=values.map(v=>'<option value="'+v+'"></option>').join('');if(select.tagName==='INPUT'){const list=$(select.getAttribute('list'));if(list)list.innerHTML=options;select.value=values.includes(old)?old:(values.includes(preferred)?preferred:(values[0]||''));return;}select.innerHTML=values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');select.value=values.includes(old)?old:(values.includes(preferred)?preferred:values[0]);}
 
-function syncAnalysisSelectors(){if($('analysis-market'))$('analysis-market').value=marketMode();setOptions($('analysis-asset'),currentAssets(),selectedAsset());setOptions($('analysis-time'),intervals,selectedTime());}
+function syncAnalysisSelectors(){if($('analysis-market')){$('analysis-market').value=marketMode();$('analysis-market')._refreshChoicePicker?.();}setOptions($('analysis-asset'),currentAssets(),selectedAsset());setOptions($('analysis-time'),intervals,selectedTime());$('analysis-time')._refreshChoicePicker?.();}
 function currentAssets(){const mode=marketMode();if(mode==='forex')return forexPairs;if(mode==='futures')return futureSymbols.length?futureSymbols:['BTCUSDT'];return spotSymbols.length?spotSymbols:['BTCUSDT'];}
 function syncMarketSelectors(){setOptions($('asset'),currentAssets(), 'BTCUSDT');syncAnalysisSelectors();}
 async function loadExchangeSymbols(){
@@ -31,7 +31,7 @@ function initChoicePicker(selectId,title){
  menu.innerHTML='<div class="pair-picker-heading"><strong></strong><span class="pair-picker-count"></span></div><div class="pair-picker-list" role="listbox"></div>';
  menu.querySelector('.pair-picker-heading strong').textContent='SELECT '+title;
  const list=menu.querySelector('.pair-picker-list'),count=menu.querySelector('.pair-picker-count');
- function update(){const option=select.options[select.selectedIndex];trigger.textContent=option?option.textContent:select.value;list.querySelectorAll('.pair-picker-option').forEach(item=>{const active=item.dataset.value===select.value;item.classList.toggle('selected',active);item.setAttribute('aria-selected',String(active));});}
+ function update(){const option=select.options[select.selectedIndex];trigger.textContent=option?option.textContent:select.value;list.querySelectorAll('.pair-picker-option').forEach(item=>{const active=item.dataset.value===select.value;item.classList.toggle('selected',active);item.setAttribute('aria-selected',String(active));});}select._refreshChoicePicker=update;
  function render(){const options=[...select.options];count.textContent=options.length+' OPTIONS';list.replaceChildren();const fragment=document.createDocumentFragment();options.forEach(option=>{const item=document.createElement('button');item.type='button';item.className='pair-picker-option';item.dataset.value=option.value;item.setAttribute('role','option');item.setAttribute('aria-selected',String(option.value===select.value));if(option.value===select.value)item.classList.add('selected');const name=document.createElement('span');name.className='pair-picker-symbol';name.textContent=option.textContent;const kind=document.createElement('span');kind.className='pair-picker-kind';kind.textContent=option.value===select.value?'SELECTED':'CHOOSE';item.append(name,kind);item.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));update();close();});fragment.appendChild(item);});list.appendChild(fragment);}
  function close(){menu.classList.remove('open');trigger.setAttribute('aria-expanded','false');}
  function open(){document.querySelectorAll('.pair-picker-menu.open').forEach(other=>{if(other!==menu){other.classList.remove('open');const owner=other.parentElement?.querySelector('[data-picker-trigger],input[aria-haspopup="listbox"]');if(owner)owner.setAttribute('aria-expanded','false');}});render();menu.classList.add('open');trigger.setAttribute('aria-expanded','true');}
@@ -83,7 +83,7 @@ function loadTradingView(){
  if(!containers.length)return;
  const asset=selectedAsset(),time=selectedTime(),symbol=tvSymbol(),interval=tvIntervals[time]||'60';
  if($('analysis-asset'))$('analysis-asset').value=asset;
- if($('analysis-time'))$('analysis-time').value=time;
+ if($('analysis-time')){$('analysis-time').value=time;$('analysis-time')._refreshChoicePicker?.();}
  const generation=++tvLoadGeneration;
  containers.forEach(({id,container})=>{
   container.innerHTML='<div class="chart-loading">Connecting to TradingView…</div>';
@@ -420,7 +420,7 @@ document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',(
 $('dashboard-trade-scan').addEventListener('click',()=>{showPage('signals');scanLiveCandles();});
 $('alert-toggle').addEventListener('click',toggleEntryAlerts);$('refresh').addEventListener('click',loadTradingView);$('asset').addEventListener('change',()=>{const pair=$('asset').value.trim().toUpperCase();$('asset').value=pair;$('analysis-asset').value=pair;loadTradingView();});$('asset').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('asset').blur();}});$('timeframe').addEventListener('change',loadTradingView);
 $('market-type').addEventListener('change',()=>{syncMarketSelectors();loadTradingView();});
-$('analysis-market').addEventListener('change',()=>{const mode=$('analysis-market').value;$('market-type').value=mode;syncMarketSelectors();$('analysis-market').value=mode;loadTradingView();});
+$('analysis-market').addEventListener('change',()=>{const mode=$('analysis-market').value;$('market-type').value=mode;$('market-type')._refreshChoicePicker?.();syncMarketSelectors();$('analysis-market').value=mode;$('analysis-market')._refreshChoicePicker?.();loadTradingView();});
 $('analysis-asset').addEventListener('change',()=>{const pair=$('analysis-asset').value.trim().toUpperCase();$('analysis-asset').value=pair;$('asset').value=pair;loadTradingView();});$('analysis-asset').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('analysis-asset').blur();}});
 $('analysis-time').addEventListener('change',()=>{$('timeframe').value=$('analysis-time').value;loadTradingView();});
 $('analyze-btn').addEventListener('click',()=>{showPage('analysis');scanLiveCandles();});
