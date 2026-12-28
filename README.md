@@ -17,8 +17,13 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
   - Impulse-origin invalidation reference. Wave 5's endpoint is not reused as the count invalidation.
   - Grade C structures do not create an eligible trade plan; stale Wave 5 pivots are also blocked.
 - An Elliott scenario becomes entry-eligible only after the independent selector confirms the same direction for the exact market, symbol, timeframe and latest closed candle. Missing, stale or conflicting confirmation returns WAIT.
-- Two-method pattern selector: Elliott Wave + Fibonacci and Harmonic XABCD only. Either method may qualify independently; opposite-direction confirmations return WAIT.\n- Paper signal journal, browser entry alerts, risk calculator and manual limit-entry preview.
-- Historical backtest and Elliott Wave structural validation workspace.
+- Two-method pattern selector: Elliott Wave + Fibonacci and Harmonic XABCD only. Either method may qualify independently; opposite-direction confirmations return WAIT.
+- Market Scanner and automatic pair scanner both use the same two-method selector; only confirmed BUY/SELL decisions are ranked, while conflicts remain WAIT.
+- Local paper signal journal with automatic duplicate prevention, explicit MARKET/LIMIT labels, and imported examples excluded from performance statistics.
+- Historical outcome review paginates closed Binance candles in batches (up to 100,000 candles per review) and prioritises SL when SL and a target share one candle.
+- Signal Tracker separates periodic live-price snapshots from historical first-hit outcomes; snapshots do not prove fills or determine which level was first reached.
+- Limit-entry candle touches are treated as fill estimates only; unconfirmed limit outcomes are excluded from win-rate statistics until the user confirms the actual fill and average price.
+- Browser entry alerts, position-size calculator, manual limit-entry preview, two-method walk-forward backtest and Elliott structural validation workspace.
 - Telegram alert workflow in GitHub Actions (currently configured for BTCUSDT 1h; requires user-managed GitHub secrets). Its Python scanner evaluates the same two method families: Elliott Wave and Harmonic XABCD; conflicting directions return WAIT.
 
 ## Data and signal policy
@@ -34,15 +39,18 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
 
 - This is a deterministic, rule-based research prototype, not machine learning.
 - Elliott Wave interpretation is subjective. The current engine does not fully classify diagonals, expanded/running flats, complex WXY/WXYXZ combinations, all triangle variants, or complete cross-degree relationships.
-- Higher-timeframe confirmation is not yet wired into the live decision engine.
-- Smart Money Concepts are candle-derived approximations. They do not access centralized institutional order flow, resting order books, or verified institutional positions; BOS/CHoCH, order blocks and FVGs are heuristic labels and require dedicated historical validation.
-- The unified selector's evidence scores are rule weights, not calibrated probabilities. The SMC module is newly integrated and has not yet demonstrated positive expectancy.
+- The live AI signal scan requests higher-timeframe Binance candles when available and reports when that context is unavailable. The automatic pair scanner and historical backtest do not currently use higher-timeframe confirmation.
+- The unified selector's evidence scores are rule-fit rankings, not calibrated probabilities or win probabilities.
 - Fibonacci ranges and the minimum Wave 5 size are heuristics, not universal Elliott Wave laws.
 - Structure scores are not win probabilities.
-- Historical backtests use a simplified next-candle open entry, fixed R-multiple targets, stop-loss priority when stop and target occur in one candle, and estimated round-trip trading fees. Funding, spread, slippage, partial fills, latency and contract-specific execution rules are not fully modelled.
+- The two-method historical backtest uses a chronological 70/30 in-sample / out-of-sample split, next-candle open entry, the selector's ATR-based stop, TP3-only exit, stop-loss priority when stop and target occur in one candle, and estimated round-trip trading fees. Funding, spread, slippage, partial fills, latency, higher-timeframe context and contract-specific execution rules are not fully modelled.
 - No strategy has a verified positive expectancy. Earlier prototype backtests were negative; do not interpret a better-looking sample as proof of an edge. Each market/timeframe/strategy needs larger fee-aware samples, out-of-sample and walk-forward testing, and paper trading.
 - Public Binance data is used for crypto markets. Forex OHLC scanning is not connected; a licensed or otherwise suitable data provider and a secure server-side adapter are required.
-- Authentication, server-side account entitlements, subscriptions/payments, two-device enforcement, and broker execution are not connected in this prototype.
+- The current Cloudflare Worker serves static application assets; it is not yet a secure application backend.
+- Authentication, server-side account entitlements, subscriptions/payments, two-device enforcement, cross-device journal persistence, and broker execution are not connected. The SQL file is a starter schema only and has not been applied or wired to the browser app.
+- The Plans & Billing page is an informational placeholder; no payment provider or prices are configured.
+- Forex charts are a TradingView display only. Forex OHLC scanning and alerts are disabled until a licensed data provider and secure server-side adapter are configured.
+- Browser journal data is stored in this browser's localStorage. Clearing browser storage or using another device will not sync those records.
 
 ## Run locally
 
@@ -50,11 +58,11 @@ Open `index.html` in a modern browser with an internet connection. No build step
 
 ## Recommended production path
 
-1. Stabilize and unit-test the analysis engine.
-2. Run reproducible historical, out-of-sample and walk-forward tests for Elliott Wave and Harmonic Pattern independently.
-3. Paper trade across multiple symbols and timeframes; publish sample sizes and drawdowns.
-4. Add a secure server-side market-data adapter for any additional markets.
-5. Add authentication, database persistence, payments and account controls only through trusted server-side integrations.
+1. Continue regression-testing both analysis engines and the paper journal / outcome reviewer.
+2. Expand fee-aware, out-of-sample and walk-forward testing across symbols, markets and timeframes; publish sample sizes and drawdowns.
+3. Paper trade long enough to assess reliability without treating early wins as proof of an edge.
+4. Provision and configure a secure server-side backend, database and authentication provider before enabling accounts or cross-device sync.
+5. Connect a licensed Forex OHLC provider and payment provider through server-side secrets and verified webhooks before advertising those services.
 6. Consider broker execution only after independent validation, explicit user controls and comprehensive risk safeguards.
 
 ## Safety

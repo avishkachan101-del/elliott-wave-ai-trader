@@ -178,7 +178,7 @@ function buildUnifiedTradePlan(report,bars,waveCandidate){
   const targetLevels=[h.targets.target1,h.targets.target2,h.targets.target3].map(Number).sort((a,b)=>bullish?a-b:b-a);
   if(!(risk>0)||targetLevels.some(v=>!Number.isFinite(v)||(bullish?v<=entry:v>=entry)))
    return {valid:false,reasonType:'risk',reason:'Harmonic stop or target levels are inconsistent. WAIT.',currentPrice:price};
-  return {valid:true,direction:h.direction,entry,stop,invalidation:stop,invalidationLabel:'HARMONIC PATTERN INVALIDATION',
+  return {valid:true,direction:h.direction,entry,stop,entryType:h.entryType==='limit'?'limit':'market',invalidation:stop,invalidationLabel:'HARMONIC PATTERN INVALIDATION',
    tp1:targetLevels[0],tp2:targetLevels[1],tp3:targetLevels[2],
    limitEntry:null,limitStop:null,limitTp1:null,limitTp2:null,limitTp3:null,riskDistance:risk,atr:report.atr,
    rr1:'Pattern level',rr2:'Pattern level',rr3:'Pattern level',strategy:selected.label,strategyScore:selected.score,
@@ -262,13 +262,13 @@ async function toggleEntryAlerts(){
  scanLiveCandles();alertTimer=setInterval(()=>{if(!document.hidden)scanLiveCandles();},30000);
 }
 function updateSignalWidgets(plan,asset,time,mode,reason,currentPrice=null){
- const currentKey=plan&&plan.valid?asset+'|'+time+'|'+plan.direction:null;
+ const currentKey=plan&&plan.valid?[mode,asset,time,plan.direction,plan.entryType||'market',plan.entry,plan.stop,plan.tp3].join('|'):null;
  if(alertEnabled&&currentKey&&currentKey!==previousAlertState){sendEntryAlert(plan.direction==='bullish'?'BUY ENTRY SETUP READY':'SELL ENTRY SETUP READY',asset+' · '+time+' · Estimated entry '+fmt(plan.entry)+' · SL '+fmt(plan.stop));}
  if(alertEnabled&&previousAlertState&&!currentKey&&plan&&!plan.valid&&plan.reasonType==='invalidation'&&plan.reason){sendEntryAlert('SETUP INVALIDATED',asset+' · '+time+' · '+plan.reason,'invalid');}
  previousAlertState=currentKey;
  const html='<div class="signal-context"><b>'+asset+'</b><span>'+time+' · '+(mode==='futures'?'Binance USDⓈ-M Futures':'Binance Spot')+'</span></div>'+renderTradePlan(plan,reason,currentPrice);
  setChartTradePlan(plan,plan?.entryType==='limit'?'limit':'market',{asset,time,mode});
- if(plan&&plan.valid)window.WavePilotJournal?.trackSignal({symbol:asset,timeframe:time,market:mode,direction:plan.direction,entry:plan.entry,stop:plan.stop,tp1:plan.tp1,tp2:plan.tp2,tp3:plan.tp3,entryType:plan.entryType||'market'});
+ if(plan&&plan.valid)window.WavePilotJournal?.trackSignal({symbol:asset,timeframe:time,market:mode,direction:plan.direction,entry:plan.entry,stop:plan.stop,tp1:plan.tp1,tp2:plan.tp2,tp3:plan.tp3,entryType:plan.entryType||'market',signalCandleTime:plan.signalCandleTime??null});
  const latest=$('signal-card'),history=$('signal-history'),dashboard=$('dashboard-trade-plan');
  if(latest){latest.className='signal-widget';latest.innerHTML=html;}
  if(history){history.className='signal-widget';history.innerHTML=html;}
@@ -289,53 +289,61 @@ async function runAutomaticScan(){
  if(autoScanRunning)return;
  const mode=$('analysis-market').value,time=$('analysis-time').value;
  const status=$('auto-scan-status'),results=$('auto-scan-results'),run=$('auto-scan-run');
- if(mode==='forex'){status.textContent='Forex automatic scanning is not enabled yet. A licensed Forex OHLC provider is required.';results.textContent='No Forex scan was run.';return;}
- autoScanRunning=true;run.disabled=true;results.className='empty-state';results.textContent='Preparing market list…';
- status.textContent='Loading 24-hour market activity…';
+ if(mode==='forex'){status.textContent='Forex automatic scanning is not enabled. A licensed Forex OHLC provider is required.';results.textContent='No Forex scan was run.';return;}
+ autoScanRunning=true;run.disabled=true;results.className='empty-state';results.textContent='Preparing eligible pairs…';
+ status.textContent='Loading Binance market activity…';
  try{
   const futures=mode==='futures';
   const tickerUrl=futures?'https://fapi.binance.com/fapi/v1/ticker/24hr':'https://api.binance.com/api/v3/ticker/24hr';
-  const tr=await fetch(tickerUrl);if(!tr.ok)throw Error('Ticker service HTTP '+tr.status);
-  const tickers=await tr.json();
-  const allowed=new Set(currentAssets());
-  const limit=Number($('auto-scan-limit').value)||20;
-  // Exclude stablecoin bases and leveraged-token tickers from directional wave scans.
-  const stableBases=new Set(['USDC','BUSD','TUSD','FDUSD','USDP','DAI','USDE','USDS','PYUSD','EUR','EURI','USTC','USDD','FRAX','USDE']);
+  const response=await fetch(tickerUrl);if(!response.ok)throw Error('Binance ticker service HTTP '+response.status);
+  const tickers=await response.json();
+  const allowed=new Set(currentAssets()),limit=Number($('auto-scan-limit').value)||20;
+  const stableBases=new Set(['USDC','BUSD','TUSD','FDUSD','USDP','DAI','USDE','USDS','PYUSD','EUR','EURI','USTC','USDD','FRAX']);
   const leveragedSuffixes=['UP','DOWN','BULL','BEAR'];
   const eligible=tickers.filter(t=>{
    if(!allowed.has(t.symbol)||!t.symbol.endsWith('USDT'))return false;
    const base=t.symbol.slice(0,-4);
-   if(stableBases.has(base)||leveragedSuffixes.some(s=>base.endsWith(s)))return false;
-   return Number(t.quoteVolume)>=1000000;
-  });
-  const chosen=eligible.sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,limit);
-  const filteredCount=tickers.filter(t=>allowed.has(t.symbol)&&t.symbol.endsWith('USDT')).length-chosen.length;
-  if(!chosen.length)throw Error('No eligible USDT pairs were returned for this market.');
+   return !stableBases.has(base)&&!leveragedSuffixes.some(s=>base.endsWith(s))&&Number(t.quoteVolume)>=1000000;
+  }).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,limit);
+  if(!eligible.length)throw Error('No eligible liquid USDT pairs were returned.');
   const base=futures?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
   const found=[],errors=[];
-  results.className='';results.innerHTML='<p>Scanning '+chosen.length+' active pairs…</p>';
-  for(let i=0;i<chosen.length;i++){
-   const symbol=chosen[i].symbol;
-   status.textContent='Scanning '+(i+1)+' / '+chosen.length+': '+symbol+' · '+time;
+  results.className='';results.innerHTML='<p>Scanning '+eligible.length+' liquid pairs with Elliott Wave + Harmonic XABCD…</p>';
+  for(let i=0;i<eligible.length;i++){
+   const ticker=eligible[i],symbol=ticker.symbol;
+   status.textContent='Two-method scan '+(i+1)+' / '+eligible.length+' · '+symbol+' · '+time;
    try{
-    const response=await fetch(base+'?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(time)+'&limit=200');
-    if(!response.ok)throw Error('HTTP '+response.status);
-    const raw=await response.json();
+    const candleResponse=await fetch(base+'?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(time)+'&limit=220');
+    if(!candleResponse.ok)throw Error('Kline HTTP '+candleResponse.status);
+    const raw=await candleResponse.json();
     const bars=raw.filter(k=>Number(k[6])<Date.now()).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));
-    const analysis=window.WavePilotEngine.analyze(bars,{style:$('analysis-style')?.value||'conservative'});
-    if(analysis.candidate)found.push({symbol,direction:analysis.candidate.direction,quality:analysis.candidate.fibQuality||{grade:'C',passed:0,total:3},fib:analysis.candidate.fib,score:analysis.candidate.qualityScore,depth:analysis.candidate.pivotDepth,price:bars[bars.length-1].close,volume:Number(chosen[i].quoteVolume)});
-   }catch(e){errors.push(symbol+' ('+e.message+')');}
-   results.innerHTML='<p>Completed '+(i+1)+' / '+chosen.length+' pairs. Valid candidates: '+found.length+'</p>';
+    if(bars.length<100)throw Error('Not enough closed candles');
+    const wave=window.WavePilotEngine.analyze(bars,{style:$('analysis-style')?.value||'conservative'});
+    const report=window.WavePilotStrategies.analyze(bars,wave);
+    const selector=report.selector,selected=selector?.selected;
+    if(['BUY','SELL'].includes(selector?.decision)&&selected){
+     found.push({symbol,direction:selector.decision,strategy:selected.label||selected.id,score:Number(selected.score)||0,
+       price:bars[bars.length-1].close,change:Number(ticker.priceChangePercent)||0,volume:Number(ticker.quoteVolume)||0});
+    }
+   }catch(error){errors.push(symbol+' ('+error.message+')');}
+   results.innerHTML='<p>Completed '+(i+1)+' / '+eligible.length+' pairs · '+found.length+' confirmed two-method setup(s).</p>';
    await wait(120);
   }
-  found.sort((a,b)=>(b.score||0)-(a.score||0)||b.volume-a.volume);
-  status.textContent='Scan complete · '+chosen.length+' eligible pairs checked · '+found.length+' candidate(s) · '+errors.length+' data error(s) · '+Math.max(0,filteredCount)+' pair(s) filtered (stablecoin/leveraged/low volume).';
+  found.sort((a,b)=>b.score-a.score||b.volume-a.volume);
+  status.textContent='Two-method scan complete · '+eligible.length+' pairs checked · '+found.length+' confirmed setup(s) · '+errors.length+' data issue(s).';
   if(found.length){
-   results.className='';results.innerHTML='<h3>Potential Elliott Wave candidates</h3><p>Ranked by heuristic structure score and 24-hour quote volume. Scores are rankings, not probabilities or trade recommendations.</p><div class="auto-scan-table"><div class="auto-scan-row auto-scan-head"><span>Pair</span><span>Direction</span><span>Fib / score</span><span>Last price</span></div>'+found.map(x=>'<div class="auto-scan-row"><b>'+x.symbol+'</b><span>'+x.direction.toUpperCase()+'</span><span><b class="quality-grade grade-'+x.quality.grade.toLowerCase()+'">'+x.quality.grade+'</b> <small>'+x.quality.passed+'/3 · '+x.score+'/100 · depth '+x.depth+'</small></span><span>'+fmt(x.price)+'</span></div>').join('')+'</div><p class="quality-legend">A: 3/3 preferred Fibonacci ranges · B: 2/3 · C: 0–1/3. These ranges are configurable heuristics, not universal Elliott Wave rules.</p>';
-  }else{results.className='empty-state';results.textContent='No valid five-wave candidates found among the '+chosen.length+' scanned pairs. This is a valid result; no forced signal was generated.';}
-  if(errors.length)results.innerHTML+='<p class="scan-errors">Data errors: '+errors.slice(0,8).join(', ')+(errors.length>8?' and '+(errors.length-8)+' more':'')+'</p>';
- }catch(e){status.textContent='Automatic scan stopped: '+e.message;results.className='empty-state';results.textContent='Could not complete the scan. Check the connection and try again.';}
- finally{autoScanRunning=false;run.disabled=false;}
+   results.className='';
+   results.innerHTML='<h3>Confirmed Elliott + Harmonic opportunities</h3><p>Only BUY / SELL decisions from the two-method selector are shown. Opposing method confirmations remain WAIT.</p><div class="auto-scan-table"><div class="auto-scan-row auto-scan-head"><span>Pair</span><span>Direction</span><span>Selected setup</span><span>Rule-fit / price</span></div>'+
+    found.map(item=>'<div class="auto-scan-row"><b>'+item.symbol+'</b><span>'+item.direction+'</span><span>'+item.strategy+'</span><span><b>'+item.score+'/100</b> · '+fmt(item.price)+'</span></div>').join('')+'</div><p class="quality-legend">Rule-fit scores rank pattern matches; they are not win probabilities or evidence of profitability. Review each setup in Trading Signals before taking any action.</p>';
+  }else{
+   results.className='empty-state';
+   results.textContent='No qualifying Elliott Wave or Harmonic XABCD setup was confirmed among the '+eligible.length+' scanned pairs. WAIT is a valid result; no trade has been forced.';
+  }
+  if(errors.length)results.innerHTML+='<p class="scan-errors">Data issues: '+errors.slice(0,8).join(' · ')+(errors.length>8?' · and '+(errors.length-8)+' more':'')+'</p>';
+ }catch(error){
+  status.textContent='Automatic scan stopped: '+error.message;
+  results.className='empty-state';results.textContent='Could not complete the two-method scan. Check the connection and try again.';
+ }finally{autoScanRunning=false;run.disabled=false;}
 }
 
 let opportunityScanRunning=false;
@@ -500,7 +508,7 @@ async function scanLiveCandles(){
     if(higherTimeframeBars.length<100)throw Error('Not enough closed higher-timeframe candles');
    }catch(hError){higherTimeframeBars=null;higherTimeframeError=hError.message;console.warn('Higher-timeframe context unavailable:',hError);}
   }
-  let livePrice=null;const tickerUrls=mode==='futures'?['https://fapi.binance.com/fapi/v1/ticker/price?symbol='+encodeURIComponent(asset),'https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+encodeURIComponent(asset)]:['https://api.binance.com/api/v3/ticker/price?symbol='+encodeURIComponent(asset),'https://api.binance.com/api/v3/ticker/24hr?symbol='+encodeURIComponent(asset)];for(const tickerUrl of tickerUrls){try{const tickerResponse=await fetch(tickerUrl);if(!tickerResponse.ok)continue;const ticker=await tickerResponse.json();const parsed=Number(ticker.price??ticker.markPrice??ticker.lastPrice);if(Number.isFinite(parsed)&&parsed>0){livePrice=parsed;break;}}catch(tickerError){console.warn('Market ticker endpoint unavailable:',tickerError);}}if(!(Number.isFinite(Number(livePrice))&&Number(livePrice)>0)){const candleClose=Number(bars[bars.length-1]?.close);livePrice=Number.isFinite(candleClose)&&candleClose>0?candleClose:null;}const analysisStyle=$('analysis-style')?.value||'conservative';const result=window.WavePilotEngine.analyze(bars,{style:analysisStyle,higherTimeframeBars}),candidate=result.candidate;const strategyReport=window.WavePilotStrategies?.analyze?.(bars,result)||null;const strategyMarket=mode==='futures'?'futures':'spot';if(strategyReport)window.WavePilotStrategies.lastReport={report:strategyReport,market:strategyMarket,symbol:asset,interval:time,scannedAt:Date.now()};const unifiedPlan=buildUnifiedTradePlan(strategyReport,bars,candidate);const comparisonHtml=renderWaveComparison(result.comparison,result.candidates);
+  let livePrice=null;const tickerUrls=mode==='futures'?['https://fapi.binance.com/fapi/v1/ticker/price?symbol='+encodeURIComponent(asset),'https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+encodeURIComponent(asset)]:['https://api.binance.com/api/v3/ticker/price?symbol='+encodeURIComponent(asset),'https://api.binance.com/api/v3/ticker/24hr?symbol='+encodeURIComponent(asset)];for(const tickerUrl of tickerUrls){try{const tickerResponse=await fetch(tickerUrl);if(!tickerResponse.ok)continue;const ticker=await tickerResponse.json();const parsed=Number(ticker.price??ticker.markPrice??ticker.lastPrice);if(Number.isFinite(parsed)&&parsed>0){livePrice=parsed;break;}}catch(tickerError){console.warn('Market ticker endpoint unavailable:',tickerError);}}if(!(Number.isFinite(Number(livePrice))&&Number(livePrice)>0)){const candleClose=Number(bars[bars.length-1]?.close);livePrice=Number.isFinite(candleClose)&&candleClose>0?candleClose:null;}const analysisStyle=$('analysis-style')?.value||'conservative';const result=window.WavePilotEngine.analyze(bars,{style:analysisStyle,higherTimeframeBars}),candidate=result.candidate;const strategyReport=window.WavePilotStrategies?.analyze?.(bars,result)||null;const strategyMarket=mode==='futures'?'futures':'spot';if(strategyReport)window.WavePilotStrategies.lastReport={report:strategyReport,market:strategyMarket,symbol:asset,interval:time,scannedAt:Date.now()};const unifiedPlan=buildUnifiedTradePlan(strategyReport,bars,candidate);if(unifiedPlan?.valid)unifiedPlan.signalCandleTime=bars[bars.length-1]?.time??null;const comparisonHtml=renderWaveComparison(result.comparison,result.candidates);
   summary.className='panel';summary.innerHTML='<div class="analysis-result"><h3>'+asset+' · '+time+' · Binance '+(mode==='futures'?'USDⓈ-M Futures':'Spot')+'</h3><p>Market candles loaded: '+result.barCount+' · Confirmed swing pivots: '+result.pivotCount+' · Last candle: '+new Date(result.updatedAt).toLocaleString()+'</p><p>Data source: Binance public '+(mode==='futures'?'USDⓈ-M Futures':'Spot')+' candles. Only completed candles are used; the still-forming candle is excluded.</p><p>Higher-timeframe context: '+(result.multiTimeframe?(result.multiTimeframe.bullish.trend.toUpperCase()+' on '+higherTimeframeInterval+' · '+(candidate?(candidate.higherTimeframe.aligned?'aligned with this count':candidate.higherTimeframe.conflict?'conflicts with this count':'mixed / neutral'):'context checked')):(higherTimeframeError?'unavailable ('+higherTimeframeError+')':'not configured for this interval'))+'.</p></div>';
   if(!candidate){const reason='No valid five-wave Elliott count was found. Checking for an independent Harmonic Pattern setup.';updateSignalWidgets(unifiedPlan,asset,time,mode,unifiedPlan?.valid?null:reason,livePrice);out.className='panel';out.innerHTML=renderTradePlan(unifiedPlan,reason,livePrice)+comparisonHtml+'<div class="empty-state"><b>No valid overall five-wave Elliott candidate found.</b><br>Only Elliott Wave and Harmonic Pattern setups are eligible. A confirmed Harmonic setup can still qualify independently; conflicting directions remain WAIT.</div>';return;}
   const correction=result.correction,p=candidate.points,f=candidate.fib;const waveMapHtml=renderWaveMap(bars,candidate,correction);const tradePlan=unifiedPlan;updateSignalWidgets(tradePlan,asset,time,mode,tradePlan?.valid?null:strategyReport?.selector?.reason,livePrice);
