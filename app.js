@@ -513,6 +513,7 @@ function updateWaveScenario(result,strategyReport,unifiedPlan,fallbackMessage=''
 
 async function scanLiveCandles(){
  const mode=$('analysis-market').value,asset=$('analysis-asset').value,time=$('analysis-time').value,out=$('wave-live-result'),summary=$('analysis-result');
+ if(window.WavePilotStrategies)window.WavePilotStrategies.lastReport=null;
  if(mode==='forex'){
    const reason='Forex pair selected: '+asset+'. Chart preview is available through TradingView, but live OHLC scanning needs a licensed Forex data provider and a secure server-side API connection. No simulated Forex signal will be shown.';
    out.className='panel empty-state';out.textContent=reason;summary.className='panel';summary.textContent='Forex data adapter is not connected. Do not treat chart display as a live scanner feed.';
@@ -550,6 +551,7 @@ async function scanLiveCandles(){
  }catch(error){
    const reason='Could not retrieve or analyze candles: '+error.message+'. Check your connection or try another symbol/timeframe.';
    out.className='panel empty-state';out.textContent=reason;
+   if(window.WavePilotStrategies)window.WavePilotStrategies.lastReport=null;
    updateWaveScenario(null,null,null,'Scan unavailable; no new Elliott count was confirmed.');
    updateSignalWidgets({valid:false,reasonType:'data',reason,currentPrice:null},asset,time,mode,reason,null);
   }
