@@ -7,12 +7,10 @@
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function status(message,kind=''){const el=$('strategy-backtest-status');if(el){el.className='scan-status'+(kind?' '+kind:'');el.textContent=message;}}
   async function load(market,symbol,interval,limit){
-    const base=market==='futures'?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
-    const response=await fetch(base+'?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&limit='+limit);
-    if(!response.ok)throw new Error('Binance historical data request failed (HTTP '+response.status+').');
-    const raw=await response.json();
-    if(!Array.isArray(raw))throw new Error('Invalid historical candle response.');
-    return raw.filter(k=>Number(k[6])<Date.now()).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));
+    if(!window.WavePilotHistoricalData?.loadClosedCandles)throw new Error('Historical data loader is unavailable. Refresh the application and try again.');
+    return window.WavePilotHistoricalData.loadClosedCandles(market,symbol,interval,limit,{
+      onProgress:progress=>status('Downloaded '+progress.loaded.toLocaleString('en-US')+' / '+progress.requested.toLocaleString('en-US')+' closed candles from Binance…')
+    });
   }
   function render(result,holdout,bars,market,symbol,interval,fee,split){
     const m=result.metrics,trades=result.trades,o=holdout.metrics;
@@ -29,7 +27,7 @@
       ['Average MAE',m.averageMaeR===null?'—':fmt(m.averageMaeR)+'R']
     ];
     $('strategy-backtest-metrics').innerHTML=values.map(([label,value])=>'<div class="metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('');
-    $('strategy-backtest-summary').textContent='Sample: '+bars.length+' completed Binance '+(market==='futures'?'USDⓈ-M Futures':'Spot')+' candles · '+symbol+' · '+interval+' · first 70% in-sample (through candle '+split+') · final 30% out-of-sample (from candle '+(split+1)+') · earlier candles used only as warm-up for out-of-sample decisions · '+fee.toFixed(3)+'% estimated fee per side · next-candle open entry · ATR-based selector stop · TP3-only exit · same-candle stop priority · open positions excluded.';
+    $('strategy-backtest-summary').textContent='Sample: '+bars.length+' completed Binance '+(market==='futures'?'USDⓈ-M Futures':'Spot')+' candles · '+symbol+' · '+interval+' · first 70% in-sample (through candle '+split+') · final 30% out-of-sample (from candle '+(split+1)+') · earlier candles used only as warm-up for out-of-sample decisions · '+fee.toFixed(3)+'% estimated fee per side · next-candle open entry · selector-provided stop and pattern-specific targets · TP3-only exit · same-candle stop priority · open positions excluded.';
     const groups=[...new Set(trades.map(t=>t.strategy))].map(name=>{
       const list=trades.filter(t=>t.strategy===name),wins=list.filter(t=>t.result==='tp3').length,net=list.reduce((sum,t)=>sum+t.netR,0);
       return '<tr><td>'+esc(name)+'</td><td>'+list.length+'</td><td>'+fmt(list.length?wins/list.length*100:0,1)+'%</td><td>'+fmt(net)+'R</td><td>'+fmt(net/list.length)+'R</td></tr>';
