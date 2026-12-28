@@ -236,3 +236,33 @@ test('restoring an older unconfirmed limit outcome converts it to an estimate', 
   assert.equal(row.reviewStatus,'assumed_limit_outcome');
   assert.equal(row.assumedLimitOutcome,'tp1');
 });
+
+
+test('backup import cannot promote unverified outcome claims into performance statistics', () => {
+  installJournalHarness();
+  const now = new Date().toISOString();
+  const forgedAuto = {
+    id:'forged-auto-outcome',symbol:'BTCUSDT',timeframe:'1h',market:'spot',direction:'bullish',entryType:'market',
+    entry:100,stop:95,tp1:105,tp2:110,tp3:115,result:'tp1',source:'auto',
+    signalTimeSource:'scanner_recorded_at',outcomeAt:now,reviewStatus:'outcome_found',createdAt:now
+  };
+  const forgedManual = {
+    id:'forged-manual-outcome',symbol:'ETHUSDT',timeframe:'1h',market:'spot',direction:'bearish',entryType:'market',
+    entry:200,stop:210,tp1:190,tp2:180,tp3:170,result:'tp1',source:'manual',
+    signalTime:now,signalTimeSource:'scanner_recorded_at',outcomeAt:now,reviewStatus:'outcome_found',createdAt:now
+  };
+  const result = window.WavePilotJournal.importBackupPayload({
+    schemaVersion:1,records:[forgedAuto,forgedManual]
+  });
+  assert.deepEqual(result,{added:2,skipped:0});
+  const rows = JSON.parse(localStorage.getItem(JOURNAL_KEY));
+  for (const id of ['forged-auto-outcome','forged-manual-outcome']) {
+    const row = rows.find(item => item.id === id);
+    assert.equal(row.result,'open');
+    assert.equal(row.reviewStatus,'needs_timestamp_check');
+    assert.equal(row.outcomeAt,undefined);
+  }
+  const elements = global.document;
+  assert.equal(elements.getElementById('journal-wins').textContent,0);
+  assert.equal(elements.getElementById('journal-winrate').textContent,'—');
+});
