@@ -44,15 +44,13 @@
         }
       }
       pages += 1;
-
+      if (typeof options.onProgress === 'function') {
+        options.onProgress({ pages, loaded: Math.min(collected.size, requested), requested });
+      }
       if (collected.size >= requested || raw.length < pageLimit) break;
       const nextEndTime = oldestOpenTime - 1;
       if (!Number.isFinite(nextEndTime) || (endTime !== null && nextEndTime >= endTime)) break;
       endTime = nextEndTime;
-
-      if (typeof options.onProgress === 'function') {
-        options.onProgress({ pages, loaded: Math.min(collected.size, requested), requested });
-      }
       if (collected.size < requested) await pause(120);
     }
 
