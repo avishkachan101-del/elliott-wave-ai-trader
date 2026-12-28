@@ -140,11 +140,11 @@
     const timeframe = String(input.timeframe || '');
     const market = ['spot','futures','forex'].includes(input.market) ? input.market : null;
     const direction = ['bullish','bearish'].includes(input.direction) ? input.direction : null;
-    const entryType = ['market','limit'].includes(input.entryType) ? input.entryType : 'market';
+    const entryType = input.entryType == null ? 'market' : ['market','limit'].includes(input.entryType) ? input.entryType : null;
     const source = ['auto','manual','manual_import'].includes(input.source) ? input.source : null;
-    const result = validResults.has(input.result) ? input.result : 'open';
+    const result = input.result == null ? 'open' : validResults.has(input.result) ? input.result : null;
     const levels = [input.entry,input.stop,input.tp1,input.tp2,input.tp3].map(Number);
-    if (!/^[A-Z0-9]{5,20}$/.test(symbol) || !validTimeframes.has(timeframe) || !market || !direction || !source ||
+    if (!/^[A-Z0-9]{5,20}$/.test(symbol) || !validTimeframes.has(timeframe) || !market || !direction || !entryType || !source || !result ||
         (source === 'auto' && !['spot','futures'].includes(market)) ||
         levels.some(value => !Number.isFinite(value) || value <= 0)) return null;
     const [entry,stop,tp1,tp2,tp3] = levels;
