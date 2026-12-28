@@ -12,6 +12,18 @@
     catch (error) { console.warn('WavePilot historical review could not save:', error); return false; }
   };
   const pause = ms => new Promise(resolve => window.setTimeout(resolve, ms));
+  const saveReviewUpdates = reviewedRows => {
+    const latest = read();
+    const fields = ['result','reviewStatus','reviewedAt','outcomeAt','filledAt','fillPrice','note'];
+    for (const updated of reviewedRows) {
+      const current = latest.find(item => item.id === updated.id);
+      if (!current || current.reviewStatus === 'user_closed' || current.result === 'manual_closed') continue;
+      for (const field of fields) {
+        if (Object.prototype.hasOwnProperty.call(updated,field)) current[field] = updated[field];
+      }
+    }
+    return write(latest);
+  };
 
   const getClosedCandles = async row => {
     const market = row.market === 'futures' ? 'futures' : row.market === 'spot' ? 'spot' : null;
@@ -171,7 +183,7 @@
         await pause(180);
       }
 
-      if (!write(rows)) {
+      if (!saveReviewUpdates(pending.map(item => rows.find(row => row.id === item.id)).filter(Boolean))) {
         status.textContent = 'Review finished, but the browser could not save the results. Check site storage and retry.';
         return;
       }
