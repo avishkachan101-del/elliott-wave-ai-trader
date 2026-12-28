@@ -155,7 +155,7 @@
           const crossDepthKey=side+':'+pts.map(p=>p.index).join('-');
           const uniqueAcrossDepths=!seenAcrossDepths.has(crossDepthKey);
           if(uniqueAcrossDepths){seenAcrossDepths.add(crossDepthKey);d.uniqueSequences++;}else d.crossDepthDuplicateOccurrences++;
-          const checks={wave2WithinStart:side==='bullish'?wave2Extreme>p0:wave2Extreme<p0,wave3NotShortest:w3>=Math.min(w1,w5),
+          const checks={wave2WithinStart:side==='bullish'?wave2Extreme>p0:wave2Extreme<p0,wave3NotShortest:w3+1e-10>=Math.min(w1,w5),
             noWave4Overlap:side==='bullish'?wave4Extreme>p1:wave4Extreme<p1,wave5ExtendsWave3:side==='bullish'?p5>p3:p5<p3};
           Object.entries(checks).forEach(([key,ok])=>{d.ruleChecks[key][ok?'passed':'failed']++;d.directionRuleChecks[side][key][ok?'passed':'failed']++;});
           if(checks.wave2WithinStart&&checks.wave3NotShortest&&checks.wave5ExtendsWave3){
@@ -163,7 +163,7 @@
             if(!checks.noWave4Overlap){
               const overlap=side==='bullish'?p1-wave4Extreme:wave4Extreme-p1,overlapPct=Math.max(0,overlap/Math.max(w1,1e-12)*100);
               const bucket=d.wave4Overlap[side];bucket.count++;bucket.sumPct+=overlapPct;bucket.maxPct=Math.max(bucket.maxPct,overlapPct);
-              if(bucket.examples.length<3)bucket.examples.push({direction:side,depth,pivotIndices:pts.map(p=>p.index),pivotTypes:pts.map(p=>p.type),pivotPrices:[p0,p1,p2,p3,p4,p5],waveLengths:{w1,w2,w3,w4:Math.abs(p4-p3),w5},wave1Start:p0,wave1End:p1,wave2End:p2,wave3End:p3,wave4PivotPrice:p4,wave5End:p5,wave2PathExtreme:wave2Extreme,wave4ExtremePrice:wave4Extreme,wave4PathStartIndex:pts[3].index,wave4PathEndIndex:pts[4].index,wave4CheckedCandles:wave4Bars.length,overlapAmount:overlap,overlapPct});
+              const example={direction:side,depth,pivotIndices:pts.map(p=>p.index),pivotTypes:pts.map(p=>p.type),pivotPrices:[p0,p1,p2,p3,p4,p5],waveLengths:{w1,w2,w3,w4:Math.abs(p4-p3),w5},wave1Start:p0,wave1End:p1,wave2End:p2,wave3End:p3,wave4PivotPrice:p4,wave5End:p5,wave2PathExtreme:wave2Extreme,wave4ExtremePrice:wave4Extreme,wave4PathStartIndex:pts[3].index,wave4PathEndIndex:pts[4].index,wave4CheckedCandles:wave4Bars.length,wave4Candles:wave4Bars.map((b,i)=>({index:pts[3].index+i,time:b.time,open:b.open,high:b.high,low:b.low,close:b.close})),overlapAmount:overlap,overlapPct};bucket.examples.push(example);bucket.examples.sort((a,b)=>b.overlapPct-a.overlapPct);bucket.examples=bucket.examples.slice(0,3);
             }
           }
           const candidate=inspect(pts,side,bars,depth);
