@@ -208,6 +208,22 @@
       row.fillAssumption = 'candle_touch_estimate';
       row.note = (row.note ? row.note + ' ' : '') + 'Restored as an estimated limit outcome: a candle touch does not prove an exchange fill; confirm the actual fill before it can count in statistics.';
     }
+    if (row.reviewStatus === 'outcome_found') {
+      const reviewStart = Date.parse(row.positionConfirmedAt || row.signalTime || '');
+      const outcomeTime = Date.parse(row.outcomeAt || '');
+      const trustedScannerReview = row.source === 'auto' &&
+        row.signalTimeSource === 'scanner_recorded_at' &&
+        Number.isFinite(reviewStart) && Number.isFinite(outcomeTime) &&
+        outcomeTime >= reviewStart &&
+        ['tp1','tp2','tp3','sl'].includes(row.result);
+      if (!trustedScannerReview) {
+        row.result = 'open';
+        row.reviewStatus = 'needs_timestamp_check';
+        delete row.outcomeAt;
+        row.note = (row.note ? row.note + ' ' : '') +
+          'Restored outcome was not counted as verified because its automatic scanner and closed-candle review timestamps could not be validated.';
+      }
+    }
     return row;
   }
 
