@@ -39,15 +39,6 @@
     return out;
   }
 
-  function emaSeries(values, period) {
-    const out=Array(values.length).fill(null);
-    if(values.length<period)return out;
-    let value=mean(values.slice(0,period)),k=2/(period+1);
-    out[period-1]=value;
-    for(let i=period;i<values.length;i++){value=values[i]*k+value*(1-k);out[i]=value;}
-    return out;
-  }
-
   // Confirmed pivots only: a pivot is emitted after 'depth' candles have closed to its right.
   function pivots(bars, depth=3) {
     const raw=[];
@@ -123,21 +114,15 @@
     const age=bars.length-1-points[5].index;
     const maxAge=Math.max(12,depth*4);
     const fresh=age<=maxAge;
-    const ema50=emaSeries(bars.map(b=>b.close),50);
-    const ema200=emaSeries(bars.map(b=>b.close),200);
-    const close=bars[bars.length-1].close;
-    const trend=ema200[ema200.length-1]===null?'unavailable':
-      (close>ema50[ema50.length-1]&&ema50[ema50.length-1]>ema200[ema200.length-1]?'bullish':
-       close<ema50[ema50.length-1]&&ema50[ema50.length-1]<ema200[ema200.length-1]?'bearish':'mixed');
-    const trendAligned=trend===direction;
-    const qualityScore=clamp(45+fibPassed*7+(fibChecks.wave3Preferred?5:0)+(fresh?7:-18)+(trendAligned?5:0)-(fibChecks.wave5Preferred?0:3)-shallowLegs*4,0,100);
+    // Elliott/Fibonacci-only ranking: no moving-average or external indicator bonus.
+    const qualityScore=clamp(48+fibPassed*8+(fibChecks.wave3Preferred?5:0)+(fresh?7:-18)-(fibChecks.wave5Preferred?0:3)-shallowLegs*4,0,100);
     return {
       direction,points,waves:{w1,w2,w3,w4,w5},
       fib:{wave2Retracement,wave3Extension,wave4Retracement,wave5Extension},
       fibQuality,rules,structuralChecksPassed,structuralChecksTotal:4,
       qualityScore,qualityLabel:qualityScore>=80?'Strong structure':qualityScore>=65?'Moderate structure':'Weak structure',wave5HasMinimumExtension,
       pathValidation:{wave2Extreme,wave4Extreme,wave2CheckedCandles:wave2Bars.length,wave4CheckedCandles:wave4Bars.length},
-      pivotDepth:depth,degreeDepth:depth,pivotAge:age,maxPivotAge:maxAge,fresh,trend,trendAligned,legQuality,
+      pivotDepth:depth,degreeDepth:depth,pivotAge:age,maxPivotAge:maxAge,fresh,legQuality,
       invalidation:{type:'impulse-origin',price:p0,rule:bullish?'A close below the impulse origin invalidates this bullish count.':'A close above the impulse origin invalidates this bearish count.'}
     };
   }
@@ -258,13 +243,16 @@
 
   function higherTimeframeContext(input, direction) {
     const bars=normalizeBars(input);
-    const closes=bars.map(b=>b.close),e20=emaSeries(closes,20),e50=emaSeries(closes,50),e200=emaSeries(closes,200);
-    const last=bars.length-1,close=closes[last];
-    const trend=e200[last]===null?'unavailable':
-      (close>e20[last]&&e20[last]>e50[last]&&e50[last]>e200[last]?'bullish':
-       close<e20[last]&&e20[last]<e50[last]&&e50[last]<e200[last]?'bearish':'mixed');
-    return {trend,direction,aligned:trend===direction,conflict:trend!=='mixed'&&trend!=='unavailable'&&trend!==direction,
-      lastClose:close,lastCandleTime:bars[last].time,candlesUsed:bars.length};
+    // Higher-timeframe confirmation must come from the same Elliott/Fibonacci rules,
+    // never from EMA or another standalone indicator.
+    const report=analyze(bars,{style:'conservative'});
+    const candidate=report.candidate;
+    const confirmed=!!candidate&&candidate.fresh===true&&['A','B'].includes(candidate.fibQuality?.grade);
+    const trend=confirmed?candidate.direction:'mixed';
+    return {trend,direction,aligned:trend===direction,conflict:confirmed&&trend!==direction,
+      source:'elliott-wave-structure',status:confirmed?'confirmed':'unconfirmed',
+      grade:confirmed?candidate.fibQuality.grade:null,
+      lastClose:bars[bars.length-1].close,lastCandleTime:bars[bars.length-1].time,candlesUsed:bars.length};
   }
 
   function analyze(input, options={}) {
