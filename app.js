@@ -512,7 +512,7 @@ function updateWaveScenario(result,strategyReport,unifiedPlan,fallbackMessage=''
  status.textContent=(candidate.fresh===false?'Stale pivot · excluded':'Fresh pivot')+' · Grade '+grade+' · Score '+(Number.isFinite(Number(candidate.qualityScore))?candidate.qualityScore:'—')+'/100 · Scenario only';
  if(invalidation)invalidation.textContent=Number.isFinite(Number(candidate.invalidation?.price))?fmt(candidate.invalidation.price):'—';
  if(target)target.textContent=selected?.id==='elliott-wave'&&unifiedPlan?.valid?fmt(unifiedPlan.tp3):'—';
- if(alternative)alternative.textContent=result?.correction?.pattern?String(result.correction.pattern).replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()):'—';
+ if(alternative){const pattern=result?.correction?.pattern;alternative.textContent=pattern?(pattern.toLowerCase()==='abc'?'ABC':String(pattern).replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())):'—';}
 }
 
 async function scanLiveCandles(){
