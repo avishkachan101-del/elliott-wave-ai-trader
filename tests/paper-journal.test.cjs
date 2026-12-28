@@ -147,8 +147,8 @@ test('unconfirmed limit orders are not treated as live positions', () => {
 
 test('unconfirmed limit outcomes are excluded from the journal win rate', () => {
   const row = {id:'limit-estimate',symbol:'BTCUSDT',timeframe:'15m',market:'spot',direction:'bullish',
-    entryType:'limit',entry:100,stop:95,tp1:105,tp2:110,tp3:115,result:'tp1',
-    source:'auto',reviewStatus:'outcome_found',signalTimeSource:'scanner_recorded_at',
+    entryType:'limit',entry:100,stop:95,tp1:105,tp2:110,tp3:115,result:'open',assumedLimitOutcome:'tp1',fillAssumption:'candle_touch_estimate',filledAt:new Date().toISOString(),
+    source:'auto',reviewStatus:'assumed_limit_outcome',signalTimeSource:'scanner_recorded_at',
     createdAt:new Date().toISOString(),note:'Estimated limit fill only.'};
   const {elements} = installJournalHarness([row]);
   assert.equal(elements.get('journal-wins').textContent,0);
