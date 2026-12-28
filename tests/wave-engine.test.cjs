@@ -214,11 +214,8 @@ test('historical audit reports cross-depth duplicate sequences separately from u
 
 test('historical Wave 3 not-shortest audit uses the same floating-point tolerance as live inspection', () => {
   const bars=Array.from({length:80},(_,i)=>({time:1700000000000+i*60000,open:100,high:101,low:99,close:100,volume:1000}));
-  const points=[100,110,105,120,115,125].map((price,i)=>({index:[10,20,30,40,50,60][i],price,type:['L','H','L','H','L','H'][i]}));
-  // Wave 3 is only 1e-11 shorter than Wave 1 due to floating-point representation.
-  points[3].price=120;
-  points[4].price=115;
-  points[5].price=124.99999999999;
+  const points=[100,110,105,114.99999999999,112,122].map((price,i)=>({index:[10,20,30,40,50,60][i],price,type:['L','H','L','H','L','H'][i]}));
+  // Wave 3 is only 1e-11 shorter than Wave 1; the live engine accepts this within its 1e-10 tolerance.
   const audit=engine.auditSequences([{points,depth:3}],bars);
   assert.equal(audit.ruleChecks.wave3NotShortest.passed,1);
 });
