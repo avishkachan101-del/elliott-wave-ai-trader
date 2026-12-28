@@ -144,6 +144,8 @@
     }
   }
 
+  window.WavePilotSignalTracker = {liveSnapshot,statusFor};
+
   function install() {
     if (!$('signal-tracker-list')) return;
     render();
