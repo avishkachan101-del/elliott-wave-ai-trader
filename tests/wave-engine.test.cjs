@@ -180,6 +180,20 @@ test('historical audit rejects bearish intrabar Wave 4 overlap when the endpoint
   assert.equal(audit.wave4Overlap.bearish.count,1);
   assert.equal(audit.wave4Overlap.bearish.examples[0].wave4PivotPrice,118);
   assert.equal(audit.wave4Overlap.bearish.examples[0].wave4ExtremePrice,131);
+  const example=audit.wave4Overlap.bearish.examples[0];
+  assert.deepEqual(example.pivotPrices,[150,130,138,110,118,100]);
+  assert.deepEqual(example.waveLengths,{w1:20,w2:8,w3:28,w4:8,w5:18});
+  assert.equal(example.wave4PathStartIndex,40);
+  assert.equal(example.wave4PathEndIndex,50);
+  assert.equal(example.wave4CheckedCandles,11);
+  assert.equal(example.wave2PathExtreme,138);
+  assert.equal(example.depth,3);
+  assert.deepEqual(example.pivotTypes,['H','L','H','L','H','L']);
+  assert.equal(example.wave4Candles.length,11);
+  assert.equal(example.wave4Candles[5].index,45);
+  assert.equal(example.wave4Candles[5].high,131);
+  assert.equal(example.wave4Candles[5].low,105);
+  assert.ok(example.wave4Candles.every(c=>Number.isFinite(c.open)&&Number.isFinite(c.high)&&Number.isFinite(c.low)&&Number.isFinite(c.close)));
 });
 
 
@@ -196,4 +210,12 @@ test('historical audit reports cross-depth duplicate sequences separately from u
   assert.equal(audit.fullyValid,2);
   assert.equal(audit.uniqueFullyValid,1);
   assert.equal(audit.uniqueGradeA+audit.uniqueGradeB+audit.uniqueGradeC,1);
+});
+
+test('historical Wave 3 not-shortest audit uses the same floating-point tolerance as live inspection', () => {
+  const bars=Array.from({length:80},(_,i)=>({time:1700000000000+i*60000,open:100,high:101,low:99,close:100,volume:1000}));
+  const points=[100,110,105,114.99999999999,112,122].map((price,i)=>({index:[10,20,30,40,50,60][i],price,type:['L','H','L','H','L','H'][i]}));
+  // Wave 3 is only 1e-11 shorter than Wave 1; the live engine accepts this within its 1e-10 tolerance.
+  const audit=engine.auditSequences([{points,depth:3}],bars);
+  assert.equal(audit.ruleChecks.wave3NotShortest.passed,1);
 });
