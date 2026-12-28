@@ -30,9 +30,10 @@
     if (!market) throw new Error('This market is not supported by automatic review.');
     if (!intervals.has(row.timeframe)) throw new Error('Unsupported timeframe: ' + row.timeframe);
     if (!/^[A-Z0-9]{5,20}$/.test(String(row.symbol || ''))) throw new Error('Invalid Binance symbol.');
-    const start = Date.parse(row.signalTime);
+    const confirmedLimitFill = row.entryType === 'limit' && !!row.positionConfirmedAt;
+    const start = Date.parse(confirmedLimitFill ? row.positionConfirmedAt : row.signalTime);
     if (!Number.isFinite(start) || row.signalTimeSource !== 'scanner_recorded_at')
-      throw new Error('A confirmed signal timestamp is required before historical outcome review.');
+      throw new Error('A confirmed scanner timestamp or actual limit-fill timestamp is required before historical outcome review.');
 
     const base = market === 'futures'
       ? 'https://fapi.binance.com/fapi/v1/klines'
@@ -125,7 +126,8 @@
     if (!button || !status || reviewing || button.disabled) return;
     const rows = read();
     const pending = rows.filter(row => row.result === 'open' && row.source === 'auto' &&
-      row.signalTimeSource === 'scanner_recorded_at' && Number.isFinite(Date.parse(row.signalTime)));
+      row.signalTimeSource === 'scanner_recorded_at' && Number.isFinite(Date.parse(row.signalTime)) &&
+      !['assumed_limit_fill','assumed_limit_outcome'].includes(row.reviewStatus));
     if (!pending.length) {
       status.textContent = 'No eligible open signals to review. New signals will appear here when saved.';
       return;
@@ -142,7 +144,7 @@
         try {
           const candles = await getClosedCandles(row);
           let outcome = null;
-          if (row.entryType === 'limit') {
+          if (row.entryType === 'limit' && !row.positionConfirmedAt) {
             const fillIndex = candles.findIndex(candle => entryTouched(row, candle));
             if (fillIndex < 0) {
               row.reviewStatus = 'waiting_for_limit';
@@ -154,13 +156,30 @@
             }
             row.filledAt = new Date(candles[fillIndex].time).toISOString();
             row.fillPrice = Number(row.entry);
+            row.fillAssumption = 'candle_touch_estimate';
             // Ignore the fill candle: OHLC cannot prove whether entry or exit happened first.
             outcome = inspectOutcome(row, candles, fillIndex + 1);
-          } else {
-            row.filledAt = row.filledAt || row.createdAt;
-            row.fillPrice = Number(row.entry);
-            outcome = inspectOutcome(row, candles, 0);
+            row.reviewedAt = new Date().toISOString();
+            if (outcome) {
+              row.assumedLimitOutcome = outcome.result;
+              row.reviewStatus = 'assumed_limit_outcome';
+              row.note = outcome.note + ' This is only an estimated outcome after a candle-touch fill assumption. A price touch does not prove an exchange fill; it is excluded from performance statistics until you confirm the actual fill.';
+            } else {
+              row.assumedLimitOutcome = null;
+              row.reviewStatus = 'assumed_limit_fill';
+              row.note = 'Historical review: the limit price was touched, but no TP or SL was reached in later fully closed candles. This is an assumed fill only; confirm the actual exchange fill before counting this setup in performance statistics.';
+            }
+            waiting++;
+            reviewed++;
+            continue;
           }
+
+          row.filledAt = row.entryType === 'limit' && row.positionConfirmedAt
+            ? row.positionConfirmedAt : (row.filledAt || row.createdAt);
+          row.fillPrice = Number(row.actualEntry || row.entry);
+          row.fillAssumption = null;
+          row.assumedLimitOutcome = null;
+          outcome = inspectOutcome(row, candles, 0);
           row.reviewedAt = new Date().toISOString();
           row.reviewStatus = outcome ? 'outcome_found' : 'monitoring';
           if (outcome) {
@@ -170,7 +189,7 @@
             outcomes++;
           } else {
             row.note = row.entryType === 'limit'
-              ? 'Historical review: assumed limit fill recorded; no TP or SL was reached in the later fully closed candles.'
+              ? 'Historical review: user-confirmed limit fill recorded; no TP or SL was reached in the fully closed candles available so far.'
               : 'Historical review: no TP or SL was reached in the fully closed candles available so far.';
             waiting++;
           }
