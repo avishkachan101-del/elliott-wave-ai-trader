@@ -6,6 +6,7 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
 
 - Live Binance Spot and USDⓈ-M Futures instrument discovery and candle analysis.
 - TradingView chart preview with timeframe controls.
+- Elliott structure chart with candlesticks, volume, wave labels and optional Fibonacci overlays only; no RSI, MACD or moving-average indicator overlays or scoring bonuses.
 - Elliott Wave Engine v3:
   - Confirmed swing pivots across four sensitivity depths (2, 3, 5 and 8 candles), with Conservative, Balanced and Aggressive analysis profiles. These are pivot scales, not formal Elliott Wave degree labels.
   - Independent bullish and bearish impulse candidates and ranked alternative structures.
@@ -39,7 +40,7 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
 
 - This is a deterministic, rule-based research prototype, not machine learning.
 - Elliott Wave interpretation is subjective. The current engine does not fully classify diagonals, expanded/running flats, complex WXY/WXYXZ combinations, all triangle variants, or complete cross-degree relationships.
-- The live AI signal scan requests higher-timeframe Binance candles when available and reports when that context is unavailable. The automatic pair scanner and historical backtest do not currently use higher-timeframe confirmation.
+- The live signal scan requests higher-timeframe Binance candles when available and checks them with the same Elliott Wave + Fibonacci structural rules. It does not use EMA or other indicator-based trend filters; the automatic pair scanner and historical backtest do not currently use higher-timeframe confirmation.
 - The unified selector's evidence scores are rule-fit rankings, not calibrated probabilities or win probabilities.
 - Fibonacci ranges and the minimum Wave 5 size are heuristics, not universal Elliott Wave laws.
 - Structure scores are not win probabilities.

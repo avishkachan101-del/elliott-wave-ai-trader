@@ -36,3 +36,11 @@ test('plans and settings pages disclose unavailable account and payment services
   assert.match(settings, /stored in this browser/i);
   assert.match(settings, /Forex OHLC scanning is not connected/i);
 });
+
+test('Elliott and Harmonic analysis does not depend on legacy indicator strategies', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const wave = fs.readFileSync(path.join(root, 'wave-engine.js'), 'utf8');
+  assert.doesNotMatch(app, /\\bRSI\\b|\\bMACD\\b|MA 20|data-wave-indicator="ma"/i);
+  assert.doesNotMatch(wave, /emaSeries|ema50|ema200/i);
+  assert.equal(fs.existsSync(path.join(root, 'backtest.js')), false, 'unused RSI/moving-average backtest must not ship');
+});
