@@ -99,7 +99,7 @@
       </article>
     </section>
     <section id="signals" class="page active">
-      <div class="section-intro"><h2>AI Trading Signal</h2><p></p></div>
+      <div class="section-intro"><h2>AI Trading Signal</h2><p>Two rule-based research methods: Elliott Wave + Fibonacci and Harmonic XABCD. Weak, stale or conflicting setups return WAIT.</p></div>
             <div class="panel analysis-layout signal-controls"><div class="control-box"><label>Market</label><select id="analysis-market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div class="control-box"><label>Coin Pairs</label><input id="analysis-asset" list="analysis-asset-options" value="BTCUSDT" autocomplete="off" spellcheck="false" readonly aria-haspopup="listbox" aria-expanded="false" title="Choose a coin pair"><datalist id="analysis-asset-options"><option value="BTCUSDT"></datalist></div><div class="control-box"><label>Timeframe</label><select id="analysis-time"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><div class="control-box"><label>Analysis style</label><select id="analysis-style" aria-label="Analysis style"><option value="conservative" selected>Conservative</option><option value="balanced">Balanced</option><option value="aggressive">Aggressive</option></select></div><button class="primary" id="analysis-run">Get AI Signal</button></div>
       <div class="panel"><div class="panel-head"><div><h3>Latest scanner result</h3><p>Most recent result from the current browser session</p></div><span class="tag">LIVE SCAN</span></div><div id="signal-history" class="empty-state">No confirmed setup yet. Select a market and timeframe, then run Get AI Signal. If the market conditions are unclear or the setup does not meet the strategy rules, WavePilot will show WAIT instead of forcing a trade.</div></div>
       <article class="panel live-tv-panel">
@@ -108,10 +108,10 @@
         <p class="live-tv-note">Live Binance candlesticks with interactive zoom and pan. Generated Market or Limit order levels are overlaid directly on the chart.</p>
       </article>
       <article class="panel journal-panel">
-        <div class="panel-head"><div><h3>Paper Signal Journal</h3><p>Valid scanner setups are saved automatically; historical outcomes are reviewed against closed Binance candles.</p></div><span class="tag purple">PAPER TRACKING</span></div>
-        <div class="notice journal-notice"><b>Local paper journal:</b> Signals are saved in this browser and checked against closed Binance candles. Historical OHLC checks are estimates, not proof of execution; no exchange orders are placed.</div>
+        <div class="panel-head"><div><h3>Paper Signal Journal</h3><p>Scanner setups are saved locally and reviewed against fully closed Binance candles.</p></div><div class="journal-actions"><button id="journal-export" class="secondary" type="button">Export backup</button><button id="journal-import-trigger" class="secondary" type="button">Import backup</button><input id="journal-import-file" type="file" accept="application/json,.json" hidden><span class="tag purple">PAPER TRACKING</span></div></div>
+        <div class="notice journal-notice"><b>Local paper journal:</b> Records stay in this browser; use Export backup to protect them. Statistics use closed historical first-hit outcomes, not realised P&amp;L. Imported examples and unconfirmed limit-fill estimates are excluded. No exchange orders are placed.</div>
         <div class="journal-metrics">
-          <div class="metric"><span>Recorded setups</span><strong id="journal-total">0</strong></div>
+          <div class="metric"><span>Tracked setups</span><strong id="journal-total">0</strong><small>Manual imports excluded</small></div>
           <div class="metric"><span>TP outcomes</span><strong id="journal-wins">0</strong></div>
           <div class="metric"><span>SL outcomes</span><strong id="journal-losses">0</strong></div>
           <div class="metric"><span>Win rate · closed only</span><strong id="journal-winrate">—</strong></div>
@@ -120,15 +120,15 @@
       </article>
     </section>
     <section id="signal-tracker" class="page">
-      <div class="section-intro"><h2>Automatic Signal Tracker</h2><p>Every valid AI-generated signal is recorded and monitored automatically. No manual upload or confirmation required.</p></div>
+      <div class="section-intro"><h2>Automatic Signal Tracker</h2><p>Valid scanner setups are saved locally. Live price snapshots and historical first-hit outcomes are shown separately; limit orders require actual fill confirmation.</p></div>
       <article class="panel">
-        <div class="panel-head"><div><h3>AI Signal Performance</h3><p id="tracker-summary">Live monitoring · Binance market prices</p></div><span class="tag" id="tracker-count">0 SIGNALS</span></div>
-        <div class="tracker-legend"><span><i class="bullish-dot"></i> BULLISH / BUY</span><span><i class="bearish-dot"></i> BEARISH / SELL</span><span>Updates automatically every 30 seconds</span></div>
+        <div class="panel-head"><div><h3>AI Signal Monitoring</h3><p id="tracker-summary">Live monitoring · Binance market prices</p></div><span class="tag" id="tracker-count">0 SIGNALS</span></div>
+        <div class="tracker-legend"><span><i class="bullish-dot"></i> BULLISH / BUY</span><span><i class="bearish-dot"></i> BEARISH / SELL</span><span>Market price snapshots every 30 seconds · limit fills require confirmation</span></div>
         <div id="signal-tracker-list" class="empty-state">No AI-generated signals yet. New valid signals will appear here automatically.</div>
       </article>
     </section>
     <section id="opportunities" class="page">
-      <div class="section-intro"><h2>Market Scanner</h2><p>Scan the Crypto market and discover the strongest current trading opportunities.</p></div>
+      <div class="section-intro"><h2>Market Scanner</h2><p>Scan liquid Binance crypto pairs with Elliott Wave + Fibonacci and Harmonic XABCD. Forex scanning is unavailable until a live OHLC provider is connected.</p></div>
       <div class="opportunity-tabs" role="tablist" aria-label="Market type">
         <button type="button" class="opportunity-tab active" data-opportunity-mode="crypto" role="tab" aria-selected="true">₿ Crypto</button>
         <button type="button" class="opportunity-tab" data-opportunity-mode="forex" role="tab" aria-selected="false">⇄ Forex</button>
