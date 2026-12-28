@@ -22,6 +22,7 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
 - Local paper signal journal with automatic duplicate prevention, explicit MARKET/LIMIT labels, and imported examples excluded from performance statistics.
 - Historical outcome review paginates closed Binance candles in batches (up to 100,000 candles per review) and prioritises SL when SL and a target share one candle.
 - Signal Tracker separates periodic live-price snapshots from historical first-hit outcomes; snapshots do not prove fills or determine which level was first reached.
+- Limit-entry candle touches are treated as fill estimates only; unconfirmed limit outcomes are excluded from win-rate statistics until the user confirms the actual fill and average price.
 - Browser entry alerts, position-size calculator, manual limit-entry preview, two-method walk-forward backtest and Elliott structural validation workspace.
 - Telegram alert workflow in GitHub Actions (currently configured for BTCUSDT 1h; requires user-managed GitHub secrets). Its Python scanner evaluates the same two method families: Elliott Wave and Harmonic XABCD; conflicting directions return WAIT.
 
