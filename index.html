@@ -4,7 +4,9 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WavePilot AI — Elliott Wave Trading Intelligence</title>
 <link rel="icon" type="image/webp" href="assets/wavepilot-logo.webp">
-<link rel="stylesheet" href="styles.css?v=market-opportunities-20261227">
+<meta name="theme-color" content="#0a0f1a">
+<meta name="description" content="WavePilot AI is a market research workspace for Elliott Wave, Fibonacci and Harmonic XABCD analysis using public Binance market data.">
+<link rel="stylesheet" href="styles.css?v=paper-journal-integrity-20261228">
 
 <style>
 .strategy-engine-panel{margin-top:16px}.strategy-engine-panel>#strategy-run{margin:4px 0 12px}.strategy-output{margin-top:14px}
@@ -30,6 +32,7 @@
 <div class="app-shell">
   <aside class="sidebar">
     <div class="brand"><img class="brand-logo" src="assets/wavepilot-logo.webp" alt="WavePilot AI emblem"><div><b>WavePilot <span>AI</span></b><small>TRADING INTELLIGENCE</small></div></div>
+    <nav class="sidebar-nav" aria-label="Main navigation">
     <div class="nav-label">WORKSPACE</div>
     <button class="nav" data-page="overview"><span class="nav-icon">▦</span><span>Dashboard</span></button>
     <button class="nav" data-page="analysis"><span class="nav-icon">⌁</span><span>AI Analysis</span></button>
@@ -41,12 +44,14 @@
     <button class="nav" data-page="order-planner"><span class="nav-icon">↗</span><span>Limit Order Planner</span></button>
     <button class="nav" data-page="backtesting"><span class="nav-icon">▤</span><span>Performance & Tests</span></button>
     <div class="nav-label nav-label-system">SYSTEM</div>
+    <button class="nav" data-page="plans"><span class="nav-icon">◇</span><span>Plans & Billing</span></button>
     <button class="nav" data-page="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
-    <div class="sidebar-bottom"><div class="status-dot"></div><span>Live market data</span><small>v0.3.0 · BETA</small></div>
+    </nav>
+    <div class="sidebar-bottom"><div class="status-dot"></div><span>Live market data</span><small>v0.4.0 · BETA</small></div>
   </aside>
   <main class="main">
     <header class="topbar"><div><div class="eyebrow">MARKET INTELLIGENCE</div><h1 id="page-title">Signals</h1></div>
-      <div class="top-actions"><button id="alert-toggle" class="alert-toggle" type="button" aria-pressed="false">🔔 Enable entry alerts</button><span class="demo-pill">● LIVE DATA · PREVIEW</span><div class="avatar">A</div></div>
+      <div class="top-actions"><button id="alert-toggle" class="alert-toggle" type="button" aria-pressed="false">🔔 Enable entry alerts</button><span class="demo-pill">● LIVE DATA · BETA RESEARCH</span><div class="avatar">A</div></div>
     </header>
     <section id="overview" class="page">
       <div class="welcome"><div><div class="eyebrow">YOUR MARKET, DECODED</div><h2>Trade with a clearer wave count.</h2><p>Explore Elliott Wave scenarios, levels and risk in one workspace.</p></div><div class="welcome-icon">〽</div></div>
@@ -234,18 +239,18 @@
       <div class="section-intro"><h2>Settings</h2><p>Local preferences.</p></div>
       <div class="panel settings-panel"><div><b>Account</b><p>Preview account · Authentication not connected</p></div><div><b>Device limit</b><p>Target policy: maximum 2 devices per subscription. Enforcement requires server-side authentication.</p></div><div><b>Market data</b><p>Binance public Spot and USDⓈ-M Futures candles are used for crypto analysis. Forex OHLC data is not connected.</p></div><div><b>Execution</b><p>Broker API and order execution are intentionally disabled.</p></div></div>
     </section>
-    <footer>WavePilot AI · Live market data preview · Exchange execution and payments are not connected. Trading involves risk.</footer>
+    <footer>WavePilot AI · Public Binance market data · Research beta · Exchange execution, Forex OHLC and payments are not connected. Trading involves risk.</footer>
   </main>
 </div>
 <script src="wave-engine.js?v=wave-engine-v3.2-path-audit-20261226"></script>
-<script src="app.js?v=elliott-harmonic-only-20261228"></script>
+<script src="app.js?v=paper-journal-integrity-20261228"></script>
 
 <script src="harmonic-engine.js?v=harmonic-engine-v1-20261226"></script>
 <script src="strategy-engine.js?v=elliott-harmonic-only-20261228"></script>
 <script src="limit-order.js?v=chart-levels-20261227"></script>
-<script src="signal-journal.js?v=manual-tracked-opusdt-20261223"></script>
-<script src="signal-tracker.js?v=auto-tracker-v2-20261226"></script>
-<script src="journal-review.js?v=timestamp-guard-20261223"></script>
+<script src="signal-journal.js?v=paper-journal-integrity-20261228"></script>
+<script src="signal-tracker.js?v=paper-journal-integrity-20261228"></script>
+<script src="journal-review.js?v=paper-journal-pagination-20261228"></script>
 <script src="trade-decision-engine.js?v=trade-decision-v1-20261226"></script>
 <script src="trade-decision-monitor.js?v=trade-monitor-v1-20261226"></script>
 <script src="backtest.js?v=wave-engine-v3"></script>
