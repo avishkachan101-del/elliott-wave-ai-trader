@@ -115,7 +115,7 @@ def inspect(points, direction, bars, depth):
     leg_quality = [w1, w2, w3, w4, w5]
     shallow = sum(1 for leg in leg_quality if atr and leg / atr < 0.8)
     score = max(0, min(100, 45 + fib_passed * 7 + (5 if fib["wave3Preferred"] else 0)
-                       + (7 if fresh else -18) + (5 if trend_aligned else 0)
+                       + (7 if fresh else -18)
                        - (3 if not fib["wave5Preferred"] else 0) - shallow * 4))
     return {
         "direction": direction, "points": points, "fib": {
