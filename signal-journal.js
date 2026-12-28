@@ -121,7 +121,7 @@
     rows.push({id:makeId(),key,symbol:data.symbol,timeframe:data.timeframe,market:data.market,direction:data.direction,
       entryType,entry,stop,tp1,tp2,tp3,result:'open',source:'auto',createdAt,signalTime:createdAt,
       signalTimeSource:'scanner_recorded_at',
-      signalCandleTime:Number.isFinite(Number(data.signalCandleTime))?Number(data.signalCandleTime):null,
+      signalCandleTime:data.signalCandleTime!=null&&Number.isFinite(Number(data.signalCandleTime))?Number(data.signalCandleTime):null,
       note:'Automatically saved when the scanner produced a valid setup. The recorded scan time is used as the historical review start.'});
     if (write(rows)) { render(); return true; }
     return false;
