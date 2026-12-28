@@ -708,3 +708,18 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 .order-type-banner small{font-size:9px;font-weight:900;letter-spacing:1.2px;color:var(--muted)}
 .order-type-banner strong{font:900 19px Manrope, sans-serif;letter-spacing:.4px;color:#eaf2ff}
 .order-type-banner span{font-size:10px;line-height:1.5;color:var(--muted)}
+
+
+/* WavePilot v0.4 responsive workspace navigation */
+.sidebar-nav{display:flex;flex-direction:column;gap:0;min-width:0}
+.sidebar-nav .nav{width:100%;min-width:0}
+.sidebar .nav:focus-visible,.sidebar-nav .nav:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+@media(max-width:650px){
+  .sidebar{position:sticky;top:0;z-index:200;display:flex;flex-direction:column;align-items:stretch;gap:0;overflow:hidden}
+  .sidebar .brand{padding:0 5px 10px}
+  .sidebar-nav{display:flex;flex-direction:row;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;padding:0 0 5px;scrollbar-width:thin;overscroll-behavior-x:contain}
+  .sidebar-nav .nav-label{display:none}
+  .sidebar-nav .nav{display:inline-flex;flex:0 0 auto;width:auto;white-space:nowrap;padding:9px 11px;margin:0;font-size:11px}
+  .sidebar-nav .nav.active{box-shadow:inset 0 -3px var(--green)}
+  .sidebar-bottom{display:none}
+}
