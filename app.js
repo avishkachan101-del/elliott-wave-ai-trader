@@ -397,7 +397,7 @@ async function runOpportunityScan(){
   }).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,limit);
   if(!eligible.length)throw Error('No sufficiently liquid USDT pairs were returned.');
   const klineBase=futures?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
-  const ranked=[],errors=[];
+  const analysed=[],errors=[];
   results.className='';results.innerHTML='<p>Scanning '+eligible.length+' high-volume pairs with Elliott Wave and Harmonic Pattern analysis…</p>';
   for(let i=0;i<eligible.length;i++){
    const ticker=eligible[i],symbol=ticker.symbol;
@@ -408,24 +408,33 @@ async function runOpportunityScan(){
     const raw=await response.json(),bars=raw.filter(k=>Number(k[6])<Date.now()).map(k=>({time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),volume:Number(k[5])}));
     if(bars.length<100)throw Error('Not enough closed candles');
     const wave=window.WavePilotEngine?.analyze?.(bars,{style:$('analysis-style')?.value||'conservative'});
-    const report=window.WavePilotStrategies?.analyze?.(bars,wave)||null;
-    const selector=report?.selector;
-    if(selector&&['BUY','SELL'].includes(selector.decision)&&selector.selected){
-     ranked.push({symbol,direction:selector.decision,score:Number(selector.selected.score)||0,strategy:selector.selected.label||selector.selected.id||'Strategy setup',price:bars[bars.length-1].close,change:Number(ticker.priceChangePercent)||0,volume:Number(ticker.quoteVolume)||0});
-    }
-   }catch(error){errors.push(symbol+': '+error.message);}
-   results.innerHTML='<p>Checked '+(i+1)+' / '+eligible.length+' pairs · '+ranked.length+' directional setup(s) found.</p>';
+    if(!wave)throw Error('Elliott analysis engine unavailable');
+    const report=window.WavePilotStrategies?.analyze?.(bars,wave);
+    if(!report?.selector)throw Error('Elliott / Harmonic decision engine unavailable');
+    const selector=report.selector,hasDirectionalSetup=['BUY','SELL'].includes(selector.decision)&&!!selector.selected;
+    analysed.push({
+     symbol,direction:hasDirectionalSetup?selector.decision:'WAIT',
+     score:hasDirectionalSetup?(Number(selector.selected.score)||0):null,
+     strategy:hasDirectionalSetup?(selector.selected.label||selector.selected.id||'Confirmed setup'):(selector.reason||'No qualifying Elliott or Harmonic setup'),
+     price:bars[bars.length-1].close,change:Number(ticker.priceChangePercent)||0,volume:Number(ticker.quoteVolume)||0
+    });
+   }catch(error){errors.push({symbol,message:error.message||String(error)});}
+   results.innerHTML='<p>Checked '+(i+1)+' / '+eligible.length+' pairs · '+analysed.length+' analysed · '+errors.length+' data issue(s).</p>';
    await wait(100);
   }
-  ranked.sort((a,b)=>b.score-a.score||b.volume-a.volume);
-  status.textContent='Scan complete · '+eligible.length+' liquid pairs checked · '+ranked.length+' directional setup(s) · '+errors.length+' data issue(s).';
-  if(!ranked.length){
-   results.className='empty-state';results.textContent='No strong BUY or SELL setup was confirmed among the scanned pairs. WAIT is the correct result; no trade has been forced.';
+  analysed.sort((a,b)=>{
+   const rank={BUY:0,SELL:1,WAIT:2};
+   return rank[a.direction]-rank[b.direction]||(b.score??-1)-(a.score??-1)||b.volume-a.volume;
+  });
+  const buys=analysed.filter(x=>x.direction==='BUY').length,sells=analysed.filter(x=>x.direction==='SELL').length,waits=analysed.filter(x=>x.direction==='WAIT').length;
+  status.textContent='Scan complete · '+eligible.length+' pairs checked · '+buys+' BUY · '+sells+' SELL · '+waits+' WAIT · '+errors.length+' data issue(s).';
+  if(!analysed.length){
+   results.className='empty-state';results.textContent='No pairs could be analysed successfully. Check the data issues below and try again.';
   }else{
    results.className='';
-   results.innerHTML='<div class="opportunity-result-head"><b>TOP CURRENT OPPORTUNITIES</b><span>Ranked by pattern rule-fit score</span></div><div class="opportunity-list">'+ranked.map((item,index)=>'<div class="opportunity-row"><span class="opportunity-rank">#'+(index+1)+'</span><div class="opportunity-symbol"><b>'+item.symbol+'</b><small>'+item.strategy+'</small></div><span class="opportunity-direction '+(item.direction==='BUY'?'buy':'sell')+'">'+item.direction+'</span><div class="opportunity-numbers"><b>'+fmt(item.price)+'</b><small>24h '+(item.change>=0?'+':'')+item.change.toFixed(2)+'%</small></div><span class="opportunity-score">'+item.score+'/100</span></div>').join('')+'</div><p class="opportunity-disclaimer">Pattern scores are rule-fit rankings, not win probabilities. Review the pair in AI Trading Signal before considering any trade.</p>';
+   results.innerHTML='<div class="opportunity-result-head"><b>SCANNED MARKET PAIRS</b><span>BUY / SELL first · remaining pairs shown as WAIT</span></div><div class="opportunity-list">'+analysed.map((item,index)=>'<div class="opportunity-row"><span class="opportunity-rank">#'+(index+1)+'</span><div class="opportunity-symbol"><b>'+item.symbol+'</b><small>'+item.strategy+'</small></div><span class="opportunity-direction '+(item.direction==='BUY'?'buy':item.direction==='SELL'?'sell':'wait')+'">'+item.direction+'</span><div class="opportunity-numbers"><b>'+fmt(item.price)+'</b><small>24h '+(item.change>=0?'+':'')+item.change.toFixed(2)+'%</small></div><span class="opportunity-score">'+(item.score===null?'—':item.score+'/100')+'</span></div>').join('')+'</div><p class="opportunity-disclaimer">Only confirmed Elliott Wave or Harmonic setups receive BUY / SELL. WAIT means no qualifying setup was confirmed; no signal rules were relaxed. Scores are rule-fit rankings, not win probabilities.</p>';
   }
-  if(errors.length)results.innerHTML+='<p class="scan-errors">Data issues: '+errors.slice(0,5).join(' · ')+(errors.length>5?' · and '+(errors.length-5)+' more':'')+'</p>';
+  if(errors.length)results.innerHTML+='<p class="scan-errors">DATA ERROR · '+errors.slice(0,5).map(x=>x.symbol+': '+x.message).join(' · ')+(errors.length>5?' · and '+(errors.length-5)+' more':'')+'</p>';
  }catch(error){
   status.textContent='Scan could not complete: '+error.message;results.className='empty-state';results.textContent='Live market scan unavailable. Check your connection and try again.';
  }finally{opportunityScanRunning=false;button.disabled=false;button.textContent='Find Best Coins';}
