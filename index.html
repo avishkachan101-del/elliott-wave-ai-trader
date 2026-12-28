@@ -183,23 +183,17 @@
       </div>
     </section>
     <section id="backtesting" class="page">
-      <div class="section-intro"><h2>Backtesting & validation</h2><p>Test historical Elliott Wave scenarios on completed Binance candles. Historical results do not predict future performance.</p></div>
-      <div class="notice"><b>Research mode only:</b> No exchange orders are placed. Backtests use a simplified next-candle entry, fixed R-multiple exits and estimated fees. Slippage, funding, spread, partial fills and latency are not fully modelled.</div>
+      <div class="section-intro"><h2>Backtesting & validation</h2><p>Test only Elliott Wave + Fibonacci and Harmonic XABCD on completed Binance candles. Historical results do not predict future performance.</p></div>
+      <div class="notice"><b>Research mode only:</b> No exchange orders are placed. Walk-forward tests use closed-candle decisions, next-candle open entries, the selected method’s stop and target levels, conservative same-candle stop priority and estimated fees. Funding, spread, slippage, partial fills, latency and higher-timeframe context are not fully modelled.</div>
       <article class="panel">
-        <div class="panel-head"><div><h3>Historical backtest</h3><p>Grade A/B structures only · TP3 or stop-loss · conservative same-candle stop priority.</p></div><span class="tag purple">HISTORICAL TEST</span></div>
+        <div class="panel-head"><div><h3>Shared historical test settings</h3><p>These settings apply to the two-method backtest and Elliott structural audit below.</p></div><span class="tag">BINANCE DATA</span></div>
         <div class="analysis-layout backtest-controls">
           <div><label for="backtest-market">Market</label><select id="backtest-market"><option value="spot">Binance Spot</option><option value="futures">Binance USDⓈ-M Futures</option></select></div>
           <div><label for="backtest-symbol">Instrument</label><input id="backtest-symbol" value="BTCUSDT" maxlength="20"></div>
           <div><label for="backtest-timeframe">Timeframe</label><select id="backtest-timeframe"><option>15m</option><option selected>1h</option><option>4h</option><option>1d</option></select></div>
           <div><label for="backtest-candles">Historical candles</label><select id="backtest-candles"><option value="500">500</option><option value="1000" selected>1,000</option></select></div>
           <div><label for="backtest-fee">Estimated fee per side (%)</label><input id="backtest-fee" type="number" min="0" max="1" step="0.001" value="0.100"></div>
-          <button class="primary" id="backtest-run" type="button">Run historical backtest</button>
         </div>
-        <div id="backtest-status" class="scan-status">Ready. Choose market, symbol and timeframe.</div>
-        <div id="backtest-summary" class="backtest-summary"></div>
-        <div id="backtest-metrics" class="metric-grid backtest-metrics"></div>
-        <div id="backtest-diagnostics"></div>
-        <div id="backtest-results"></div>
       </article>
       <article class="panel" style="margin-top:16px">
         <div class="panel-head"><div><h3>Elliott + Harmonic walk-forward backtest</h3><p>Tests only Elliott Wave + Fibonacci and Harmonic XABCD setups on historical candles.</p></div><span class="tag purple">TWO-PATTERN TEST</span></div>
@@ -258,7 +252,7 @@
 <script src="journal-review.js?v=confirmed-position-review-v2-20261228"></script>
 <script src="trade-decision-engine.js?v=trade-decision-v1-20261226"></script>
 <script src="trade-decision-monitor.js?v=confirmed-fill-migration-v2-20261228"></script>
-<script src="backtest.js?v=wave-engine-v3"></script>
+
 <script src="wave-validation.js?v=wave-validation-v3.2-path-audit-20261226b"></script>
 <script src="strategy-backtest-engine.js?v=elliott-harmonic-only-20261228"></script>
 <script src="strategy-backtest.js?v=elliott-harmonic-only-20261228"></script>
