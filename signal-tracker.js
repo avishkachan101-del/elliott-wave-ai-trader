@@ -11,6 +11,19 @@
     try { localStorage.setItem(KEY, JSON.stringify(rows)); return true; }
     catch (error) { console.warn('Signal Tracker storage error:', error); return false; }
   };
+  const saveTrackerUpdates = updatedRows => {
+    const latest = read();
+    const fields = ['trackerPrice','updatedAt','trackerError','liveObservedTargets','liveStopObservedAt','liveObservedAt','liveObservedPrice'];
+    for (const updated of updatedRows) {
+      const current = latest.find(item => item.id === updated.id);
+      if (!current || current.source !== 'auto' || current.result !== 'open' ||
+          current.reviewStatus === 'user_closed' || current.reviewStatus === 'outcome_found') continue;
+      for (const field of fields) {
+        if (Object.prototype.hasOwnProperty.call(updated,field)) current[field] = updated[field];
+      }
+    }
+    return write(latest);
+  };
   let busy = false;
 
   async function fetchPrice(row) {
@@ -116,7 +129,7 @@
         }
         changed = true;
       }
-      if (changed) write(rows);
+      if (changed) saveTrackerUpdates(rows);
       render();
     } finally {
       busy = false;
