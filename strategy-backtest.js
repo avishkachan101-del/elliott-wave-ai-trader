@@ -1,4 +1,4 @@
-/* Browser UI for the unified-selector historical walk-forward backtest. */
+/* Browser UI for the Elliott Wave + Harmonic historical walk-forward backtest. */
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
@@ -34,10 +34,10 @@
       const list=trades.filter(t=>t.strategy===name),wins=list.filter(t=>t.result==='tp3').length,net=list.reduce((sum,t)=>sum+t.netR,0);
       return '<tr><td>'+esc(name)+'</td><td>'+list.length+'</td><td>'+fmt(list.length?wins/list.length*100:0,1)+'%</td><td>'+fmt(net)+'R</td><td>'+fmt(net/list.length)+'R</td></tr>';
     }).join('');
-    $('strategy-backtest-diagnostics').innerHTML='<h4>Out-of-sample holdout</h4><p class="backtest-summary">Final 30% of the candle history, evaluated only after the split. Closed trades: '+o.closedTrades+' · wins: '+o.wins+' · losses: '+o.losses+' · net: '+fmt(o.netR)+'R · profit factor: '+(o.profitFactor===null?'—':fmt(o.profitFactor))+' · max drawdown: '+fmt(o.maxDrawdownR)+'R. This chronological holdout is not proof of future profitability.</p><h4>Results by selected strategy · in-sample</h4><div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Selected setup</th><th>Trades</th><th>Win rate</th><th>Net result</th><th>Average</th></tr></thead><tbody>'+(groups||'<tr><td colspan="5">No closed trades in this sample.</td></tr>')+'</tbody></table></div>'+
+    $('strategy-backtest-diagnostics').innerHTML='<h4>Out-of-sample holdout</h4><p class="backtest-summary">Final 30% of the candle history, evaluated only after the split. Closed trades: '+o.closedTrades+' · wins: '+o.wins+' · losses: '+o.losses+' · net: '+fmt(o.netR)+'R · profit factor: '+(o.profitFactor===null?'—':fmt(o.profitFactor))+' · max drawdown: '+fmt(o.maxDrawdownR)+'R. This chronological holdout is not proof of future profitability.</p><h4>Results by selected method · in-sample</h4><div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Selected pattern</th><th>Trades</th><th>Win rate</th><th>Net result</th><th>Average</th></tr></thead><tbody>'+(groups||'<tr><td colspan="5">No closed trades in this sample.</td></tr>')+'</tbody></table></div>'+
       '<p class="backtest-summary">MFE/MAE are maximum favourable/adverse movement in initial-risk units. TP1/TP2 are touch diagnostics only; all simulated trades exit at TP3 or stop. This test does not include historical higher-timeframe context, funding, spread, slippage, partial fills, latency or contract-specific costs. Small samples cannot establish an edge.</p>';
     const rows=trades.slice().reverse().map(t=>'<tr><td>'+new Date(t.signalTime).toLocaleString()+'</td><td>'+t.direction.toUpperCase()+'</td><td>'+esc(t.strategy)+'</td><td>'+price(t.entry)+'</td><td>'+price(t.stop)+'</td><td>'+price(t.exit)+'</td><td class="'+(t.netR>=0?'positive':'negative')+'">'+fmt(t.netR)+'R</td><td>'+t.agreement+'</td><td>'+t.result.toUpperCase()+'</td></tr>').join('');
-    $('strategy-backtest-results').innerHTML=trades.length?'<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Signal time</th><th>Side</th><th>Selected setup</th><th>Entry</th><th>Stop</th><th>Exit</th><th>Net R</th><th>Families</th><th>Outcome</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty-state">No completed unified-selector trades were found. WAIT decisions and open positions are not counted as trades.</div>';
+    $('strategy-backtest-results').innerHTML=trades.length?'<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Signal time</th><th>Side</th><th>Selected setup</th><th>Entry</th><th>Stop</th><th>Exit</th><th>Net R</th><th>Methods</th><th>Outcome</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty-state">No completed Elliott + Harmonic trades were found. WAIT decisions and open positions are not counted as trades.</div>';
   }
   async function run(){
     const button=$('strategy-backtest-run');
@@ -55,16 +55,16 @@
       status('Downloading '+limit+' historical '+symbol+' candles from Binance…');
       const bars=await load(market,symbol,interval,limit);
       if(bars.length<221)throw new Error('Only '+bars.length+' closed candles available; at least 221 are required.');
-      status('Running the unified selector on each historical candle. This may take a little while…');
+      status('Running Elliott Wave + Harmonic analysis on each historical candle. This may take a little while…');
       await new Promise(resolve=>setTimeout(resolve,30));
       const split=Math.floor(bars.length*0.7);
       if(split<221||split>=bars.length-1)throw new Error('At least 400 completed candles are required for a 70/30 in-sample and out-of-sample test.');
       const result=window.WavePilotStrategyBacktest.simulate(bars,fee,{startIndex:220,endIndex:split-1});
       const holdout=window.WavePilotStrategyBacktest.simulate(bars,fee,{startIndex:split,endIndex:bars.length-1});
       render(result,holdout,bars,market,symbol,interval,fee,split);
-      status('Unified selector validation complete · '+result.metrics.closedTrades+' in-sample and '+holdout.metrics.closedTrades+' out-of-sample closed trades. Historical simulation only.','success');
-    }catch(error){status(error.message||'Unified selector backtest failed.','error');}
-    finally{button.disabled=false;button.textContent='Run unified strategy backtest';}
+      status('Two-pattern validation complete · '+result.metrics.closedTrades+' in-sample and '+holdout.metrics.closedTrades+' out-of-sample closed trades. Historical simulation only.','success');
+    }catch(error){status(error.message||'Two-pattern backtest failed.','error');}
+    finally{button.disabled=false;button.textContent='Run two-pattern backtest';}
   }
   document.addEventListener('DOMContentLoaded',()=>{$('strategy-backtest-run')?.addEventListener('click',run);});
 })();
