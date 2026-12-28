@@ -88,7 +88,7 @@
         '<td>'+ex.wave4PathStartIndex+' → '+ex.wave4PathEndIndex+' ('+ex.wave4CheckedCandles+' candles)</td>'+
         '<td>'+Number(ex.overlapAmount).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
         '<td>'+ex.overlapPct.toFixed(3)+'%</td></tr>'
-      ).join(''):'<tr><td colspan="9">No eligible overlap examples captured</td></tr>';
+      ).join(''):'<tr><td colspan="10">No eligible overlap examples captured</td></tr>';
       return '<h4>'+title+' Wave 4 · isolated overlap depth</h4>'+
         '<div class="metric-grid backtest-metrics">'+
         metric('Average overlap · Wave 1 range',avg.toFixed(3)+'%')+
