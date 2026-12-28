@@ -60,7 +60,13 @@
         const hitStop=bullish?b.low<=stop:b.high>=stop;
         const hitTarget=bullish?b.high>=targets[2]:b.low<=targets[2];
         // Conservative ordering: if SL and TP3 occur inside the same OHLC candle, SL wins.
-        if(hitStop){exit=stop;exitIndex=j;result='sl';break;}
+        if(hitStop){
+          // A stop-market order cannot assume a fill at the stop after an adverse opening gap.
+          // Use the candle open when it has already crossed the stop; otherwise use the stop level.
+          const gapThroughStop=bullish?b.open<stop:b.open>stop;
+          exit=gapThroughStop?b.open:stop;
+          exitIndex=j;result='sl';break;
+        }
         if(hitTarget){exit=targets[2];exitIndex=j;result='tp3';break;}
       }
       if(exit===null)break; // Exclude open positions at the sample end.
