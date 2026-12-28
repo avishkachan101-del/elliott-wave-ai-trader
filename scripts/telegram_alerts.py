@@ -27,38 +27,6 @@ def mean(values):
     return sum(values) / len(values) if values else 0.0
 
 
-def ema(values, period):
-    out = [None] * len(values)
-    if len(values) < period:
-        return out
-    value = mean(values[:period])
-    out[period - 1] = value
-    k = 2.0 / (period + 1)
-    for i in range(period, len(values)):
-        value = values[i] * k + value * (1.0 - k)
-        out[i] = value
-    return out
-
-
-def rsi_series(closes, period=14):
-    out = [None] * len(closes)
-    if len(closes) <= period:
-        return out
-    gains = losses = 0.0
-    for i in range(1, period + 1):
-        change = closes[i] - closes[i - 1]
-        gains += max(change, 0.0)
-        losses += max(-change, 0.0)
-    avg_gain, avg_loss = gains / period, losses / period
-    out[period] = 100.0 if avg_loss == 0 else 100.0 - 100.0 / (1.0 + avg_gain / avg_loss)
-    for i in range(period + 1, len(closes)):
-        change = closes[i] - closes[i - 1]
-        avg_gain = (avg_gain * (period - 1) + max(change, 0.0)) / period
-        avg_loss = (avg_loss * (period - 1) + max(-change, 0.0)) / period
-        out[i] = 100.0 if avg_loss == 0 else 100.0 - 100.0 / (1.0 + avg_gain / avg_loss)
-    return out
-
-
 def true_ranges(bars):
     values = []
     for i, bar in enumerate(bars):
@@ -81,29 +49,6 @@ def atr_series(bars, period=14):
         value = (value * (period - 1) + tr[i]) / period
         out[i] = value
     return out
-
-
-def adx_at(bars, period=14):
-    if len(bars) < period * 2 + 2:
-        return None
-    tr, plus, minus = [], [], []
-    for i in range(1, len(bars)):
-        up = bars[i]["high"] - bars[i - 1]["high"]
-        down = bars[i - 1]["low"] - bars[i]["low"]
-        plus.append(up if up > down and up > 0 else 0.0)
-        minus.append(down if down > up and down > 0 else 0.0)
-        prev = bars[i - 1]["close"]
-        tr.append(max(bars[i]["high"] - bars[i]["low"], abs(bars[i]["high"] - prev), abs(bars[i]["low"] - prev)))
-    dx = []
-    for i in range(period - 1, len(tr)):
-        tr_mean = mean(tr[i - period + 1:i + 1])
-        p_mean = mean(plus[i - period + 1:i + 1])
-        m_mean = mean(minus[i - period + 1:i + 1])
-        pdi = p_mean / tr_mean * 100 if tr_mean else 0.0
-        mdi = m_mean / tr_mean * 100 if tr_mean else 0.0
-        denom = pdi + mdi
-        dx.append(abs(pdi - mdi) / denom * 100 if denom else 0.0)
-    return mean(dx[-period:]) if len(dx) >= period else None
 
 
 def pivots(bars, depth):
@@ -167,20 +112,10 @@ def inspect(points, direction, bars, depth):
     max_age = max(12, depth * 4)
     fresh = age <= max_age
     atr = atr_series(bars)[-1] or mean([b["high"] - b["low"] for b in bars[-14:]])
-    closes = [b["close"] for b in bars]
-    e50, e200 = ema(closes, 50)[-1], ema(closes, 200)[-1]
-    price = closes[-1]
-    trend = "mixed"
-    if e50 is not None and e200 is not None:
-        if price > e50 > e200:
-            trend = "bullish"
-        elif price < e50 < e200:
-            trend = "bearish"
-    trend_aligned = trend == direction
     leg_quality = [w1, w2, w3, w4, w5]
     shallow = sum(1 for leg in leg_quality if atr and leg / atr < 0.8)
     score = max(0, min(100, 45 + fib_passed * 7 + (5 if fib["wave3Preferred"] else 0)
-                       + (7 if fresh else -18) + (5 if trend_aligned else 0)
+                       + (7 if fresh else -18)
                        - (3 if not fib["wave5Preferred"] else 0) - shallow * 4))
     return {
         "direction": direction, "points": points, "fib": {
@@ -214,116 +149,117 @@ def analyze_elliott(bars, style="balanced"):
     return candidates[0] if candidates else None
 
 
-def bollinger(closes, period=20, mult=2):
-    if len(closes) < period:
+HARMONIC_PATTERNS = (
+    {"name":"Gartley","b":(.588,.648),"d":(.756,.816),"bc":(1.13,1.618),"c":(.382,.886),"mode":"retracement"},
+    {"name":"Bat","b":(.382,.50),"d":(.856,.916),"bc":(1.618,2.618),"c":(.382,.886),"mode":"retracement"},
+    {"name":"Butterfly","b":(.756,.816),"d":(1.27,1.618),"bc":(1.618,2.24),"c":(.382,.886),"mode":"extension"},
+    {"name":"Crab","b":(.382,.618),"d":(1.58,1.66),"bc":(2.24,3.618),"c":(.382,.886),"mode":"extension"},
+    {"name":"Deep Crab","b":(.856,.916),"d":(1.58,1.66),"bc":(2.24,3.618),"c":(.382,.886),"mode":"extension"},
+)
+
+
+def harmonic_pivots(bars, depth):
+    raw=[]
+    for i in range(depth,len(bars)-depth):
+        high=all(j==i or bars[j]["high"]<bars[i]["high"] for j in range(i-depth,i+depth+1))
+        low=all(j==i or bars[j]["low"]>bars[i]["low"] for j in range(i-depth,i+depth+1))
+        if high: raw.append({"index":i,"price":bars[i]["high"],"type":"H"})
+        if low: raw.append({"index":i,"price":bars[i]["low"],"type":"L"})
+    raw.sort(key=lambda p:p["index"])
+    clean=[]
+    for point in raw:
+        prior=clean[-1] if clean else None
+        if prior and prior["type"]==point["type"]:
+            if (point["type"]=="H" and point["price"]>prior["price"]) or (point["type"]=="L" and point["price"]<prior["price"]):
+                clean[-1]=point
+        elif not prior or prior["index"]!=point["index"]:
+            clean.append(point)
+    return clean
+
+
+def evaluate_harmonic(points,direction,bars):
+    expected=["L","H","L","H","L"] if direction=="bullish" else ["H","L","H","L","H"]
+    if len(points)!=5 or any(p["type"]!=expected[i] for i,p in enumerate(points)):
         return None
-    window = closes[-period:]
-    mid = mean(window)
-    variance = mean([(x - mid) ** 2 for x in window])
-    sd = math.sqrt(variance)
-    return {"mid": mid, "upper": mid + mult * sd, "lower": mid - mult * sd}
+    x,a,b,c,d=[p["price"] for p in points]
+    xa,ab,bc,cd=abs(a-x),abs(b-a),abs(c-b),abs(d-c)
+    if min(xa,ab,bc,cd)<=0:
+        return None
+    b_ratio,c_ratio,d_ratio,bc_projection=ab/xa,bc/ab,abs(a-d)/xa,cd/bc
+    last=len(bars)-1
+    if last<=points[4]["index"]:
+        return None
+    current,previous=bars[last],bars[last-1]
+    atr_values=atr_series(bars)
+    volatility=atr_values[-1] or mean([z["high"]-z["low"] for z in bars[-14:]])
+    if not volatility or volatility<=0:
+        return None
+    bullish=direction=="bullish"
+    reversal=(current["close"]>current["open"] and current["close"]>(previous["high"]+previous["low"])/2 and current["close"]>d) if bullish else (current["close"]<current["open"] and current["close"]<(previous["high"]+previous["low"])/2 and current["close"]<d)
+    if not reversal:
+        return None
+    pattern=None
+    for candidate in HARMONIC_PATTERNS:
+        ratios=(candidate["b"][0]<=b_ratio<=candidate["b"][1] and candidate["c"][0]<=c_ratio<=candidate["c"][1] and
+                candidate["d"][0]<=d_ratio<=candidate["d"][1] and candidate["bc"][0]<=bc_projection<=candidate["bc"][1])
+        d_position=(d>x) if bullish else (d<x)
+        if candidate["mode"]=="extension":
+            d_position=(d<x) if bullish else (d>x)
+        if ratios and d_position:
+            pattern=candidate
+            break
+    if not pattern:
+        return None
+    sign=1 if bullish else -1
+    entry=current["close"]
+    stop=d-sign*volatility*.5
+    risk=abs(entry-stop)
+    targets=[c,a,a+sign*xa*.618]
+    if risk<=0 or any((target<=entry if bullish else target>=entry) for target in targets):
+        return None
+    ratio_error=(abs(b_ratio-sum(pattern["b"])/2)/(pattern["b"][1]-pattern["b"][0])+
+                 abs(d_ratio-sum(pattern["d"])/2)/(pattern["d"][1]-pattern["d"][0])+
+                 abs(bc_projection-sum(pattern["bc"])/2)/(pattern["bc"][1]-pattern["bc"][0]))/3
+    score=max(0,min(100,round(90-ratio_error*25)))
+    return {"id":"harmonic","label":"Harmonic "+pattern["name"],"pattern":pattern["name"],
+            "direction":direction,"score":score,"entry":entry,"stop":stop,"targets":targets,"points":points}
 
 
-def daily_vwap(bars):
-    day, pv, volume, value = None, 0.0, 0.0, None
-    for bar in bars:
-        current_day = datetime.fromtimestamp(bar["time"] / 1000, timezone.utc).date()
-        if current_day != day:
-            day, pv, volume = current_day, 0.0, 0.0
-        typical = (bar["high"] + bar["low"] + bar["close"]) / 3
-        vol = max(0.0, bar["volume"])
-        pv += typical * vol
-        volume += vol
-        value = pv / volume if volume else bar["close"]
-    return value
+def analyze_harmonic(bars):
+    found={}
+    for depth in DEPTHS:
+        swings=harmonic_pivots(bars,depth)
+        if len(swings)<5:
+            continue
+        points=swings[-5:]
+        for direction in ("bullish","bearish"):
+            candidate=evaluate_harmonic(points,direction,bars)
+            if candidate:
+                candidate["depth"]=depth
+                key=direction+":"+candidate["pattern"]+":"+"-".join(str(p["index"]) for p in points)
+                if key not in found or candidate["score"]>found[key]["score"]:
+                    found[key]=candidate
+    return sorted(found.values(),key=lambda c:c["score"],reverse=True)[0] if found else None
 
 
-def strategy_scan(bars, wave):
-    if len(bars) < 220:
-        return {"decision": "WAIT", "reason": "At least 220 completed candles are required.", "strategies": [], "agreement": 0}
-    closes = [b["close"] for b in bars]
-    last, price = len(bars) - 1, closes[-1]
-    e20, e50, e200 = ema(closes, 20), ema(closes, 50), ema(closes, 200)
-    rsi, atr, adx = rsi_series(closes), atr_series(bars), adx_at(bars)
-    a, vwap, bb = atr[last], daily_vwap(bars), bollinger(closes)
-    vol_avg = mean([b["volume"] for b in bars[-20:]])
-    vol_ratio = bars[last]["volume"] / vol_avg if vol_avg > 0 else None
-    prev_high = max(b["high"] for b in bars[-21:-1])
-    prev_low = min(b["low"] for b in bars[-21:-1])
-    cur, prev = bars[-1], bars[-2]
-    trend = "TRENDING" if adx is not None and adx >= 25 else "RANGING" if adx is not None and adx <= 18 else "TRANSITION"
-    atr_pct = (a / price * 100) if a and price else 0
-    regime = "HIGH VOLATILITY" if atr_pct >= 2.5 else trend
-    candidates = []
-
-    def push(name, direction, score, reason):
-        candidates.append({"id": name, "direction": direction, "score": score, "reason": reason})
-
-    if e20[last] is not None and e50[last] is not None and e200[last] is not None and adx is not None and adx >= 20 and a:
-        if e20[last] > e50[last] > e200[last] and price > e20[last] and cur["low"] <= e20[last] + a * 0.25:
-            push("ema-trend", "bullish", 3, "EMA trend pullback")
-        if e20[last] < e50[last] < e200[last] and price < e20[last] and cur["high"] >= e20[last] - a * 0.25:
-            push("ema-trend", "bearish", 3, "EMA trend pullback")
-
-    if adx is not None and adx >= 16 and vol_ratio is not None and vol_ratio >= 1.15:
-        if cur["close"] > prev_high:
-            push("donchian", "bullish", 4, "Donchian breakout with relative volume")
-        if cur["close"] < prev_low:
-            push("donchian", "bearish", 4, "Donchian breakdown with relative volume")
-
-    if adx is not None and adx < 20 and bb and rsi[last] is not None:
-        if cur["low"] <= bb["lower"] and cur["close"] > cur["open"] and rsi[last] <= 35:
-            push("mean-reversion", "bullish", 3, "Bollinger lower-band rejection and RSI")
-        if cur["high"] >= bb["upper"] and cur["close"] < cur["open"] and rsi[last] >= 65:
-            push("mean-reversion", "bearish", 3, "Bollinger upper-band rejection and RSI")
-
-    if a and e20[last] is not None and e50[last] is not None:
-        if e20[last] > e50[last] and cur["low"] <= vwap + a * 0.12 and cur["close"] > vwap and cur["close"] > cur["open"]:
-            push("vwap-pullback", "bullish", 3, "Bullish VWAP reclaim")
-        if e20[last] < e50[last] and cur["high"] >= vwap - a * 0.12 and cur["close"] < vwap and cur["close"] < cur["open"]:
-            push("vwap-pullback", "bearish", 3, "Bearish VWAP rejection")
-
-    if a and rsi[last] is not None:
-        if cur["low"] < prev_low and cur["close"] > prev_low and cur["close"] > cur["open"] and rsi[last] < 48:
-            push("liquidity-sweep", "bullish", 3, "Prior-range low sweep and reclaim")
-        if cur["high"] > prev_high and cur["close"] < prev_high and cur["close"] < cur["open"] and rsi[last] > 52:
-            push("liquidity-sweep", "bearish", 3, "Prior-range high sweep and rejection")
-
-    m12, m26 = ema(closes, 12), ema(closes, 26)
-    macd = [m12[i] - m26[i] if m12[i] is not None and m26[i] is not None else None for i in range(len(closes))]
-    first = next((i for i, v in enumerate(macd) if v is not None), None)
-    hist = [None] * len(closes)
-    if first is not None:
-        signal_tail = ema(macd[first:], 9)
-        for i, value in enumerate(signal_tail):
-            if value is not None and macd[first + i] is not None:
-                hist[first + i] = macd[first + i] - value
-    if hist[last] is not None and hist[last - 1] is not None and rsi[last] is not None:
-        if hist[last] > 0 and hist[last - 1] <= 0 and rsi[last] >= 52:
-            push("macd-momentum", "bullish", 2, "MACD histogram cross and RSI")
-        if hist[last] < 0 and hist[last - 1] >= 0 and rsi[last] <= 48:
-            push("macd-momentum", "bearish", 2, "MACD histogram cross and RSI")
-
-    if wave and wave["fresh"] and wave["fibGrade"] in ("A", "B"):
-        push("elliott-wave", wave["direction"], 2, "Fresh Elliott impulse candidate · Grade " + wave["fibGrade"])
-
-    ranked = sorted(candidates, key=lambda x: x["score"], reverse=True)
-    best = ranked[0] if ranked else None
-    aligned = [x for x in candidates if best and x["direction"] == best["direction"]]
-    opposing = [x for x in candidates if best and x["direction"] != best["direction"]]
-    decision, reason = "WAIT", "No strategy produced a qualifying closed-candle setup."
-    if atr_pct >= 2.5:
-        reason = "High-volatility filter."
-    elif best and len(opposing) >= 2:
-        reason = "Conflicting strategy directions."
-    elif best and best["score"] >= 4 and not opposing:
-        decision, reason = ("BUY" if best["direction"] == "bullish" else "SELL"), "High-strength rule passed without opposing signals."
-    elif best and best["score"] >= 3 and len(aligned) >= 2 and not opposing:
-        decision, reason = ("BUY" if best["direction"] == "bullish" else "SELL"), "Independent strategies agree without opposing signals."
-    elif best:
-        reason = "Only " + str(len(aligned)) + " aligned confirmation(s); stronger agreement required."
-    return {"decision": decision, "reason": reason, "strategies": candidates,
-            "agreement": len(aligned), "opposition": len(opposing), "regime": regime}
+def two_method_scan(wave,harmonic):
+    candidates=[]
+    if wave and wave["fresh"] and wave["fibGrade"] in ("A","B"):
+        candidates.append({"id":"elliott-wave","label":"Elliott Wave","direction":wave["direction"],
+                           "score":wave["score"],"points":wave["points"]})
+    if harmonic:
+        candidates.append(harmonic)
+    bullish=[c for c in candidates if c["direction"]=="bullish"]
+    bearish=[c for c in candidates if c["direction"]=="bearish"]
+    decision,selected,reason="WAIT",None,"Neither Elliott Wave nor Harmonic Pattern confirmed a qualifying setup."
+    if bullish and bearish:
+        reason="Elliott Wave and Harmonic Pattern disagree on direction; WAIT."
+    elif candidates:
+        selected=max(candidates,key=lambda c:c["score"])
+        decision="BUY" if selected["direction"]=="bullish" else "SELL"
+        reason="Confirmed "+selected["label"]+" setup."
+    return {"decision":decision,"selected":selected,"reason":reason,
+            "strategies":candidates,"agreement":len(candidates),"opposition":1 if bullish and bearish else 0}
 
 
 def fmt(value):
@@ -362,100 +298,91 @@ def main():
     token, chat_id = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
         raise RuntimeError("Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID repository secret")
-
     if os.getenv("WAVEPILOT_TEST_MESSAGE", "").lower() == "true":
-        telegram_send("✅ WAVEPILOT TELEGRAM TEST SUCCESS\n\nYour Telegram bot connection is working. Market alerts require both a fresh Elliott structure and independent strategy agreement.")
+        telegram_send("✅ WAVEPILOT TELEGRAM TEST SUCCESS\\n\\nTelegram connection is working. Live alerts use Elliott Wave and Harmonic Pattern analysis only.")
         print("Telegram test message sent successfully.")
         return
 
-    raw = get_json(f"https://data-api.binance.vision/api/v3/klines?symbol={SYMBOL}&interval={INTERVAL}&limit=500")
-    now = int(datetime.now(timezone.utc).timestamp() * 1000)
-    bars = [{
-        "time": int(k[0]), "closeTime": int(k[6]), "open": float(k[1]),
-        "high": float(k[2]), "low": float(k[3]), "close": float(k[4]),
-        "volume": float(k[5])
-    } for k in raw if int(k[6]) < now]
-    if len(bars) < 220:
-        raise RuntimeError("At least 220 completed Binance candles are required for the independent selector.")
+    raw=get_json(f"https://data-api.binance.vision/api/v3/klines?symbol={SYMBOL}&interval={INTERVAL}&limit=500")
+    now=int(datetime.now(timezone.utc).timestamp()*1000)
+    bars=[{"time":int(k[0]),"closeTime":int(k[6]),"open":float(k[1]),"high":float(k[2]),
+           "low":float(k[3]),"close":float(k[4]),"volume":float(k[5])} for k in raw if int(k[6])<now]
+    if len(bars)<100:
+        raise RuntimeError("At least 100 completed Binance candles are required for Elliott and Harmonic analysis.")
 
-    candidate = analyze_elliott(bars, "balanced")
-    state = load_state()
-    previous_key, previous_status = state.get("last_candidate_key"), state.get("last_status")
-
-    if not candidate:
-        state.update({"last_candidate_key": None, "last_status": "WAIT"})
+    wave=analyze_elliott(bars,"balanced")
+    harmonic=analyze_harmonic(bars)
+    selector=two_method_scan(wave,harmonic)
+    state=load_state()
+    previous_key,previous_status=state.get("last_candidate_key"),state.get("last_status")
+    selected=selector["selected"]
+    if not selected:
+        state.update({"last_candidate_key":None,"last_status":"WAIT"})
         save_state(state)
-        print(f"No fresh Grade A/B Elliott candidate for {SYMBOL} {INTERVAL}; no alert sent.")
+        print("Neither Elliott Wave nor Harmonic Pattern confirmed a setup; no alert sent.")
         return
 
-    points = candidate["points"]
-    direction = candidate["direction"]
-    entry = bars[-1]["close"]
-    origin = candidate["invalidation"]
-    atr = atr_series(bars)[-1] or mean([b["high"] - b["low"] for b in bars[-14:]])
-    buffer = max(atr * 0.5, entry * 0.001)
-    bullish = direction == "bullish"
-    key = SYMBOL + "|" + INTERVAL + "|" + direction + "|" + "|".join(str(p["time"]) for p in points)
+    method=selected["id"]
+    direction=selected["direction"]
+    bullish=direction=="bullish"
+    points=selected["points"]
+    key=SYMBOL+"|"+INTERVAL+"|"+method+"|"+direction+"|"+"|".join(str(p.get("time",p["index"])) for p in points)
+    entry=selected["entry"] if method=="harmonic" else bars[-1]["close"]
 
-    # The impulse origin is the invalidation reference; the Wave 5 endpoint is not.
-    invalidated = entry <= origin if bullish else entry >= origin
-    if invalidated:
-        if previous_key == key and previous_status == "ACTIVE":
-            telegram_send(
-                f"⚠️ WAVEPILOT SETUP INVALIDATED\n{SYMBOL} · {INTERVAL}\n"
-                f"Price: {fmt(entry)}\nImpulse-origin invalidation: {fmt(origin)}\n"
-                "The Elliott impulse count is no longer valid. Wait for a fresh structure."
-            )
-        state.update({"last_candidate_key": key, "last_status": "INVALID"})
-        save_state(state)
-        print("Impulse-origin invalidation checked; no new entry alert.")
-        return
+    if method=="elliott-wave":
+        origin=wave["invalidation"]
+        atr=atr_series(bars)[-1] or mean([b["high"]-b["low"] for b in bars[-14:]])
+        buffer=max(atr*.5,entry*.001)
+        invalidated=entry<=origin if bullish else entry>=origin
+        if invalidated:
+            if previous_key==key and previous_status=="ACTIVE":
+                telegram_send(f"⚠️ WAVEPILOT SETUP INVALIDATED\\n{SYMBOL} · {INTERVAL}\\nPrice: {fmt(entry)}\\nElliott impulse-origin invalidation: {fmt(origin)}\\nWait for a fresh structure.")
+            state.update({"last_candidate_key":key,"last_status":"INVALID"})
+            save_state(state)
+            print("Elliott impulse-origin invalidation checked; no new entry alert.")
+            return
+        stop=origin-buffer
+        if not bullish: stop=origin+buffer
+        risk=abs(entry-stop)
+        if not math.isfinite(risk) or risk<=0:
+            state.update({"last_candidate_key":key,"last_status":"WAIT"});save_state(state)
+            print("Invalid Elliott risk distance; no alert.")
+            return
+        sign=1 if bullish else -1
+        targets=[entry+sign*risk*n for n in (1,2,3)]
+        quality="Elliott Fibonacci grade: "+wave["fibGrade"]+" · structure score: "+str(wave["score"])+"/100"
+        invalidation_line="Impulse-origin invalidation: "+fmt(origin)
+    else:
+        stop=selected["stop"]
+        targets=selected["targets"]
+        risk=abs(entry-stop)
+        if not math.isfinite(risk) or risk<=0:
+            state.update({"last_candidate_key":key,"last_status":"WAIT"});save_state(state)
+            print("Invalid Harmonic risk distance; no alert.")
+            return
+        quality="Harmonic pattern: "+selected["pattern"]+" · rule-fit score: "+str(selected["score"])+"/100"
+        invalidation_line="Harmonic PRZ / D: "+fmt(points[-1]["price"])
 
-    if not candidate["fresh"] or candidate["fibGrade"] not in ("A", "B"):
-        state.update({"last_candidate_key": key, "last_status": "WAIT"})
-        save_state(state)
-        print("Elliott freshness or Fibonacci quality filter returned WAIT.")
+    if previous_key==key and previous_status=="ACTIVE":
+        print("Same Elliott/Harmonic setup already alerted; suppressing duplicate.")
         return
-
-    selector = strategy_scan(bars, candidate)
-    expected = "BUY" if bullish else "SELL"
-    has_elliott = any(x["id"] == "elliott-wave" and x["direction"] == direction for x in selector["strategies"])
-    if selector["decision"] != expected or not has_elliott:
-        state.update({"last_candidate_key": key, "last_status": "WAIT"})
-        save_state(state)
-        print("Independent selector returned WAIT/conflict; no Telegram entry alert.")
-        return
-
-    if previous_key == key and previous_status == "ACTIVE":
-        print("Same Elliott + strategy-confirmed setup already alerted; suppressing duplicate.")
-        return
-
-    stop = origin - buffer if bullish else origin + buffer
-    risk = abs(entry - stop)
-    if not math.isfinite(risk) or risk <= 0:
-        state.update({"last_candidate_key": key, "last_status": "WAIT"})
-        save_state(state)
-        print("Invalid risk distance; no Telegram alert.")
-        return
-    sign = 1 if bullish else -1
-    side = "BUY / LONG" if bullish else "SELL / SHORT"
-    message = (
-        f"🔔 WAVEPILOT AI · {side} WATCH SETUP\n"
-        f"Market: {SYMBOL} · {INTERVAL}\n"
-        f"Estimated entry reference: {fmt(entry)}\n"
-        f"Stop loss: {fmt(stop)}\n"
-        f"Take profit 1: {fmt(entry + sign * risk)}\n"
-        f"Take profit 2: {fmt(entry + sign * risk * 2)}\n"
-        f"Take profit 3: {fmt(entry + sign * risk * 3)}\n"
-        f"Impulse-origin invalidation: {fmt(origin)}\n"
-        f"Elliott Fibonacci grade: {candidate['fibGrade']} · structure score: {candidate['score']}/100\n"
-        f"Independent strategy agreement: {selector['agreement']} · regime: {selector['regime']}\n\n"
-        "Experimental research alert only. Rule scores are not probabilities. Verify the live chart, execution costs and risk manually. No exchange order is placed."
+    side="BUY / LONG" if bullish else "SELL / SHORT"
+    message=(
+        f"🔔 WAVEPILOT AI · {side} WATCH SETUP\\n"
+        f"Method: {selected['label']}\\n"
+        f"Market: {SYMBOL} · {INTERVAL}\\n"
+        f"Estimated entry reference: {fmt(entry)}\\n"
+        f"Stop loss: {fmt(stop)}\\n"
+        f"Take profit 1: {fmt(targets[0])}\\n"
+        f"Take profit 2: {fmt(targets[1])}\\n"
+        f"Take profit 3: {fmt(targets[2])}\\n"
+        f"{invalidation_line}\\n{quality}\\n\\n"
+        "Experimental research alert only. Rule-fit scores are not probabilities. Verify the live chart, execution costs and risk manually. No exchange order is placed."
     )
     telegram_send(message)
-    state.update({"last_candidate_key": key, "last_status": "ACTIVE"})
+    state.update({"last_candidate_key":key,"last_status":"ACTIVE"})
     save_state(state)
-    print(f"Telegram Elliott + independent-strategy watch alert sent for {SYMBOL} {INTERVAL}.")
+    print(f"Telegram {selected['label']} watch alert sent for {SYMBOL} {INTERVAL}.")
 
 
 if __name__ == "__main__":

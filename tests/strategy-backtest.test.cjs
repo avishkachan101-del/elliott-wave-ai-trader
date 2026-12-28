@@ -11,7 +11,7 @@ function bars(count=225){
   }));
 }
 function bullishReport(){
-  return {selector:{decision:'BUY',selected:{direction:'bullish',id:'smc',label:'Smart Money Concepts'},
+  return {selector:{decision:'BUY',selected:{direction:'bullish',id:'elliott-wave',label:'Elliott Wave'},
     stop:98.5,agreement:2,agreementFamilies:['structure','trend']}};
 }
 

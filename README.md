@@ -1,6 +1,6 @@
 # WavePilot AI — Trading Intelligence Research Workspace
 
-WavePilot AI is a browser-based market-research prototype. It reads public Binance Spot and USDⓈ-M Futures candles, runs a transparent Elliott Wave heuristic engine, and compares independent rule-based strategies. It is not a broker, exchange execution platform, or a validated profitable trading system.
+WavePilot AI is a browser-based market-research prototype. It reads public Binance Spot and USDⓈ-M Futures candles and evaluates only two independent pattern methods: Elliott Wave and Harmonic XABCD. It is not a broker, exchange execution platform, or a validated profitable trading system.
 
 ## Current workspace
 
@@ -17,19 +17,9 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
   - Impulse-origin invalidation reference. Wave 5's endpoint is not reused as the count invalidation.
   - Grade C structures do not create an eligible trade plan; stale Wave 5 pivots are also blocked.
 - An Elliott scenario becomes entry-eligible only after the independent selector confirms the same direction for the exact market, symbol, timeframe and latest closed candle. Missing, stale or conflicting confirmation returns WAIT.
-- Unified Multi-Strategy Engine (research build):
-  - EMA 20/50/200 trend pullback
-  - Donchian 20-candle breakout with relative-volume confirmation
-  - Bollinger Bands + RSI mean reversion in non-trending regimes
-  - Daily UTC VWAP pullback
-  - Liquidity sweep and reclaim/rejection
-  - MACD histogram + RSI momentum
-  - Dedicated Smart Money Concepts module: confirmed swing structure, BOS, CHoCH, liquidity sweeps, fair-value gaps, opposing-candle order-block candidates, and premium/discount location
-  - Elliott Wave as an independent structural input
-  - Weighted directional evidence, strongest aligned setup ranking, conflict filters and a WAIT-first selector
-- Paper signal journal, browser entry alerts, risk calculator and manual limit-entry preview.
+- Two-method pattern selector: Elliott Wave + Fibonacci and Harmonic XABCD only. Either method may qualify independently; opposite-direction confirmations return WAIT.\n- Paper signal journal, browser entry alerts, risk calculator and manual limit-entry preview.
 - Historical backtest and Elliott Wave structural validation workspace.
-- Telegram alert workflow in GitHub Actions (currently configured for BTCUSDT 1h; requires user-managed GitHub secrets). Its Python scanner mirrors the core Elliott and independent-strategy gates and sends watch alerts only when both agree.
+- Telegram alert workflow in GitHub Actions (currently configured for BTCUSDT 1h; requires user-managed GitHub secrets). Its Python scanner evaluates the same two method families: Elliott Wave and Harmonic XABCD; conflicting directions return WAIT.
 
 ## Data and signal policy
 
@@ -61,7 +51,7 @@ Open `index.html` in a modern browser with an internet connection. No build step
 ## Recommended production path
 
 1. Stabilize and unit-test the analysis engine.
-2. Run reproducible historical, out-of-sample and walk-forward tests for each strategy independently.
+2. Run reproducible historical, out-of-sample and walk-forward tests for Elliott Wave and Harmonic Pattern independently.
 3. Paper trade across multiple symbols and timeframes; publish sample sizes and drawdowns.
 4. Add a secure server-side market-data adapter for any additional markets.
 5. Add authentication, database persistence, payments and account controls only through trusted server-side integrations.
