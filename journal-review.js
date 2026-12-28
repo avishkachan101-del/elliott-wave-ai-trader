@@ -30,8 +30,8 @@
     if (!market) throw new Error('This market is not supported by automatic review.');
     if (!intervals.has(row.timeframe)) throw new Error('Unsupported timeframe: ' + row.timeframe);
     if (!/^[A-Z0-9]{5,20}$/.test(String(row.symbol || ''))) throw new Error('Invalid Binance symbol.');
-    const confirmedLimitFill = row.entryType === 'limit' && !!row.positionConfirmedAt;
-    const start = Date.parse(confirmedLimitFill ? row.positionConfirmedAt : row.signalTime);
+    const confirmedPosition = !!row.positionConfirmedAt;
+    const start = Date.parse(confirmedPosition ? row.positionConfirmedAt : row.signalTime);
     if (!Number.isFinite(start) || row.signalTimeSource !== 'scanner_recorded_at')
       throw new Error('A confirmed scanner timestamp or actual limit-fill timestamp is required before historical outcome review.');
 
@@ -174,8 +174,7 @@
             continue;
           }
 
-          row.filledAt = row.entryType === 'limit' && row.positionConfirmedAt
-            ? row.positionConfirmedAt : (row.filledAt || row.createdAt);
+          row.filledAt = row.positionConfirmedAt || row.filledAt || row.createdAt;
           row.fillPrice = Number(row.actualEntry || row.entry);
           row.fillAssumption = null;
           row.assumedLimitOutcome = null;
