@@ -19,7 +19,7 @@ WavePilot AI is a browser-based market-research prototype. It reads public Binan
 - An Elliott scenario becomes entry-eligible only after the independent selector confirms the same direction for the exact market, symbol, timeframe and latest closed candle. Missing, stale or conflicting confirmation returns WAIT.
 - Two-method pattern selector: Elliott Wave + Fibonacci and Harmonic XABCD only. Either method may qualify independently; opposite-direction confirmations return WAIT.
 - Market Scanner and automatic pair scanner both use the same two-method selector; only confirmed BUY/SELL decisions are ranked, while conflicts remain WAIT.
-- Local paper signal journal with automatic duplicate prevention, explicit MARKET/LIMIT labels, and imported examples excluded from performance statistics.
+- Local paper signal journal with automatic duplicate prevention, explicit MARKET/LIMIT labels, exportable JSON backup / restore, and imported examples excluded from performance statistics.
 - Historical outcome review paginates closed Binance candles in batches (up to 100,000 candles per review) and prioritises SL when SL and a target share one candle.
 - Signal Tracker separates periodic live-price snapshots from historical first-hit outcomes; snapshots do not prove fills or determine which level was first reached.
 - Limit-entry candle touches are treated as fill estimates only; unconfirmed limit outcomes are excluded from win-rate statistics until the user confirms the actual fill and average price.

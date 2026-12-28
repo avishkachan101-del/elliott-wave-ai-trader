@@ -35,6 +35,24 @@
     try { localStorage.setItem(SEED_KEY, '1'); }
     catch (error) { console.warn('WavePilot import migration marker could not be saved:', error); }
   };
+  const migrateUnconfirmedLimitOutcomes = () => {
+    const rows = read();
+    let changed = false;
+    for (const row of rows) {
+      if (row.source !== 'auto' || row.entryType !== 'limit' || row.positionConfirmedAt ||
+          row.reviewStatus !== 'outcome_found' || !['tp1','tp2','tp3','sl'].includes(row.result)) continue;
+      row.assumedLimitOutcome = row.result;
+      row.assumedOutcomeAt = row.outcomeAt || null;
+      delete row.outcomeAt;
+      row.result = 'open';
+      row.reviewStatus = 'assumed_limit_outcome';
+      row.fillAssumption = 'candle_touch_estimate';
+      row.note = (row.note ? row.note + ' ' : '') +
+        'Migrated as an estimated limit outcome: candle data cannot prove an exchange fill. This record is excluded from performance statistics until the actual fill is confirmed.';
+      changed = true;
+    }
+    if (changed) write(rows);
+  };
   const migrateKnownOpusdtLimitTest = () => {
     const rows = read();
     const row = rows.find(x => x.symbol === 'OPUSDT' && x.timeframe === '15m' && x.source === 'auto' && Number(x.stop) === 0.06033429);
@@ -128,6 +146,115 @@
     if (write(rows)) { render(); return true; }
     return false;
   }
+  const validTimeframes = new Set(['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','3d','1w','1M']);
+  const validResults = new Set(['open','tp1','tp2','tp3','sl','manual_closed']);
+  const validReviewStates = new Set(['needs_timestamp_check','waiting_for_limit','monitoring','outcome_found','review_error','user_confirmed_fill','user_confirmed_position','user_closed','assumed_limit_fill','assumed_limit_outcome']);
+  const dateOrNull = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null;
+  const positiveOrNull = value => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
+
+  function sanitizeImportedRow(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+    const symbol = String(input.symbol || '').trim().toUpperCase();
+    const timeframe = String(input.timeframe || '');
+    const market = ['spot','futures','forex'].includes(input.market) ? input.market : null;
+    const direction = ['bullish','bearish'].includes(input.direction) ? input.direction : null;
+    const entryType = input.entryType == null ? 'market' : ['market','limit'].includes(input.entryType) ? input.entryType : null;
+    const source = ['auto','manual','manual_import'].includes(input.source) ? input.source : null;
+    const result = input.result == null ? 'open' : validResults.has(input.result) ? input.result : null;
+    const levels = [input.entry,input.stop,input.tp1,input.tp2,input.tp3].map(Number);
+    if (!/^[A-Z0-9]{5,20}$/.test(symbol) || !validTimeframes.has(timeframe) || !market || !direction || !entryType || !source || !result ||
+        (source === 'auto' && !['spot','futures'].includes(market)) ||
+        levels.some(value => !Number.isFinite(value) || value <= 0)) return null;
+    const [entry,stop,tp1,tp2,tp3] = levels;
+    const ordered = direction === 'bullish'
+      ? stop < entry && tp1 > entry && tp2 >= tp1 && tp3 >= tp2
+      : stop > entry && tp1 < entry && tp2 <= tp1 && tp3 <= tp2;
+    if (!ordered) return null;
+    const createdAt = dateOrNull(input.createdAt) || new Date().toISOString();
+    const id = typeof input.id === 'string' && input.id.length > 0 && input.id.length <= 120 ? input.id : makeId();
+    const key = typeof input.key === 'string' && input.key.length <= 240
+      ? input.key : [symbol,timeframe,market,direction,entryType,entry,stop,tp1,tp2,tp3].join('|');
+    const row = {id,key,symbol,timeframe,market,direction,entryType,entry,stop,tp1,tp2,tp3,result,source,createdAt,
+      note:typeof input.note === 'string' ? input.note.slice(0,1000) : ''};
+    const signalTime = dateOrNull(input.signalTime);
+    if (signalTime) row.signalTime = signalTime;
+    if (input.signalTimeSource === 'scanner_recorded_at') row.signalTimeSource = 'scanner_recorded_at';
+    if (input.signalCandleTime != null && Number.isFinite(Number(input.signalCandleTime))) row.signalCandleTime = Number(input.signalCandleTime);
+    if (validReviewStates.has(input.reviewStatus)) row.reviewStatus = input.reviewStatus;
+    for (const field of ['reviewedAt','outcomeAt','assumedOutcomeAt','filledAt','positionConfirmedAt','updatedAt','liveObservedAt','liveStopObservedAt','decisionLastCheckedAt']) {
+      const value = dateOrNull(input[field]); if (value) row[field] = value;
+    }
+    for (const field of ['fillPrice','actualEntry','trackerPrice','liveObservedPrice']) {
+      const value = positiveOrNull(input[field]); if (value != null) row[field] = value;
+    }
+    if (input.fillAssumption === 'candle_touch_estimate') row.fillAssumption = input.fillAssumption;
+    if (['tp1','tp2','tp3','sl'].includes(input.assumedLimitOutcome)) row.assumedLimitOutcome = input.assumedLimitOutcome;
+    if (Array.isArray(input.liveObservedTargets)) row.liveObservedTargets = input.liveObservedTargets.filter(value => ['tp1','tp2','tp3'].includes(value));
+    if (input.trackerError && typeof input.trackerError === 'string') row.trackerError = input.trackerError.slice(0,300);
+    if (input.signalNumber != null && Number.isInteger(Number(input.signalNumber)) && Number(input.signalNumber) > 0) row.signalNumber = Number(input.signalNumber);
+    if (input.decisionMilestones && typeof input.decisionMilestones === 'object') {
+      row.decisionMilestones = {tp1:input.decisionMilestones.tp1===true,tp2:input.decisionMilestones.tp2===true};
+    }
+    if (input.decisionLastEvent && ['TP1','TP2','TP3','STOP'].includes(input.decisionLastEvent.type) && dateOrNull(input.decisionLastEvent.time)) {
+      row.decisionLastEvent = {type:input.decisionLastEvent.type,time:input.decisionLastEvent.time};
+    }
+    if (row.source === 'auto' && row.entryType === 'limit' && !row.positionConfirmedAt &&
+        row.reviewStatus === 'outcome_found' && ['tp1','tp2','tp3','sl'].includes(row.result)) {
+      row.assumedLimitOutcome = row.result;
+      row.assumedOutcomeAt = row.outcomeAt || null;
+      delete row.outcomeAt;
+      row.result = 'open';
+      row.reviewStatus = 'assumed_limit_outcome';
+      row.fillAssumption = 'candle_touch_estimate';
+      row.note = (row.note ? row.note + ' ' : '') + 'Restored as an estimated limit outcome: a candle touch does not prove an exchange fill; confirm the actual fill before it can count in statistics.';
+    }
+    return row;
+  }
+
+  function importBackupPayload(payload) {
+    if (!payload || payload.schemaVersion !== 1 || !Array.isArray(payload.records))
+      throw new Error('This is not a supported WavePilot journal backup.');
+    if (payload.records.length > 10000) throw new Error('The backup contains too many records.');
+    const rows = read();
+    const ids = new Set(rows.map(row => row.id));
+    const identities = new Set(rows.map(row => [row.symbol,row.timeframe,row.market,row.direction,row.entryType||'market',row.entry,row.stop,row.tp1,row.tp2,row.tp3].join('|')));
+    let added = 0, skipped = 0;
+    for (const input of payload.records) {
+      const row = sanitizeImportedRow(input);
+      if (!row) { skipped++; continue; }
+      const identity = [row.symbol,row.timeframe,row.market,row.direction,row.entryType,row.entry,row.stop,row.tp1,row.tp2,row.tp3].join('|');
+      if (ids.has(row.id) || identities.has(identity)) { skipped++; continue; }
+      ids.add(row.id); identities.add(identity); rows.push(row); added++;
+    }
+    if (added && !write(rows)) throw new Error('The browser could not save the imported journal. Check available site storage.');
+    if (added) render();
+    return {added,skipped};
+  }
+
+  function exportBackup() {
+    const payload = {app:'WavePilot AI',schemaVersion:1,exportedAt:new Date().toISOString(),records:read()};
+    const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'wavepilot-journal-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(anchor); anchor.click(); anchor.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
+  $('journal-export')?.addEventListener('click',exportBackup);
+  $('journal-import-trigger')?.addEventListener('click',()=>$('journal-import-file')?.click());
+  $('journal-import-file')?.addEventListener('change',async event=>{
+    const file=event.target.files?.[0]; if(!file)return;
+    try {
+      if(file.size>5*1024*1024)throw new Error('Backup file is larger than 5 MB.');
+      const payload=JSON.parse(await file.text());
+      const result=importBackupPayload(payload);
+      alert('Journal backup imported: '+result.added+' added · '+result.skipped+' skipped (invalid or already present).');
+    } catch(error) { alert('Could not import journal backup: '+String(error.message||error)); }
+    finally { event.target.value=''; }
+  });
+
   document.addEventListener('click', event => {
     const add = event.target.closest('[data-journal-add]');
     if (add) { const d=add.dataset; addManualSetup({symbol:d.symbol,timeframe:d.timeframe,market:d.market,direction:d.direction,entryType:d.entryType,entry:d.entry,stop:d.stop,tp1:d.tp1,tp2:d.tp2,tp3:d.tp3},add); }
@@ -149,6 +276,7 @@
     if (kept.length !== rows.length) write(kept);
   };
   removeLegacyDemoSetup();
-  window.WavePilotJournal = {trackSignal,render};
+  migrateUnconfirmedLimitOutcomes();
+  window.WavePilotJournal = {trackSignal,render,importBackupPayload,sanitizeImportedRow,exportBackup};
   render();
 })();
