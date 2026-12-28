@@ -246,8 +246,10 @@
     // Higher-timeframe confirmation must come from the same Elliott/Fibonacci rules,
     // never from EMA or another standalone indicator.
     const report=analyze(bars,{style:'conservative'});
-    const candidate=report.candidate;
-    const confirmed=!!candidate&&candidate.fresh===true&&['A','B'].includes(candidate.fibQuality?.grade);
+    const candidate=report.candidates
+      .filter(item=>item.fresh===true&&['A','B'].includes(item.fibQuality?.grade))
+      .sort((a,b)=>b.points[5].index-a.points[5].index||b.qualityScore-a.qualityScore)[0]||null;
+    const confirmed=!!candidate;
     const trend=confirmed?candidate.direction:'mixed';
     return {trend,direction,aligned:trend===direction,conflict:confirmed&&trend!==direction,
       source:'elliott-wave-structure',status:confirmed?'confirmed':'unconfirmed',
