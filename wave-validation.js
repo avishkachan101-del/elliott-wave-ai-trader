@@ -6,18 +6,11 @@
     const el=$('wave-validation-status');
     if(el){el.className='scan-status'+(kind?' '+kind:'');el.textContent=message;}
   }
-  function endpoint(market,symbol,interval,limit) {
-    const base=market==='futures'?'https://fapi.binance.com/fapi/v1/klines':'https://api.binance.com/api/v3/klines';
-    return base+'?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&limit='+limit;
-  }
   async function loadCandles(market,symbol,interval,limit) {
-    const response=await fetch(endpoint(market,symbol,interval,limit));
-    if(!response.ok)throw new Error('Binance candle request failed (HTTP '+response.status+').');
-    const rows=await response.json();
-    if(!Array.isArray(rows))throw new Error('Invalid historical candle response.');
-    const closed=rows.filter(r=>Number(r[6])<Date.now());
-    if(closed.length<100)throw new Error('At least 100 completed historical candles are required.');
-    return closed.map(r=>({time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5])}));
+    if(!window.WavePilotHistoricalData?.loadClosedCandles)throw new Error('Historical data loader is unavailable. Refresh the application and try again.');
+    return window.WavePilotHistoricalData.loadClosedCandles(market,symbol,interval,limit,{
+      onProgress:progress=>status('Downloaded '+progress.loaded.toLocaleString('en-US')+' / '+progress.requested.toLocaleString('en-US')+' closed candles from Binance…')
+    });
   }
   function metric(label,value,detail='') {
     return '<div class="metric"><span>'+label+'</span><strong>'+value+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</div>';
