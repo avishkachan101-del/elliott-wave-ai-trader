@@ -16,7 +16,7 @@
     return '<div class="metric"><span>'+label+'</span><strong>'+value+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</div>';
   }
   function runValidation(bars) {
-    const report={snapshots:0,noCount:0,bullish:0,bearish:0,gradeA:0,gradeB:0,gradeC:0,abcCandidate:0,abcForming:0,abcNotFound:0,lastTime:null,diagnostics:{sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},directionRuleChecks:{bullish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},bearish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}}},wave4Isolated:{bullish:{passed:0,failed:0},bearish:{passed:0,failed:0}},wave4Overlap:{bullish:{count:0,sumPct:0,maxPct:0,examples:[]},bearish:{count:0,sumPct:0,maxPct:0,examples:[]}}}};
+    const report={snapshots:0,noCount:0,bullish:0,bearish:0,gradeA:0,gradeB:0,gradeC:0,abcCandidate:0,abcForming:0,abcNotFound:0,lastTime:null,diagnostics:{sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,uniqueSequences:0,crossDepthDuplicateOccurrences:0,uniqueFullyValid:0,uniqueGradeA:0,uniqueGradeB:0,uniqueGradeC:0,ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},directionRuleChecks:{bullish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},bearish:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}}},wave4Isolated:{bullish:{passed:0,failed:0},bearish:{passed:0,failed:0}},wave4Overlap:{bullish:{count:0,sumPct:0,maxPct:0,examples:[]},bearish:{count:0,sumPct:0,maxPct:0,examples:[]}}}};
     // Each snapshot uses only candles available at that historical point. Step 5 limits duplicate observations.
     for(let end=100;end<=bars.length;end+=5) {
       const windowBars=bars.slice(0,end);
@@ -26,7 +26,7 @@
       const d=result.diagnostics;
       if(d){
         const total=report.diagnostics;
-        ['sequences','bullishSequences','bearishSequences','fullyValid','gradeA','gradeB','gradeC'].forEach(key=>total[key]+=d[key]||0);
+        ['sequences','bullishSequences','bearishSequences','fullyValid','gradeA','gradeB','gradeC','uniqueSequences','crossDepthDuplicateOccurrences','uniqueFullyValid','uniqueGradeA','uniqueGradeB','uniqueGradeC'].forEach(key=>total[key]+=d[key]||0);
         Object.keys(total.ruleChecks).forEach(key=>{total.ruleChecks[key].passed+=d.ruleChecks[key].passed;total.ruleChecks[key].failed+=d.ruleChecks[key].failed;});
         ['bullish','bearish'].forEach(side=>Object.keys(total.directionRuleChecks[side]).forEach(key=>{const src=d.directionRuleChecks?.[side]?.[key];if(src){total.directionRuleChecks[side][key].passed+=src.passed;total.directionRuleChecks[side][key].failed+=src.failed;}}));
         ['bullish','bearish'].forEach(side=>{const src=d.wave4Isolated?.[side],dst=total.wave4Isolated[side];if(src){dst.passed+=src.passed;dst.failed+=src.failed;}});
@@ -104,6 +104,13 @@
       metric('Grade A · valid sequences',fmt(d.gradeA))+
       metric('Grade B · valid sequences',fmt(d.gradeB))+
       metric('Grade C · valid sequences',fmt(d.gradeC))+'</div>'+
+      '<h3>Cross-depth duplicate audit</h3><p class="muted">These totals are rolling snapshot observations. “Unique” means one pivot-index sequence counted once across Depth 2/3/5/8 within each snapshot; the same sequence can still recur in later snapshots.</p><div class="metric-grid backtest-metrics">'+
+      metric('Unique pivot sequences',fmt(d.uniqueSequences))+
+      metric('Duplicate depth observations',fmt(d.crossDepthDuplicateOccurrences))+
+      metric('Unique fully valid sequences',fmt(d.uniqueFullyValid))+
+      metric('Unique Grade A',fmt(d.uniqueGradeA))+
+      metric('Unique Grade B',fmt(d.uniqueGradeB))+
+      metric('Unique Grade C',fmt(d.uniqueGradeC))+'</div>'+
       '<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr><th>Structural rule</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
       '<h3>Wave 4 isolated investigation</h3>'+
       '<p class="muted">This test evaluates Wave 4 only when the same six-pivot sequence already passes Wave 2 origin, Wave 3 length and Wave 5 extension checks. This avoids mixing Wave 4 overlap with sequences that fail other core rules.</p>'+
