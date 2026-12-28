@@ -181,7 +181,7 @@
     if (input.signalTimeSource === 'scanner_recorded_at') row.signalTimeSource = 'scanner_recorded_at';
     if (input.signalCandleTime != null && Number.isFinite(Number(input.signalCandleTime))) row.signalCandleTime = Number(input.signalCandleTime);
     if (validReviewStates.has(input.reviewStatus)) row.reviewStatus = input.reviewStatus;
-    for (const field of ['reviewedAt','outcomeAt','filledAt','positionConfirmedAt','updatedAt','liveObservedAt','liveStopObservedAt','decisionLastCheckedAt']) {
+    for (const field of ['reviewedAt','outcomeAt','assumedOutcomeAt','filledAt','positionConfirmedAt','updatedAt','liveObservedAt','liveStopObservedAt','decisionLastCheckedAt']) {
       const value = dateOrNull(input[field]); if (value) row[field] = value;
     }
     for (const field of ['fillPrice','actualEntry','trackerPrice','liveObservedPrice']) {
@@ -197,6 +197,15 @@
     }
     if (input.decisionLastEvent && ['TP1','TP2','TP3','STOP'].includes(input.decisionLastEvent.type) && dateOrNull(input.decisionLastEvent.time)) {
       row.decisionLastEvent = {type:input.decisionLastEvent.type,time:input.decisionLastEvent.time};
+    }
+    if (row.source === 'auto' && row.entryType === 'limit' && !row.positionConfirmedAt &&
+        row.reviewStatus === 'outcome_found' && ['tp1','tp2','tp3','sl'].includes(row.result)) {
+      row.assumedLimitOutcome = row.result;
+      row.assumedOutcomeAt = row.outcomeAt || null;
+      delete row.outcomeAt;
+      row.result = 'open';
+      row.reviewStatus = 'assumed_limit_outcome';
+      row.fillAssumption = 'candle_touch_estimate';
     }
     return row;
   }
