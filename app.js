@@ -4,6 +4,20 @@ const forexPairs = ['EURUSD','GBPUSD','USDJPY','USDCHF','USDCAD','AUDUSD','NZDUS
 const tvForex = {EURUSD:'FX:EURUSD',GBPUSD:'FX:GBPUSD',USDJPY:'FX:USDJPY',USDCHF:'FX:USDCHF',USDCAD:'FX:USDCAD',AUDUSD:'FX:AUDUSD',NZDUSD:'FX:NZDUSD',EURGBP:'FX:EURGBP',EURJPY:'FX:EURJPY',EURCHF:'FX:EURCHF',EURAUD:'FX:EURAUD',EURNZD:'FX:EURNZD',EURCAD:'FX:EURCAD',GBPJPY:'FX:GBPJPY',GBPCHF:'FX:GBPCHF',GBPAUD:'FX:GBPAUD',GBPCAD:'FX:GBPCAD',GBPNZD:'FX:GBPNZD',AUDJPY:'FX:AUDJPY',AUDCAD:'FX:AUDCAD',AUDCHF:'FX:AUDCHF',AUDNZD:'FX:AUDNZD',CADJPY:'FX:CADJPY',CADCHF:'FX:CADCHF',NZDJPY:'FX:NZDJPY',NZDCAD:'FX:NZDCAD',NZDCHF:'FX:NZDCHF',USDTRY:'FX_IDC:USDTRY',USDZAR:'FX_IDC:USDZAR',USDMXN:'FX_IDC:USDMXN',USDSEK:'FX:USDSEK',USDNOK:'FX:USDNOK',USDPLN:'FX:USDPLN'};
 const tvIntervals = {'1m':'1','3m':'3','5m':'5','15m':'15','30m':'30','1h':'60','2h':'120','4h':'240','6h':'360','8h':'480','12h':'720','1d':'D','3d':'3D','1w':'W','1M':'M'};
 const tvWidgets=Object.create(null);let tvLoadGeneration=0,tvScriptPromise=null,spotSymbols=[],futureSymbols=[];
+
+// Binance USDⓈ-M includes TradFi perpetuals alongside crypto contracts.
+// Keep non-crypto underlying asset classes out of crypto-only Futures lists.
+const nonCryptoUnderlyingTypes=new Set(['COMMODITY','FX','EQUITY','CN_EQUITY','KR_EQUITY','HK_EQUITY','PREMARKET']);
+function isCryptoFutureInstrument(instrument){
+ const type=String(instrument.underlyingType||'').toUpperCase();
+ const subTypes=Array.isArray(instrument.underlyingSubType)?instrument.underlyingSubType.map(x=>String(x).toUpperCase()):[];
+ const base=String(instrument.baseAsset||(instrument.symbol||'').replace(/USDT$/,'')).toUpperCase();
+ if(instrument.contractType==='TRADIFI_PERPETUAL'||nonCryptoUnderlyingTypes.has(type))return false;
+ if(subTypes.some(x=>/TRADFI|COMMODITY|FOREX|EQUITY|STOCK|METAL/.test(x)))return false;
+ // Explicit fallback for Binance's currently documented precious-metal TradFi perps.
+ if(base==='XAU'||base==='XAG')return false;
+ return true;
+}
 const fmt=n=>{const value=Number(n);if(!Number.isFinite(value))return '—';const abs=Math.abs(value);const digits=abs>=1000?2:abs>=1?4:abs>=0.01?8:10;return value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:digits});};
 function marketMode(){return $('market-type')?.value||'spot';}
 function selectedAsset(){return $('asset')?.value||'BTCUSDT';}
@@ -16,7 +30,7 @@ function syncMarketSelectors(){setOptions($('asset'),currentAssets(), 'BTCUSDT')
 async function loadExchangeSymbols(){
  try{const [s,f]=await Promise.all([fetch('https://api.binance.com/api/v3/exchangeInfo').then(r=>{if(!r.ok)throw Error('Spot exchange info HTTP '+r.status);return r.json()}),fetch('https://fapi.binance.com/fapi/v1/exchangeInfo').then(r=>{if(!r.ok)throw Error('Futures exchange info HTTP '+r.status);return r.json()})]);
  spotSymbols=s.symbols.filter(x=>x.status==='TRADING'&&x.isSpotTradingAllowed).map(x=>x.symbol).sort();
- futureSymbols=f.symbols.filter(x=>x.status==='TRADING'&&x.contractType==='PERPETUAL').map(x=>x.symbol).sort();
+ futureSymbols=f.symbols.filter(x=>x.status==='TRADING'&&x.contractType==='PERPETUAL'&&isCryptoFutureInstrument(x)).map(x=>x.symbol).sort();
  syncMarketSelectors();loadTradingView();
  }catch(e){console.warn('Could not refresh Binance instrument list:',e);syncMarketSelectors();}
 }
@@ -370,10 +384,14 @@ async function runOpportunityScan(){
   const futures=market==='futures',tickerUrl=futures?'https://fapi.binance.com/fapi/v1/ticker/24hr':'https://api.binance.com/api/v3/ticker/24hr';
   const tickerResponse=await fetch(tickerUrl);if(!tickerResponse.ok)throw Error('Binance ticker service HTTP '+tickerResponse.status);
   const tickers=await tickerResponse.json();
+  // Use the official, crypto-only instrument list for the selected market.
+  // This prevents TradFi symbols such as XAGUSDT/XAUUSDT from entering crypto scans.
+  const allowedSymbols=new Set(futures?futureSymbols:spotSymbols);
+  if(!allowedSymbols.size)throw Error('Crypto instrument list is not ready. Reload the scanner and try again.');
   const stableBases=new Set(['USDC','BUSD','TUSD','FDUSD','USDP','DAI','USDE','USDS','PYUSD','EUR','EURI','USTC','USDD','FRAX']);
   const leveragedSuffixes=['UP','DOWN','BULL','BEAR'];
   const eligible=tickers.filter(t=>{
-   if(!t.symbol?.endsWith('USDT'))return false;
+   if(!allowedSymbols.has(t.symbol)||!t.symbol?.endsWith('USDT'))return false;
    const base=t.symbol.slice(0,-4);
    return !stableBases.has(base)&&!leveragedSuffixes.some(s=>base.endsWith(s))&&Number(t.quoteVolume)>=5000000;
   }).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,limit);
