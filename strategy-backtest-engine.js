@@ -34,12 +34,21 @@
       if(!['BUY','SELL'].includes(selector?.decision)||!selected){i++;continue;}
       const bullish=selected.direction==='bullish';
       if((selector.decision==='BUY')!==bullish){i++;continue;}
-      const signalPrice=sample[sample.length-1].close,stop=Number(selector.stop);
+      const signalPrice=sample[sample.length-1].close;
+      const plannedEntry=Number(selector.entry),stop=Number(selector.stop);
+      const targets=[selector.target1,selector.target2,selector.target3].map(Number);
       const entryBar=inputBars[i+1],entry=entryBar.open;
-      if(!Number.isFinite(stop)||!(bullish?stop<entry:stop>entry)){i++;continue;}
+      const plannedLevelsValid=Number.isFinite(plannedEntry)&&Number.isFinite(stop)&&
+        targets.every(Number.isFinite)&&(bullish
+          ? stop<plannedEntry&&targets[0]>plannedEntry&&targets[1]>targets[0]&&targets[2]>targets[1]
+          : stop>plannedEntry&&targets[0]<plannedEntry&&targets[1]<targets[0]&&targets[2]<targets[1]);
+      if(!plannedLevelsValid){i++;continue;}
+      // Enter only if the next candle opens between the selector's stop and first target.
+      // Gaps beyond either boundary invalidate the planned entry rather than inventing a new setup.
+      const entryStillValid=bullish?entry>stop&&entry<targets[0]:entry<stop&&entry>targets[0];
+      if(!entryStillValid){i++;continue;}
       const risk=Math.abs(entry-stop);
       if(!(risk>0)){i++;continue;}
-      const sign=bullish?1:-1,targets=[1,2,3].map(r=>entry+sign*risk*r);
       let exit=null,exitIndex=-1,result='open',tp1Touched=false,tp2Touched=false,mfe=0,mae=0;
       for(let j=i+1;j<=endIndex;j++){
         const b=inputBars[j];
@@ -60,7 +69,7 @@
       trades.push({
         direction:selected.direction,decision:selector.decision,strategy:selected.label,strategyId:selected.id,
         agreementFamilies:selector.agreementFamilies||[],agreement:selector.agreement||0,
-        entry,signalPrice,stop,target1:targets[0],target2:targets[1],target3:targets[2],
+        entry,plannedEntry,signalPrice,stop,target1:targets[0],target2:targets[1],target3:targets[2],
         exit,result,grossR,feeCostR,netR:grossR-feeCostR,
         tp1Touched,tp2Touched,mfeR:mfe/risk,maeR:mae/risk,
         entryTime:entryBar.time,signalTime:sample[sample.length-1].time,exitTime:inputBars[exitIndex].time
@@ -84,7 +93,7 @@
       tp2Touches:trades.filter(t=>t.tp2Touched).length,
       averageMfeR:trades.length?trades.reduce((sum,t)=>sum+t.mfeR,0)/trades.length:null,
       averageMaeR:trades.length?trades.reduce((sum,t)=>sum+t.maeR,0)/trades.length:null
-    },candlesUsed:inputBars.length,evaluationStartIndex:startIndex,evaluationEndIndex:endIndex,method:'Walk-forward closed-candle scan; next-candle open entry; ATR stop from selector; TP3-only exit; same-candle stop priority; estimated round-trip fees; open trades excluded.'};
+    },candlesUsed:inputBars.length,evaluationStartIndex:startIndex,evaluationEndIndex:endIndex,method:'Walk-forward closed-candle scan; next-candle open entry; selector-provided stop and target levels; TP3-only exit; same-candle stop priority; estimated round-trip fees; open trades excluded.'};
   }
   window.WavePilotStrategyBacktest={simulate};
   if(typeof module!=='undefined'&&module.exports)module.exports={simulate};
