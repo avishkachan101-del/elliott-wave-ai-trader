@@ -36,7 +36,8 @@
     <div class="nav-label">WORKSPACE</div>
     <button class="nav" data-page="overview"><span class="nav-icon">▦</span><span>Dashboard</span></button>
     <button class="nav" data-page="analysis"><span class="nav-icon">⌁</span><span>AI Analysis</span></button>
-    <button class="nav active" data-page="signals"><span class="nav-icon">◈</span><span>Signals & Journal</span></button>
+    <button class="nav active" data-page="signals"><span class="nav-icon">◈</span><span>Trading Signal</span></button>
+    <button class="nav" data-page="journal"><span class="nav-icon">▣</span><span>Paper Journal</span></button>
     <button class="nav" data-page="signal-tracker"><span class="nav-icon">◎</span><span>Signal Tracker</span></button>
     <button class="nav" data-page="opportunities"><span class="nav-icon">✦</span><span>Market Scanner</span></button>
     <div class="nav-label nav-label-tools">TOOLS</div>
@@ -107,6 +108,18 @@
         <div id="signal-tradingview-chart" class="signal-tradingview-chart"><div class="chart-loading">Connecting to TradingView…</div></div>
         <p class="live-tv-note">Live Binance candlesticks with interactive zoom and pan. Generated Market or Limit order levels are overlaid directly on the chart.</p>
       </article>
+      
+    </section>
+    <section id="signal-tracker" class="page">
+      <div class="section-intro"><h2>Automatic Signal Tracker</h2><p>Valid scanner setups are saved locally. Live price snapshots and historical first-hit outcomes are shown separately; limit orders require actual fill confirmation.</p></div>
+      <article class="panel">
+        <div class="panel-head"><div><h3>AI Signal Monitoring</h3><p id="tracker-summary">Live monitoring · Binance market prices</p></div><span class="tag" id="tracker-count">0 SIGNALS</span></div>
+        <div class="tracker-legend"><span><i class="bullish-dot"></i> BULLISH / BUY</span><span><i class="bearish-dot"></i> BEARISH / SELL</span><span>Market price snapshots every 30 seconds · limit fills require confirmation</span></div>
+        <div id="signal-tracker-list" class="empty-state">No AI-generated signals yet. New valid signals will appear here automatically.</div>
+      </article>
+    </section>
+    <section id="journal" class="page">
+      <div class="section-intro"><h2>Paper Signal Journal</h2><p>Review recorded setups, verified paper outcomes and protect your local journal with backups.</p></div>
       <article class="panel journal-panel">
         <div class="panel-head"><div><h3>Paper Signal Journal</h3><p>Scanner setups are saved locally and reviewed against fully closed Binance candles.</p></div><div class="journal-actions"><button id="journal-export" class="secondary" type="button">Export backup</button><button id="journal-import-trigger" class="secondary" type="button">Import backup</button><input id="journal-import-file" type="file" accept="application/json,.json" hidden><span class="tag purple">PAPER TRACKING</span></div></div>
         <div class="notice journal-notice"><b>Local paper journal:</b> Records stay in this browser; use Export backup to protect them. Statistics use closed historical first-hit outcomes, not realised P&amp;L. Imported examples and unconfirmed limit-fill estimates are excluded. No exchange orders are placed.</div>
@@ -117,14 +130,6 @@
           <div class="metric"><span>Win rate · closed only</span><strong id="journal-winrate">—</strong></div>
         </div>
         <div id="journal-list" class="journal-list empty-state">No signals recorded yet. Valid scanner signals will be saved automatically.</div>
-      </article>
-    </section>
-    <section id="signal-tracker" class="page">
-      <div class="section-intro"><h2>Automatic Signal Tracker</h2><p>Valid scanner setups are saved locally. Live price snapshots and historical first-hit outcomes are shown separately; limit orders require actual fill confirmation.</p></div>
-      <article class="panel">
-        <div class="panel-head"><div><h3>AI Signal Monitoring</h3><p id="tracker-summary">Live monitoring · Binance market prices</p></div><span class="tag" id="tracker-count">0 SIGNALS</span></div>
-        <div class="tracker-legend"><span><i class="bullish-dot"></i> BULLISH / BUY</span><span><i class="bearish-dot"></i> BEARISH / SELL</span><span>Market price snapshots every 30 seconds · limit fills require confirmation</span></div>
-        <div id="signal-tracker-list" class="empty-state">No AI-generated signals yet. New valid signals will appear here automatically.</div>
       </article>
     </section>
     <section id="opportunities" class="page">
