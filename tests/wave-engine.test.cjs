@@ -32,6 +32,7 @@ test('detects a bullish impulse across selectable pivot profiles', () => {
     assert.equal(report.candidate?.direction,'bullish');
     assert.equal(report.candidate?.fibQuality?.grade,'A');
     assert.equal(report.analysisStyle,style);
+    assert.equal(report.candidate?.trend,undefined,'Elliott scoring must not use an EMA trend field');
   }
 });
 
@@ -100,15 +101,21 @@ test('rejects malformed and non-chronological candle input', () => {
   assert.throws(()=>engine.analyze(duplicate),/strictly chronological/);
 });
 
-test('reports independent higher-timeframe trend alignment when higher-timeframe candles are supplied', () => {
+test('higher-timeframe confirmation uses an independent Elliott/Fibonacci structure, not moving averages', () => {
   const lower=buildWave([100,110,104,125,116,132]);
-  const higher=Array.from({length:240},(_,i)=>{
-    const close=50+i*0.5,open=close-0.2;
-    return {time:1600000000000+i*3600000,open,high:close+0.3,low:open-0.2,close,volume:1000};
-  });
+  const higher=buildWave([50,60,54,75,66,82]);
+  const context=engine.higherTimeframeContext(higher,'bullish');
+  assert.equal(context.trend,'bullish');
+  assert.equal(context.aligned,true);
+  assert.equal(context.conflict,false);
+  assert.equal(context.source,'elliott-wave-structure');
+  assert.equal(context.status,'confirmed');
+  assert.equal(context.grade,'A');
+  const opposing=engine.higherTimeframeContext(higher,'bearish');
+  assert.equal(opposing.trend,'bullish');
+  assert.equal(opposing.conflict,true);
   const report=engine.analyze(lower,{style:'balanced',higherTimeframeBars:higher});
   assert.equal(report.multiTimeframe.bullish.trend,'bullish');
-  assert.equal(report.multiTimeframe.bullish.aligned,true);
   assert.equal(report.candidate.higherTimeframe.aligned,true);
 });
 
