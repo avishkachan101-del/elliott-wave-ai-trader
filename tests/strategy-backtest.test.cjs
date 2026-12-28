@@ -39,6 +39,37 @@ test('same-candle stop and TP3 collision is counted as a stop loss',()=>{
   assert.equal(result.trades[0].grossR,-1);
 });
 
+test('bullish stop gap exits at the adverse candle open, not the stop price',()=>{
+  const data=bars();
+  data[221]={...data[221],open:97,high:99,low:96,close:98};
+  const result=simulate(data,0,{analyze:(sample,index)=>index===220?bullishReport():{selector:{decision:'WAIT'}}});
+  assert.equal(result.trades.length,1);
+  assert.equal(result.trades[0].result,'sl');
+  assert.equal(result.trades[0].exit,97);
+  assert.ok(result.trades[0].grossR<-1);
+});
+
+test('bearish stop gap exits at the adverse candle open, not the stop price',()=>{
+  const data=bars();
+  data[221]={...data[221],open:103,high:104,low:101,close:102};
+  const report={selector:{decision:'SELL',selected:{direction:'bearish',id:'elliott-wave',label:'Elliott Wave'},
+    entry:100,stop:101.5,target1:98.5,target2:97,target3:95.5,agreement:2,agreementFamilies:['elliott-wave','harmonic']}};
+  const result=simulate(data,0,{analyze:(sample,index)=>index===220?report:{selector:{decision:'WAIT'}}});
+  assert.equal(result.trades.length,1);
+  assert.equal(result.trades[0].result,'sl');
+  assert.equal(result.trades[0].exit,103);
+  assert.ok(result.trades[0].grossR<-1);
+});
+
+test('stop hit without an adverse opening gap still exits at the stop price',()=>{
+  const data=bars();
+  data[221]={...data[221],open:100,high:101,low:98,close:99};
+  const result=simulate(data,0,{analyze:(sample,index)=>index===220?bullishReport():{selector:{decision:'WAIT'}}});
+  assert.equal(result.trades.length,1);
+  assert.equal(result.trades[0].exit,98.5);
+  assert.equal(result.trades[0].grossR,-1);
+});
+
 test('open positions at the end of the sample are excluded',()=>{
   const data=bars();
   data[221]={...data[221],open:100,high:101,low:99,close:100};
