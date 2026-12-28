@@ -80,11 +80,11 @@
       <div class="notice">Experimental live-market analysis. Elliott Wave counts are estimates and require testing and human review; results are not trading recommendations.</div>
       <div id="analysis-result" class="panel empty-state">Choose BTCUSDT or ETHUSDT and scan recent market candles. The scanner reports rule checks, not guaranteed wave counts.</div><div id="wave-live-result" class="panel empty-state">Live candle analysis has not run yet.</div>
       <article class="panel strategy-engine-panel">
-        <div class="panel-head"><div><h3>Intelligent Multi-Strategy Engine</h3><p>Regime detection and independent strategy checks using closed Binance candles.</p></div><span class="tag purple">STRATEGY SELECTOR · BETA</span></div>
-        <div class="notice"><b>Decision policy:</b> EMA Trend, Donchian Breakout, Bollinger + RSI, VWAP Pullback, Liquidity Sweep, MACD Momentum, Smart Money Concepts (BOS, CHoCH, liquidity, FVG and order-block candidates) and Elliott Wave are evaluated together. The weighted selector ranks the strongest aligned setup. Conflicting or weak evidence returns WAIT. Closed candles only.</div>
-        <button class="primary" id="strategy-run" type="button">Run Intelligent Strategy Scan</button>
+        <div class="panel-head"><div><h3>Elliott Wave + Harmonic Analysis</h3><p>Two complementary pattern-analysis methods using completed Binance candles.</p></div><span class="tag purple">TWO-METHOD ANALYSIS</span></div>
+        <div class="notice"><b>Decision policy:</b> Only Elliott Wave + Fibonacci and Harmonic XABCD patterns are evaluated. A valid setup from either method may qualify independently; if both confirm opposite directions, the result is WAIT. Closed candles only.</div>
+        <button class="primary" id="strategy-run" type="button">Run Elliott + Harmonic Analysis</button>
         <div id="strategy-status" class="scan-status">Ready. Choose a Binance market, instrument and timeframe above.</div>
-        <div id="strategy-results" class="empty-state">No multi-strategy scan has run yet.</div>
+        <div id="strategy-results" class="empty-state">No Elliott + Harmonic analysis has run yet.</div>
       </article>
       <article class="panel auto-scan-panel">
         <div class="panel-head"><div><h3>Automatic market scanner</h3><p>Scan the most active USDT pairs on the selected Binance market and timeframe.</p></div><span class="tag">BETA</span></div>
@@ -239,7 +239,7 @@
 </div>
 <script src="wave-engine.js?v=wave-engine-v3.2-path-audit-20261226"></script>
 <script src="app.js?v=market-opportunities-20261227"></script>
-<script src="smc-engine.js?v=smc-v1"></script>
+
 <script src="harmonic-engine.js?v=harmonic-engine-v1-20261226"></script>
 <script src="strategy-engine.js?v=harmonic-selector-20261226"></script>
 <script src="limit-order.js?v=chart-levels-20261227"></script>
