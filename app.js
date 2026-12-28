@@ -162,75 +162,66 @@ function buildTradePlan(bars,candidate){
  return window.WavePilotEngine?.buildTradePlan?.(bars,candidate)||null;
 }
 function buildUnifiedTradePlan(report,bars,waveCandidate){
- const selector=report?.selector,selected=selector?.selected;
- const price=Number(report?.price),atr=Number(report?.atr);
- if(!selector||!['BUY','SELL'].includes(selector.decision)||!selected){
-  return {valid:false,reasonType:'strategy',reason:selector?.reason||'No sufficiently strong combined strategy setup is available. WAIT.',currentPrice:price,invalidation:null,invalidationLabel:'SETUP INVALIDATION'};
+ const selector=report?.selector,selected=selector?.selected,price=Number(report?.price);
+ if(!selector||!['BUY','SELL'].includes(selector.decision)||!selected)
+  return {valid:false,reasonType:'strategy',reason:selector?.reason||'Neither Elliott Wave nor Harmonic Pattern confirmed a setup. WAIT.',currentPrice:price,invalidation:null,invalidationLabel:'SETUP INVALIDATION'};
+ if(selected.id==='elliott-wave'){
+  const wavePlan=selected.plan?.valid?selected.plan:buildTradePlan(bars,waveCandidate||selected.candidate);
+  if(wavePlan?.valid)return {...wavePlan,invalidationLabel:'ELLIOTT IMPULSE INVALIDATION',strategy:selected.label,strategyScore:selected.score,selectorReason:selector.reason};
+  return wavePlan||{valid:false,reasonType:'quality',reason:'Elliott Wave trade-plan validation failed. WAIT.',currentPrice:price};
  }
- if(!(Number.isFinite(price)&&price>0&&Number.isFinite(atr)&&atr>0))
-  return {valid:false,reasonType:'risk',reason:'A valid ATR-based risk distance is unavailable. No trade plan was created.',currentPrice:price};
- if(selected.id==='elliott-wave'&&waveCandidate){
-  const wavePlan=buildTradePlan(bars,waveCandidate);
-  if(wavePlan?.valid)return {...wavePlan,invalidationLabel:'ELLIOTT IMPULSE INVALIDATION',strategy:selected.label,strategyScore:selected.score};
-  return wavePlan;
+ if(selected.id==='harmonic'){
+  const h=selected.harmonic||report.harmonic?.best;
+  if(!h||!Number.isFinite(Number(h.entry))||!Number.isFinite(Number(h.stop))||!h.targets)
+   return {valid:false,reasonType:'risk',reason:'Harmonic pattern levels failed validation. WAIT.',currentPrice:price};
+  const entry=Number(h.entry),stop=Number(h.stop),risk=Math.abs(entry-stop),bullish=h.direction==='bullish';
+  if(!(risk>0)||[h.targets.target1,h.targets.target2,h.targets.target3].some(v=>!Number.isFinite(Number(v))||(bullish?Number(v)<=entry:Number(v)>=entry)))
+   return {valid:false,reasonType:'risk',reason:'Harmonic stop or target levels are inconsistent. WAIT.',currentPrice:price};
+  return {valid:true,direction:h.direction,entry,stop,invalidation:stop,invalidationLabel:'HARMONIC PATTERN INVALIDATION',
+   tp1:Number(h.targets.target1),tp2:Number(h.targets.target2),tp3:Number(h.targets.target3),
+   limitEntry:null,limitStop:null,limitTp1:null,limitTp2:null,limitTp3:null,riskDistance:risk,atr:report.atr,
+   rr1:'Pattern level',rr2:'Pattern level',rr3:'Pattern level',strategy:selected.label,strategyScore:selected.score,
+   selectorReason:selector.reason,note:'XABCD pattern-based research plan with closed-candle reversal confirmation. Not validated execution advice.'};
  }
- const bullish=selected.direction==='bullish',sign=bullish?1:-1,entry=price;
- const stop=entry-sign*atr*1.5,risk=Math.abs(entry-stop);
- if(!(risk>0&&Number.isFinite(risk)))return {valid:false,reasonType:'risk',reason:'The selected setup has no valid stop distance. WAIT.',currentPrice:price};
- const limitEntry=entry-sign*atr*.5,limitValid=bullish?limitEntry>stop:limitEntry<stop;
- const limitRisk=limitValid?Math.abs(limitEntry-stop):null;
- return {valid:true,direction:selected.direction,entry,stop,invalidation:stop,invalidationLabel:'SETUP INVALIDATION',
-  tp1:entry+sign*risk,tp2:entry+sign*risk*2,tp3:entry+sign*risk*3,
-  limitEntry:limitValid?limitEntry:null,limitStop:limitValid?stop:null,
-  limitTp1:limitValid?limitEntry+sign*limitRisk:null,limitTp2:limitValid?limitEntry+sign*limitRisk*2:null,
-  limitTp3:limitValid?limitEntry+sign*limitRisk*3:null,riskDistance:risk,atr,rr1:'1:1',rr2:'1:2',rr3:'1:3',
-  strategy:selected.label,strategyScore:selected.score,selectorReason:selector.reason,
-  note:'ATR-based research plan from the unified strategy selector. Not validated execution advice.'};
+ return {valid:false,reasonType:'strategy',reason:'Unknown analysis method. WAIT.',currentPrice:price};
 }
 function displayMarketPrice(primary,secondary){const price=[primary,secondary].map(Number).find(value=>Number.isFinite(value)&&value>0);return price===undefined?'—':fmt(price);}
 function applyStrategyGate(plan,bars,mode,asset,time){
  if(!plan||!plan.valid)return plan;
- const prior=window.WavePilotStrategies?.lastReport;
- const market=mode==='futures'?'futures':'spot';
- const fail=(reason)=>({valid:false,reasonType:'strategy',reason,currentPrice:bars?.[bars.length-1]?.close,invalidation:plan.invalidation,direction:plan.direction});
+ const prior=window.WavePilotStrategies?.lastReport,market=mode==='futures'?'futures':'spot';
+ const fail=reason=>({valid:false,reasonType:'strategy',reason,currentPrice:bars?.[bars.length-1]?.close,invalidation:plan.invalidation,direction:plan.direction});
  if(!prior||prior.market!==market||prior.symbol!==asset||prior.interval!==time)
-  return fail('Independent strategy confirmation is missing. Run the Intelligent Strategy Scan for this exact market, pair and timeframe before this Elliott scenario can become eligible.');
+  return fail('Elliott + Harmonic analysis is missing for this exact market, pair and timeframe. WAIT.');
  if(Date.now()-Number(prior.scannedAt||0)>5*60*1000)
-  return fail('Independent strategy confirmation is stale. Run the Intelligent Strategy Scan again before reviewing this Elliott scenario.');
- const lastTime=Number(bars?.[bars.length-1]?.time);
- if(Number(prior.report?.lastCandleTime)!==lastTime)
-  return fail('The market candle has changed since the strategy scan. Refresh the Intelligent Strategy Scan to confirm the latest closed candle.');
- const decision=prior.report?.selector?.decision;
- const wave=prior.report?.strategies?.find(item=>item.id==='elliott-wave');
+  return fail('The Elliott + Harmonic analysis is stale. Run the two-method scan again.');
+ if(Number(prior.report?.lastCandleTime)!==Number(bars?.[bars.length-1]?.time))
+  return fail('The closed candle changed after analysis. Refresh the two-method scan before reviewing this setup.');
+ const selected=prior.report?.selector?.selected,decision=prior.report?.selector?.decision;
  const expected=plan.direction==='bullish'?'BUY':'SELL';
- if(decision!==expected||wave?.direction!==plan.direction)
-  return fail('The independent selector did not confirm the same Elliott Wave direction. Selector decision: '+(decision||'WAIT')+'. No entry is issued.');
+ if(decision!==expected||selected?.direction!==plan.direction)
+  return fail('The Elliott + Harmonic analysis did not confirm the same direction. Selector decision: '+(decision||'WAIT')+'.');
  return plan;
 }
 function applyStrategyGuard(out,mode,asset,time){
  if(!out)return;
- const prior=window.WavePilotStrategies?.lastReport;
- const market=mode==='futures'?'futures':'spot';
- const notice=document.createElement('div');
- notice.className='notice strategy-guard-notice';
+ const prior=window.WavePilotStrategies?.lastReport,market=mode==='futures'?'futures':'spot';
+ const notice=document.createElement('div');notice.className='notice strategy-guard-notice';
  if(!prior||prior.market!==market||prior.symbol!==asset||prior.interval!==time){
-  notice.innerHTML='<b>INDEPENDENT CONFIRMATION REQUIRED · WAIT</b><br>Run the Intelligent Strategy Scan for this exact market, pair and timeframe. Elliott levels remain an unconfirmed scenario and cannot create an entry yet.';
+  notice.innerHTML='<b>ELLIOTT + HARMONIC CHECK REQUIRED · WAIT</b><br>Run the two-method analysis for this exact market, pair and timeframe. Wave levels remain an unconfirmed scenario until the scan completes.';
   out.prepend(notice);return;
  }
- const decision=prior.report?.selector?.decision||'WAIT';
- const waveCandidate=prior.report?.strategies?.find(item=>item.id==='elliott-wave');
- const waveDirection=waveCandidate?.direction;
+ const decision=prior.report?.selector?.decision||'WAIT',selected=prior.report?.selector?.selected;
  const fresh=Date.now()-Number(prior.scannedAt||0)<=5*60*1000;
  const sameCandle=Number(prior.report?.lastCandleTime)===Number(out.dataset.lastCandleTime);
  if(!fresh||!sameCandle){
-  notice.innerHTML='<b>STRATEGY CHECK EXPIRED · WAIT</b><br>Run the Intelligent Strategy Scan again. Its confirmation must match the latest completed candle.';
+  notice.innerHTML='<b>TWO-METHOD CHECK EXPIRED · WAIT</b><br>Run the Elliott + Harmonic analysis again. Its confirmation must match the latest completed candle.';
  }else if(decision==='WAIT'){
-  notice.innerHTML='<b>INTELLIGENT SELECTOR: WAIT · NO TRADE</b><br>The independent strategy scan did not confirm this Elliott Wave setup. Elliott levels are scenarios only, not entries.';
+  notice.innerHTML='<b>ELLIOTT + HARMONIC: WAIT · NO TRADE</b><br>Neither method confirmed an eligible setup, or the two methods conflict. Wave levels remain scenarios only.';
  }else{
-  const agrees=(decision==='BUY'&&waveDirection==='bullish')||(decision==='SELL'&&waveDirection==='bearish');
+  const agrees=(decision==='BUY'&&selected?.direction==='bullish')||(decision==='SELL'&&selected?.direction==='bearish');
   notice.innerHTML=agrees
-   ?'<b>STRATEGY CHECK: '+decision+' · DIRECTION ALIGNED</b><br>The selector and Elliott Wave candidate agree on direction. This remains experimental and unvalidated.'
-   :'<b>STRATEGY CHECK: CONFLICT · NO TRADE</b><br>The selector does not confirm the Elliott Wave direction. No entry is issued.';
+   ?'<b>TWO-METHOD CHECK: '+decision+' · '+(selected?.label||'PATTERN')+' CONFIRMED</b><br>The selected Elliott or Harmonic method passed its current closed-candle rules. This remains experimental and unvalidated.'
+   :'<b>TWO-METHOD CHECK: CONFLICT · NO TRADE</b><br>The analysis does not confirm the same direction. No entry is issued.';
   if(!agrees)notice.classList.add('strategy-guard-warning');
  }
  out.prepend(notice);
@@ -508,7 +499,7 @@ async function scanLiveCandles(){
   }
   let livePrice=null;const tickerUrls=mode==='futures'?['https://fapi.binance.com/fapi/v1/ticker/price?symbol='+encodeURIComponent(asset),'https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+encodeURIComponent(asset)]:['https://api.binance.com/api/v3/ticker/price?symbol='+encodeURIComponent(asset),'https://api.binance.com/api/v3/ticker/24hr?symbol='+encodeURIComponent(asset)];for(const tickerUrl of tickerUrls){try{const tickerResponse=await fetch(tickerUrl);if(!tickerResponse.ok)continue;const ticker=await tickerResponse.json();const parsed=Number(ticker.price??ticker.markPrice??ticker.lastPrice);if(Number.isFinite(parsed)&&parsed>0){livePrice=parsed;break;}}catch(tickerError){console.warn('Market ticker endpoint unavailable:',tickerError);}}if(!(Number.isFinite(Number(livePrice))&&Number(livePrice)>0)){const candleClose=Number(bars[bars.length-1]?.close);livePrice=Number.isFinite(candleClose)&&candleClose>0?candleClose:null;}const analysisStyle=$('analysis-style')?.value||'conservative';const result=window.WavePilotEngine.analyze(bars,{style:analysisStyle,higherTimeframeBars}),candidate=result.candidate;const strategyReport=window.WavePilotStrategies?.analyze?.(bars,result)||null;const strategyMarket=mode==='futures'?'futures':'spot';if(strategyReport)window.WavePilotStrategies.lastReport={report:strategyReport,market:strategyMarket,symbol:asset,interval:time,scannedAt:Date.now()};const unifiedPlan=buildUnifiedTradePlan(strategyReport,bars,candidate);const comparisonHtml=renderWaveComparison(result.comparison,result.candidates);
   summary.className='panel';summary.innerHTML='<div class="analysis-result"><h3>'+asset+' · '+time+' · Binance '+(mode==='futures'?'USDⓈ-M Futures':'Spot')+'</h3><p>Market candles loaded: '+result.barCount+' · Confirmed swing pivots: '+result.pivotCount+' · Last candle: '+new Date(result.updatedAt).toLocaleString()+'</p><p>Data source: Binance public '+(mode==='futures'?'USDⓈ-M Futures':'Spot')+' candles. Only completed candles are used; the still-forming candle is excluded.</p><p>Higher-timeframe context: '+(result.multiTimeframe?(result.multiTimeframe.bullish.trend.toUpperCase()+' on '+higherTimeframeInterval+' · '+(candidate?(candidate.higherTimeframe.aligned?'aligned with this count':candidate.higherTimeframe.conflict?'conflicts with this count':'mixed / neutral'):'context checked')):(higherTimeframeError?'unavailable ('+higherTimeframeError+')':'not configured for this interval'))+'.</p></div>';
-  if(!candidate){const reason='No valid five-wave Elliott count was found. the Elliott + Harmonic analysis has not found an eligible alternative setup.';updateSignalWidgets(unifiedPlan,asset,time,mode,unifiedPlan?.valid?null:reason,livePrice);out.className='panel';out.innerHTML=renderTradePlan(unifiedPlan,reason,livePrice)+comparisonHtml+'<div class="empty-state"><b>No valid overall five-wave Elliott candidate found.</b><br>Only Elliott Wave and Harmonic Pattern setups are eligible. If they conflict or neither qualifies, the result remains WAIT.</div>';return;}
+  if(!candidate){const reason='No valid five-wave Elliott count was found. Checking for an independent Harmonic Pattern setup.';updateSignalWidgets(unifiedPlan,asset,time,mode,unifiedPlan?.valid?null:reason,livePrice);out.className='panel';out.innerHTML=renderTradePlan(unifiedPlan,reason,livePrice)+comparisonHtml+'<div class="empty-state"><b>No valid overall five-wave Elliott candidate found.</b><br>Only Elliott Wave and Harmonic Pattern setups are eligible. A confirmed Harmonic setup can still qualify independently; conflicting directions remain WAIT.</div>';return;}
   const correction=result.correction,p=candidate.points,f=candidate.fib;const waveMapHtml=renderWaveMap(bars,candidate,correction);const tradePlan=unifiedPlan;updateSignalWidgets(tradePlan,asset,time,mode,tradePlan?.valid?null:strategyReport?.selector?.reason,livePrice);
   const correctionLabels=correction?.pattern==='contracting-triangle'?['A','B','C','D','E']:['A','B','C'];
   const correctionHtml=correction?'<h4>Correction pattern · '+(correction.pattern||'forming')+'</h4><p>'+correction.note+'</p>'+(correction.points.length?'<div class="wave-result-grid">'+correction.points.map((x,i)=>'<div class="wave-point"><small>Wave '+(correctionLabels[i]||i+1)+'</small><b>'+fmt(x.price)+'</b></div>').join('')+'</div>':'')+(correction.pattern==='contracting-triangle'?'<p>Upper boundary contracting: '+(correction.rules.upperBoundaryContracting?'Passed':'Not passed')+' · Lower boundary rising: '+(correction.rules.lowerBoundaryRising?'Passed':'Not passed')+'</p>':'<ul><li>Wave B stays within Wave 5 extreme: '+(correction.rules.bWithinWave5?'Passed':'Not passed')+'</li><li>Wave C extends beyond Wave A: '+(correction.rules.cBeyondA?'Passed':'Not passed')+'</li><li>Wave B retracement: '+(Number.isFinite(correction.rules.bRetracement)?(correction.rules.bRetracement*100).toFixed(1)+'%':'—')+'</li></ul>')+'<p><small>Correction patterns are simplified candidates and require manual Elliott Wave review.</small></p>':'';
