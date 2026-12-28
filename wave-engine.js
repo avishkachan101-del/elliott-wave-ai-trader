@@ -163,7 +163,7 @@
             if(!checks.noWave4Overlap){
               const overlap=side==='bullish'?p1-wave4Extreme:wave4Extreme-p1,overlapPct=Math.max(0,overlap/Math.max(w1,1e-12)*100);
               const bucket=d.wave4Overlap[side];bucket.count++;bucket.sumPct+=overlapPct;bucket.maxPct=Math.max(bucket.maxPct,overlapPct);
-              if(bucket.examples.length<3)bucket.examples.push({direction:side,depth,pivotIndices:pts.map(p=>p.index),pivotTypes:pts.map(p=>p.type),pivotPrices:[p0,p1,p2,p3,p4,p5],waveLengths:{w1,w2,w3,w4:Math.abs(p4-p3),w5},wave1Start:p0,wave1End:p1,wave2End:p2,wave3End:p3,wave4PivotPrice:p4,wave5End:p5,wave2PathExtreme:wave2Extreme,wave4ExtremePrice:wave4Extreme,wave4PathStartIndex:pts[3].index,wave4PathEndIndex:pts[4].index,wave4CheckedCandles:wave4Bars.length,wave4Candles:wave4Bars.map(bar=>({index:bar.index,time:bar.time,open:bar.open,high:bar.high,low:bar.low,close:bar.close})),overlapAmount:overlap,overlapPct});
+              if(bucket.examples.length<3)bucket.examples.push({direction:side,depth,pivotIndices:pts.map(p=>p.index),pivotTypes:pts.map(p=>p.type),pivotPrices:[p0,p1,p2,p3,p4,p5],waveLengths:{w1,w2,w3,w4:Math.abs(p4-p3),w5},wave1Start:p0,wave1End:p1,wave2End:p2,wave3End:p3,wave4PivotPrice:p4,wave5End:p5,wave2PathExtreme:wave2Extreme,wave4ExtremePrice:wave4Extreme,wave4PathStartIndex:pts[3].index,wave4PathEndIndex:pts[4].index,wave4CheckedCandles:wave4Bars.length,wave4Candles:wave4Bars.map((bar,i)=>({index:pts[3].index+i,time:bar.time,open:bar.open,high:bar.high,low:bar.low,close:bar.close})),overlapAmount:overlap,overlapPct});
             }
           }
           const candidate=inspect(pts,side,bars,depth);
