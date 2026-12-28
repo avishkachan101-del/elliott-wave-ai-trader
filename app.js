@@ -281,7 +281,7 @@ function updateSignalWidgets(plan,asset,time,mode,reason,currentPrice=null){
 }
 function calculateRisk(){
  const bal=Number($('balance').value),risk=Number($('risk-percent').value),entry=Number($('entry').value),stop=Number($('stop').value);
- if(!(bal>0&&risk>0&&risk<=5&&entry>0&&stop>0&&entry!==stop)){$('risk-output').innerHTML='<span>Please enter valid positive values; risk must be 0.1%–5%.</span>';return;}
+ if(!(bal>0&&risk>0&&risk<=5&&entry>0&&stop>0&&entry!==stop)){$('risk-output').innerHTML='<span>Enter a positive balance, entry and stop-loss. Risk must be 0.1%–5%.</span>';$('risk-preview').textContent='—';$('risk-preview-pct').textContent='—';$('balance-preview').textContent='—';$('risk-metric').textContent='—';return;}
  const amount=bal*risk/100,qty=amount/Math.abs(entry-stop);
  $('risk-output').innerHTML='<span>Risk amount</span><strong>$'+fmt(amount)+'</strong><span>Stop distance</span><strong>'+fmt(Math.abs(entry-stop))+'</strong><span>Position quantity</span><strong>'+qty.toFixed(6)+' units</strong><small>Illustrative calculation excluding fees, slippage, leverage, lot sizes and contract specifications. Verify with your exchange before use.</small>';
  $('risk-preview').textContent='$'+fmt(amount);$('risk-preview-pct').textContent=risk.toFixed(2)+'%';$('balance-preview').textContent='$'+fmt(bal);$('risk-metric').textContent=risk.toFixed(1)+'%';
