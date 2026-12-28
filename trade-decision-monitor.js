@@ -8,7 +8,18 @@
   const intervals=new Set(['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','3d','1w','1M']);
   const intervalMs={'1m':60000,'3m':180000,'5m':300000,'15m':900000,'30m':1800000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'8h':28800000,'12h':43200000,'1d':86400000,'3d':259200000,'1w':604800000};
   const read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[]}catch{return[]}};
-  const write=rows=>localStorage.setItem(KEY,JSON.stringify(rows));
+  const write=rows=>{try{localStorage.setItem(KEY,JSON.stringify(rows));return true;}catch(error){console.warn('Trade decision journal save failed:',error);return false;}};
+  const saveDecisionUpdates=updatedRows=>{
+    const latest=read(),fields=['decisionMilestones','decisionLastEvent','decisionLastCheckedAt'];
+    for(const updated of updatedRows){
+      const current=latest.find(item=>item.id===updated.id);
+      if(!current||current.result!=='open'||current.reviewStatus==='user_closed')continue;
+      for(const field of fields){
+        if(Object.prototype.hasOwnProperty.call(updated,field))current[field]=updated[field];
+      }
+    }
+    return write(latest);
+  };
   function mount(){
     const list=$('signal-history'); if(!list||$('trade-decision-panel'))return;
     const panel=document.createElement('section');panel.id='trade-decision-panel';panel.className='trade-decision-panel';
@@ -115,7 +126,7 @@
       }catch(error){results.push({row,decision:{decision:'WAIT',title:'WAIT · DATA CHECK',reason:'Market data could not be verified. Do not rely on a stale decision.'},error:String(error.message||error),checkedAt:new Date().toLocaleTimeString()});}
       await new Promise(resolve=>setTimeout(resolve,120));
     }
-    write(rows);render(results);
+    saveDecisionUpdates(rows);render(results);
     const confirmedCount=open.filter(r=>!!r.positionConfirmedAt).length,pendingCount=open.length-confirmedCount;
     if(status)status.textContent='AI reviewed '+confirmedCount+' confirmed position(s) · '+pendingCount+' pending setup(s) · '+new Date().toLocaleTimeString()+(manual?' · manual refresh':' · automatic refresh');
     running=false;if(button)button.disabled=false;
