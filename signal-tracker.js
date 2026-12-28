@@ -57,6 +57,13 @@
   }
 
   function statusFor(row) {
+    if (row.reviewStatus === 'user_closed' || row.result === 'manual_closed') {
+      return {label:'POSITION MARKED CLOSED',tone:'pending',detail:'You marked this position as closed locally. WavePilot did not send or verify an exchange close order.'};
+    }
+    if (row.entryType === 'limit' && !row.positionConfirmedAt) {
+      return {label:'LIMIT ENTRY · FILL NOT CONFIRMED',tone:'pending',
+        detail:'A price touch does not prove a limit order filled. Confirm your actual exchange fill in AI Trade Decision before live position monitoring begins.'};
+    }
     if (row.reviewStatus === 'outcome_found' && ['tp1','tp2','tp3','sl'].includes(row.result)) {
       const labels = {tp1:'HISTORICAL FIRST HIT · TP1',tp2:'HISTORICAL FIRST HIT · TP2',tp3:'HISTORICAL FIRST HIT · TP3',sl:'HISTORICAL FIRST HIT · STOP LOSS'};
       return {label:labels[row.result],tone:row.result==='sl'?'loss':'win',
@@ -117,7 +124,8 @@
       let changed = false;
       for (const row of rows) {
         if (row.source !== 'auto' || row.result !== 'open' || row.reviewStatus === 'user_closed' ||
-            row.reviewStatus === 'outcome_found' || !['spot','futures'].includes(row.market)) continue;
+            row.reviewStatus === 'outcome_found' || (row.entryType === 'limit' && !row.positionConfirmedAt) ||
+            !['spot','futures'].includes(row.market)) continue;
         try {
           const price = await fetchPrice(row);
           row.trackerPrice = price;
