@@ -3,8 +3,12 @@ const assert = require('node:assert/strict');
 
 const JOURNAL_KEY = 'wavepilot.paper-journal.v1';
 
-function installJournalHarness() {
+function installJournalHarness(initialRows = []) {
   const store = new Map();
+  if (initialRows.length) {
+    store.set(JOURNAL_KEY,JSON.stringify(initialRows));
+    store.set(JOURNAL_KEY+'.seeded.v1','1');
+  }
   let id = 0;
   const elements = new Map();
   global.localStorage = {
@@ -23,7 +27,7 @@ function installJournalHarness() {
   global.alert = () => {};
   delete require.cache[require.resolve('../signal-journal.js')];
   require('../signal-journal.js');
-  return {store};
+  return {store,elements};
 }
 
 function installReviewHarness() {
@@ -139,4 +143,41 @@ test('unconfirmed limit orders are not treated as live positions', () => {
   const tracker = window.WavePilotSignalTracker;
   const row = {source:'auto',result:'open',entryType:'limit',direction:'bullish',entry:100,stop:95,tp1:105,tp2:110,tp3:115};
   assert.equal(tracker.statusFor(row).label,'LIMIT ENTRY · FILL NOT CONFIRMED');
+});
+
+test('unconfirmed limit outcomes are excluded from the journal win rate', () => {
+  const row = {id:'limit-estimate',symbol:'BTCUSDT',timeframe:'15m',market:'spot',direction:'bullish',
+    entryType:'limit',entry:100,stop:95,tp1:105,tp2:110,tp3:115,result:'tp1',
+    source:'auto',reviewStatus:'outcome_found',signalTimeSource:'scanner_recorded_at',
+    createdAt:new Date().toISOString(),note:'Estimated limit fill only.'};
+  const {elements} = installJournalHarness([row]);
+  assert.equal(elements.get('journal-wins').textContent,0);
+  assert.equal(elements.get('journal-winrate').textContent,'—');
+  assert.match(elements.get('journal-list').innerHTML,/ASSUMED LIMIT FILL · EXCLUDED FROM STATS/);
+});
+
+test('user-confirmed limit outcomes may enter the closed paper statistics', () => {
+  const row = {id:'limit-confirmed',symbol:'BTCUSDT',timeframe:'15m',market:'spot',direction:'bullish',
+    entryType:'limit',entry:100,stop:95,tp1:105,tp2:110,tp3:115,result:'tp1',
+    source:'auto',reviewStatus:'outcome_found',signalTimeSource:'scanner_recorded_at',
+    positionConfirmedAt:new Date().toISOString(),actualEntry:100,createdAt:new Date().toISOString()};
+  const {elements} = installJournalHarness([row]);
+  assert.equal(elements.get('journal-wins').textContent,1);
+  assert.equal(elements.get('journal-winrate').textContent,'100.0%');
+});
+
+test('confirmed limit review begins after the actual fill timestamp', async () => {
+  const review = installReviewHarness();
+  const signalTime = Date.now()-3600000, fillTime = Date.now()-60000;
+  let requestedStart = null;
+  global.fetch = async url => {
+    requestedStart = Number(new URL(url).searchParams.get('startTime'));
+    return {ok:true,json:async()=>[]};
+  };
+  await review.getClosedCandles({
+    market:'spot',symbol:'BTCUSDT',timeframe:'15m',
+    signalTime:new Date(signalTime).toISOString(),signalTimeSource:'scanner_recorded_at',
+    entryType:'limit',positionConfirmedAt:new Date(fillTime).toISOString()
+  });
+  assert.equal(requestedStart,fillTime+1);
 });
