@@ -733,3 +733,8 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
   .journal-actions{justify-content:flex-start}
   .journal-actions .tag{margin-left:0}
 }
+
+@media(max-width:650px){
+  .journal-panel>.panel-head{align-items:flex-start;flex-direction:column;gap:12px}
+  .journal-actions{width:100%;justify-content:flex-start}
+}
