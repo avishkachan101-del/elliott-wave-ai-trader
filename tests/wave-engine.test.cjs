@@ -190,6 +190,33 @@ test('historical audit rejects bearish intrabar Wave 4 overlap when the endpoint
 });
 
 
+
+test('live candidate and historical audit use the same Wave 3 not-shortest tolerance', () => {
+  const bars=Array.from({length:80},(_,i)=>({time:1700000000000+i*60000,open:120,high:125,low:105,close:120,volume:1000}));
+  const prices=[150,130,138,118.00000000005,123.00000000005,103];
+  const points=prices.map((price,i)=>({index:[10,20,30,40,50,60][i],price,type:['H','L','H','L','H','L'][i]}));
+  const live=engine.evaluateCandidate(points,'bearish',bars,3);
+  const audit=engine.auditSequences([{points,depth:3}],bars);
+  assert.ok(live,'live engine should accept the tolerance-boundary Wave 3 length');
+  assert.equal(live.rules.wave3NotShortest,true);
+  assert.equal(audit.ruleChecks.wave3NotShortest.passed,1);
+  assert.equal(audit.ruleChecks.wave3NotShortest.failed,0);
+});
+
+test('Wave 4 overlap examples retain full OHLC trace and the three deepest examples', () => {
+  const bars=Array.from({length:80},(_,i)=>({time:1700000000000+i*60000,open:120,high:125,low:105,close:120,volume:1000}));
+  const makePoints=offset=>[150,130,138,110,118,100].map((price,i)=>({index:[10,20,30,40,50,60][i]+offset,price,type:['H','L','H','L','H','L'][i]}));
+  const pointSets=[makePoints(0),makePoints(1),makePoints(2),makePoints(3)];
+  [131,135,133,140].forEach((high,i)=>{bars[40+i]={...bars[40+i],high};});
+  const audit=engine.auditSequences(pointSets.map((points,i)=>({points,depth:i+2})),bars);
+  const examples=audit.wave4Overlap.bearish.examples;
+  assert.equal(examples.length,3);
+  assert.ok(examples.every(x=>Array.isArray(x.wave4Candles)&&x.wave4Candles.length===11));
+  assert.deepEqual(Object.keys(examples[0].wave4Candles[0]).sort(),['close','high','index','low','open','time']);
+  assert.ok(examples.every(x=>Number.isFinite(x.wave4Candles[0].open)));
+  assert.ok(examples.every((x,i)=>i===0||examples[i-1].overlapPct>=x.overlapPct));
+});
+
 test('historical audit reports cross-depth duplicate sequences separately from unique valid counts', () => {
   const bars=Array.from({length:80},(_,i)=>({time:1700000000000+i*60000,open:115,high:120,low:112,close:115,volume:1000}));
   bars[10]={...bars[10],low:100}; bars[20]={...bars[20],high:110};
