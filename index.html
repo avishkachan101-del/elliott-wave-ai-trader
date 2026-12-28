@@ -57,7 +57,7 @@
     <section id="overview" class="page">
       <div class="welcome"><div><div class="eyebrow">YOUR MARKET, DECODED</div><h2>Trade with a clearer wave count.</h2><p>Explore Elliott Wave scenarios, levels and risk in one workspace.</p></div><div class="welcome-icon">〽</div></div>
       <article class="panel dashboard-plan-panel"><div class="panel-head"><div><h3>Top Trade Plan</h3><p>Latest unified scan · BUY / SELL / WAIT</p></div><button class="primary" id="dashboard-trade-scan" type="button">Run market scan</button></div><div id="dashboard-trade-plan" class="empty-state">Run a market scan to see the strongest available trade plan here. Weak, conflicting or unconfirmed setups remain WAIT.</div></article>
-      <div class="notice"><b>Live data status:</b> The scanner reads live Binance candles and applies experimental Elliott Wave rules. Results are estimates, not confirmed signals or trading recommendations.</div>
+      <div class="notice"><b>Live data status:</b> The scanner reads completed Binance candles and evaluates Elliott Wave + Fibonacci and Harmonic XABCD. Results are experimental estimates, not confirmed execution or trading recommendations.</div>
       <div class="metric-grid">
         <article class="metric"><span>Market bias</span><strong id="bias-metric">NEUTRAL</strong><small>Updates after a live scan</small></article>
         <article class="metric"><span>Wave checks</span><strong id="confidence-metric">—</strong><small>Rule-check score, not probability</small></article>
@@ -69,10 +69,10 @@
           <div class="market-control-grid"><div class="market-control-box"><label for="market-type">MARKET</label><select id="market-type" aria-label="Market"><option value="spot">Crypto · Binance Spot</option><option value="futures">Crypto · USDⓈ-M Futures</option><option value="forex">Forex</option></select></div><div class="market-control-box"><label for="asset">COIN PAIRS</label><input id="asset" aria-label="Coin Pairs" list="asset-options" value="BTCUSDT" autocomplete="off" spellcheck="false" readonly aria-haspopup="listbox" aria-expanded="false" title="Choose a coin pair"><datalist id="asset-options"><option value="BTCUSDT"></datalist></div><div class="market-control-box"><label for="timeframe">TIMEFRAME</label><select id="timeframe"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option selected>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select></div><button id="refresh" class="secondary market-refresh">↻ Reload chart</button></div>
           <div id="tradingview-chart" aria-label="TradingView market chart"><div class="chart-loading">Loading TradingView chart…</div></div><div class="chart-legend"><span><i class="bull"></i> Up candle</span><span><i class="bear"></i> Down candle</span><span>Wave labels are illustrative</span></div>
         </article>
-        <article class="panel"><div class="panel-head"><div><h3>Wave scenario</h3><p>Current illustrative count</p></div><span class="tag purple">ELLIOTT</span></div>
-          <div class="wave-count"><div class="wave-number">③</div><div><b>Potential motive wave</b><small>Scenario, not a confirmed count</small></div></div>
+        <article class="panel"><div class="panel-head"><div><h3>Wave scenario</h3><p>Latest scan status</p></div><span class="tag purple">ELLIOTT</span></div>
+          <div class="wave-count"><div class="wave-number" id="wave-scenario-number">—</div><div><b id="wave-scenario-title">No Elliott count yet</b><small id="wave-scenario-status">Run AI Analysis to generate an Elliott scenario.</small></div></div>
           <div class="level"><span>Invalidation level</span><b id="invalidation">—</b></div><div class="level"><span>Scenario target</span><b id="target">—</b></div>
-          <div class="level"><span>Alternative count</span><b>ABC correction</b></div>
+          <div class="level"><span>Correction pattern</span><b id="alternative-count">—</b></div>
           <button class="primary full" id="analyze-btn">Scan live market</button>
         </article>
       </div>
@@ -82,7 +82,7 @@
       </div>
     </section>
     <section id="analysis" class="page">
-      <div class="section-intro"><h2>Elliott Wave analysis</h2><p>Review a structured scenario, invalidation and alternate count.</p></div>
+      <div class="section-intro"><h2>Elliott + Harmonic analysis</h2><p>Review both approved pattern methods, their confirmation status and trade-plan eligibility.</p></div>
       <div class="notice">Experimental live-market analysis. Elliott Wave counts are estimates and require testing and human review; results are not trading recommendations.</div>
       <div id="analysis-result" class="panel empty-state">Choose BTCUSDT or ETHUSDT and scan recent market candles. The scanner reports rule checks, not guaranteed wave counts.</div><div id="wave-live-result" class="panel empty-state">Live candle analysis has not run yet.</div>
       <article class="panel strategy-engine-panel">
