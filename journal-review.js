@@ -14,7 +14,7 @@
   const pause = ms => new Promise(resolve => window.setTimeout(resolve, ms));
   const saveReviewUpdates = reviewedRows => {
     const latest = read();
-    const fields = ['result','reviewStatus','reviewedAt','outcomeAt','filledAt','fillPrice','fillAssumption','assumedLimitOutcome','note'];
+    const fields = ['result','reviewStatus','reviewedAt','outcomeAt','assumedOutcomeAt','filledAt','fillPrice','fillAssumption','assumedLimitOutcome','note'];
     for (const updated of reviewedRows) {
       const current = latest.find(item => item.id === updated.id);
       if (!current || current.reviewStatus === 'user_closed' || current.result === 'manual_closed' ||
@@ -179,6 +179,7 @@
           row.fillPrice = Number(row.actualEntry || row.entry);
           row.fillAssumption = null;
           row.assumedLimitOutcome = null;
+          row.assumedOutcomeAt = null;
           outcome = inspectOutcome(row, candles, 0);
           row.reviewedAt = new Date().toISOString();
           row.reviewStatus = outcome ? 'outcome_found' : 'monitoring';
