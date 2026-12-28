@@ -35,6 +35,24 @@
     try { localStorage.setItem(SEED_KEY, '1'); }
     catch (error) { console.warn('WavePilot import migration marker could not be saved:', error); }
   };
+  const migrateUnconfirmedLimitOutcomes = () => {
+    const rows = read();
+    let changed = false;
+    for (const row of rows) {
+      if (row.source !== 'auto' || row.entryType !== 'limit' || row.positionConfirmedAt ||
+          row.reviewStatus !== 'outcome_found' || !['tp1','tp2','tp3','sl'].includes(row.result)) continue;
+      row.assumedLimitOutcome = row.result;
+      row.assumedOutcomeAt = row.outcomeAt || null;
+      delete row.outcomeAt;
+      row.result = 'open';
+      row.reviewStatus = 'assumed_limit_outcome';
+      row.fillAssumption = 'candle_touch_estimate';
+      row.note = (row.note ? row.note + ' ' : '') +
+        'Migrated as an estimated limit outcome: candle data cannot prove an exchange fill. This record is excluded from performance statistics until the actual fill is confirmed.';
+      changed = true;
+    }
+    if (changed) write(rows);
+  };
   const migrateKnownOpusdtLimitTest = () => {
     const rows = read();
     const row = rows.find(x => x.symbol === 'OPUSDT' && x.timeframe === '15m' && x.source === 'auto' && Number(x.stop) === 0.06033429);
@@ -248,6 +266,7 @@
     if (kept.length !== rows.length) write(kept);
   };
   removeLegacyDemoSetup();
+  migrateUnconfirmedLimitOutcomes();
   window.WavePilotJournal = {trackSignal,render,importBackupPayload,sanitizeImportedRow,exportBackup};
   render();
 })();
