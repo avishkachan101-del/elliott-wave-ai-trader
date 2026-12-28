@@ -79,23 +79,23 @@
       const x=d.wave4Overlap[side],avg=x.count?x.sumPct/x.count:0;
       const title=side==='bullish'?'Bullish':'Bearish';
       const samples=x.examples.length?x.examples.map((ex,i)=>
-        '<tr><td>'+(i+1)+'</td><td>'+ex.pivotIndices.map(fmt).join(' → ')+'</td>'+
+        '<tr><td>'+(i+1)+'</td><td>'+ex.depth+'</td><td>'+ex.pivotTypes.join(' → ')+'</td><td>'+ex.pivotIndices.map(fmt).join(' → ')+'</td>'+
         '<td>'+ex.pivotPrices.map((price,j)=>'P'+j+' '+Number(price).toLocaleString('en-US',{maximumFractionDigits:6})).join('<br>')+'</td>'+
         '<td>'+['w1','w2','w3','w4','w5'].map(key=>key.toUpperCase()+' '+Number(ex.waveLengths[key]).toLocaleString('en-US',{maximumFractionDigits:6})).join('<br>')+'</td>'+
-        '<td>'+Number(ex.wave1End).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
+        '<td>'+Number(ex.wave2PathExtreme).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+\n        '<td>'+Number(ex.wave1End).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
         '<td>'+Number(ex.wave4PivotPrice).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
         '<td>'+Number(ex.wave4ExtremePrice).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
-        '<td>'+ex.wave4PathStartIndex+' → '+ex.wave4PathEndIndex+' ('+ex.wave4CheckedCandles+' candles)</td>'+
+        '<td>'+ex.wave4PathStartIndex+' → '+ex.wave4PathEndIndex+' ('+ex.wave4CheckedCandles+' candles)</td>'+\n        '<td>'+ex.wave4Candles.map(c=>'#'+c.index+' O '+Number(c.open).toLocaleString('en-US',{maximumFractionDigits:6})+' H '+Number(c.high).toLocaleString('en-US',{maximumFractionDigits:6})+' L '+Number(c.low).toLocaleString('en-US',{maximumFractionDigits:6})+' C '+Number(c.close).toLocaleString('en-US',{maximumFractionDigits:6})).join('<br>')+'</td>'+
         '<td>'+Number(ex.overlapAmount).toLocaleString('en-US',{maximumFractionDigits:6})+'</td>'+
         '<td>'+ex.overlapPct.toFixed(3)+'%</td></tr>'
-      ).join(''):'<tr><td colspan="10">No eligible overlap examples captured</td></tr>';
+      ).join(''):'<tr><td colspan="14">No eligible overlap examples captured</td></tr>';
       return '<h4>'+title+' Wave 4 · isolated overlap depth</h4>'+
         '<div class="metric-grid backtest-metrics">'+
         metric('Average overlap · Wave 1 range',avg.toFixed(3)+'%')+
         metric('Maximum overlap · Wave 1 range',x.maxPct.toFixed(3)+'%')+
         metric('Rolling overlap observations',fmt(x.count))+'</div>'+
         '<div class="backtest-table-wrap"><table class="backtest-table"><thead><tr>'+
-        '<th>Example</th><th>All six pivot indices</th><th>All six pivot prices</th><th>Wave lengths</th><th>Wave 1 end</th><th>Wave 4 pivot</th><th>Wave 4 path extreme</th><th>Wave 4 candle path</th><th>Overlap amount</th><th>Overlap %</th>'+
+        '<th>Example</th><th>Depth</th><th>Pivot types</th><th>All six pivot indices</th><th>All six pivot prices</th><th>Wave lengths</th><th>Wave 2 path extreme</th><th>Wave 1 end</th><th>Wave 4 pivot</th><th>Wave 4 path extreme</th><th>Wave 4 candle range</th><th>OHLC candle-by-candle trace</th><th>Overlap amount</th><th>Overlap %</th>'+
         '</tr></thead><tbody>'+samples+'</tbody></table></div>';
     }).join('');
     $('wave-validation-results').innerHTML=
