@@ -17,7 +17,8 @@
     const fields = ['result','reviewStatus','reviewedAt','outcomeAt','filledAt','fillPrice','fillAssumption','assumedLimitOutcome','note'];
     for (const updated of reviewedRows) {
       const current = latest.find(item => item.id === updated.id);
-      if (!current || current.reviewStatus === 'user_closed' || current.result === 'manual_closed') continue;
+      if (!current || current.reviewStatus === 'user_closed' || current.result === 'manual_closed' ||
+          (current.positionConfirmedAt && !updated.positionConfirmedAt)) continue;
       for (const field of fields) {
         if (Object.prototype.hasOwnProperty.call(updated,field)) current[field] = updated[field];
       }
@@ -33,7 +34,7 @@
     const confirmedPosition = !!row.positionConfirmedAt;
     const start = Date.parse(confirmedPosition ? row.positionConfirmedAt : row.signalTime);
     if (!Number.isFinite(start) || row.signalTimeSource !== 'scanner_recorded_at')
-      throw new Error('A confirmed scanner timestamp or actual limit-fill timestamp is required before historical outcome review.');
+      throw new Error('A confirmed scanner timestamp or actual position-fill timestamp is required before historical outcome review.');
 
     const base = market === 'futures'
       ? 'https://fapi.binance.com/fapi/v1/klines'
