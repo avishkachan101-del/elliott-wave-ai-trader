@@ -109,3 +109,34 @@ test('historical review paginates beyond the first 1000 Binance candles', async 
   assert.ok(candles[0].time > start);
   assert.ok(candles.at(-1).closeTime < Date.now());
 });
+
+test('live tracker snapshots never overwrite historical outcome fields', () => {
+  const store = new Map();
+  global.localStorage = {getItem:key=>store.get(key)||null,setItem:(key,value)=>store.set(key,String(value))};
+  global.window = {setInterval,addEventListener() {}};
+  global.document = {readyState:'loading',addEventListener() {},getElementById(){return null;},hidden:false};
+  delete require.cache[require.resolve('../signal-tracker.js')];
+  require('../signal-tracker.js');
+  const tracker = window.WavePilotSignalTracker;
+  const row = {source:'auto',result:'open',direction:'bullish',entry:100,stop:95,tp1:105,tp2:110,tp3:115};
+  tracker.liveSnapshot(row,112);
+  assert.deepEqual(row.liveObservedTargets,['tp1','tp2']);
+  assert.equal(row.result,'open');
+  assert.equal(row.reviewStatus,undefined);
+  assert.equal(tracker.statusFor(row).label,'PRICE OBSERVED AT TP2 LEVEL');
+  tracker.liveSnapshot(row,94);
+  assert.equal(row.result,'open');
+  assert.equal(tracker.statusFor(row).label,'MULTIPLE LEVELS OBSERVED · ORDER UNKNOWN');
+});
+
+test('unconfirmed limit orders are not treated as live positions', () => {
+  const store = new Map();
+  global.localStorage = {getItem:key=>store.get(key)||null,setItem:(key,value)=>store.set(key,String(value))};
+  global.window = {setInterval,addEventListener() {}};
+  global.document = {readyState:'loading',addEventListener() {},getElementById(){return null;},hidden:false};
+  delete require.cache[require.resolve('../signal-tracker.js')];
+  require('../signal-tracker.js');
+  const tracker = window.WavePilotSignalTracker;
+  const row = {source:'auto',result:'open',entryType:'limit',direction:'bullish',entry:100,stop:95,tp1:105,tp2:110,tp3:115};
+  assert.equal(tracker.statusFor(row).label,'LIMIT ENTRY · FILL NOT CONFIRMED');
+});
