@@ -723,3 +723,13 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
   .sidebar-nav .nav.active{box-shadow:inset 0 -3px var(--green)}
   .sidebar-bottom{display:none}
 }
+
+
+/* Local paper-journal backup controls */
+.journal-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.journal-actions button{padding:8px 11px;font-size:10px;white-space:nowrap}
+.metric small{display:block;margin-top:4px;color:var(--muted);font-size:9px;line-height:1.35}
+@media(max-width:720px){
+  .journal-actions{justify-content:flex-start}
+  .journal-actions .tag{margin-left:0}
+}
