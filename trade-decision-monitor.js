@@ -34,13 +34,13 @@
         if(!confirm('Confirm that this limit order was actually filled on your exchange? Price touching the level alone does not prove a fill.'))return;
         const entered=prompt('Enter your actual average fill price:',String(row.entry));const actual=Number(entered);
         if(entered===null||!(actual>0&&Number.isFinite(actual)))return;
-        row.filledAt=new Date().toISOString();row.positionConfirmedAt=row.filledAt;row.fillPrice=actual;row.actualEntry=actual;row.reviewStatus='user_confirmed_fill';row.decisionMilestones={};row.note='User confirmed the limit entry was actually filled; actual average fill price was entered manually.';write(rows);refresh(true);
+        row.filledAt=new Date().toISOString();row.positionConfirmedAt=row.filledAt;row.fillPrice=actual;row.actualEntry=actual;row.fillAssumption=null;row.assumedLimitOutcome=null;row.reviewStatus='user_confirmed_fill';row.decisionMilestones={};row.note='User confirmed the limit entry was actually filled; actual average fill price was entered manually.';write(rows);refresh(true);
       }
       if(activate){const rows=read(),row=rows.find(x=>x.id===activate.dataset.tradeActivate);if(!row)return;
         if(!confirm('Confirm that you actually opened this position on your exchange? This only starts local monitoring; it does not place an order.'))return;
         const entered=prompt('Enter your actual average entry price:',String(row.entry));const actual=Number(entered);
         if(entered===null||!(actual>0&&Number.isFinite(actual)))return;
-        row.filledAt=new Date().toISOString();row.positionConfirmedAt=row.filledAt;row.actualEntry=actual;row.fillPrice=actual;row.reviewStatus='user_confirmed_position';row.decisionMilestones={};row.note='User confirmed that the position is open and entered the actual average entry price.';write(rows);refresh(true);
+        row.filledAt=new Date().toISOString();row.positionConfirmedAt=row.filledAt;row.actualEntry=actual;row.fillPrice=actual;row.fillAssumption=null;row.assumedLimitOutcome=null;row.reviewStatus='user_confirmed_position';row.decisionMilestones={};row.note='User confirmed that the position is open and entered the actual average entry price.';write(rows);refresh(true);
       }
       if(close){const rows=read(),row=rows.find(x=>x.id===close.dataset.tradeClose);if(!row)return;
         if(!confirm('Mark this position as manually closed? This only updates the local journal; it does not close an exchange position.'))return;
