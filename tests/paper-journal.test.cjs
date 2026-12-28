@@ -19,7 +19,7 @@ function installJournalHarness(initialRows = []) {
   global.window = {crypto:{randomUUID:()=> 'test-id-'+(++id)}};
   global.document = {
     getElementById(key) {
-      if (!elements.has(key)) elements.set(key,{textContent:'',innerHTML:'',className:'',disabled:false,dataset:{}});
+      if (!elements.has(key)) elements.set(key,{textContent:'',innerHTML:'',className:'',disabled:false,dataset:{},addEventListener(){},click(){}});
       return elements.get(key);
     },
     addEventListener() {}
