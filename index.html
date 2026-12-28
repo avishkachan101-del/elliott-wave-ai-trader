@@ -61,7 +61,7 @@
       <div class="metric-grid">
         <article class="metric"><span>Market bias</span><strong id="bias-metric">NEUTRAL</strong><small>Updates after a live scan</small></article>
         <article class="metric"><span>Wave checks</span><strong id="confidence-metric">—</strong><small>Rule-check score, not probability</small></article>
-        <article class="metric"><span>Risk per trade</span><strong id="risk-metric">1.0%</strong><small>Your configured risk</small></article>
+        <article class="metric"><span>Risk per trade</span><strong id="risk-metric">—</strong><small>Your configured risk</small></article>
         <article class="metric"><span>Active alerts</span><strong id="alerts-metric">0</strong><small>Browser monitoring while this page is open</small></article>
       </div>
       <div class="content-grid">
@@ -78,7 +78,7 @@
       </div>
       <div class="content-grid lower-grid">
         <article class="panel"><div class="panel-head"><div><h3>Latest signal</h3><p>Most recent live scanner result</p></div></div><div id="signal-card" class="empty-state">Run a live market scan to view the latest scanner result.</div></article>
-        <article class="panel"><div class="panel-head"><div><h3>Risk snapshot</h3><p>Position sizing calculator</p></div></div><div class="risk-mini"><span>Account balance</span><b id="balance-preview">$1,000.00</b></div><div class="risk-mini"><span>Risk amount</span><b id="risk-preview">$10.00</b></div><div class="risk-mini"><span>Risk setting</span><b id="risk-preview-pct">1.00%</b></div><button class="secondary full" data-goto="risk">Open risk manager</button></article>
+        <article class="panel"><div class="panel-head"><div><h3>Risk snapshot</h3><p>Position sizing calculator</p></div></div><div class="risk-mini"><span>Account balance</span><b id="balance-preview">—</b></div><div class="risk-mini"><span>Risk amount</span><b id="risk-preview">—</b></div><div class="risk-mini"><span>Risk setting</span><b id="risk-preview-pct">—</b></div><button class="secondary full" data-goto="risk">Open risk manager</button></article>
       </div>
     </section>
     <section id="analysis" class="page">
@@ -169,9 +169,9 @@
             <div class="field"><label for="order-side">Direction</label><select id="order-side"><option value="BUY">BUY / LONG</option><option value="SELL">SELL / SHORT</option></select></div>
             <div class="field"><label for="order-entry">Limit entry price</label><input id="order-entry" type="number" min="0" step="any" placeholder="e.g. 87000"></div>
             <div class="field"><label for="order-stop">Stop-loss price</label><input id="order-stop" type="number" min="0" step="any" placeholder="Required for risk sizing"></div>
-            <div class="field"><label for="order-balance">Account balance (USDT)</label><input id="order-balance" type="number" min="0" step="any" value="100"></div>
+            <div class="field"><label for="order-balance">Account balance (USDT)</label><input id="order-balance" type="number" min="0" step="any" placeholder="e.g. 100" value=""></div>
             <div class="field"><label for="order-risk">Risk per trade (%)</label><input id="order-risk" type="number" min="0.1" max="5" step="0.1" value="1"></div>
-            <div class="field"><label for="order-leverage">Leverage</label><select id="order-leverage"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5" selected>5×</option><option value="10">10×</option><option value="20">20×</option></select></div>
+            <div class="field"><label for="order-leverage">Leverage</label><select id="order-leverage"><option value="1" selected>1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option><option value="20">20×</option></select></div>
           </div>
           <button class="primary full" id="build-order-preview">Calculate order preview</button>
           <div id="order-validation" class="order-validation" role="status">Enter a limit entry and stop-loss price to calculate the plan.</div>
@@ -217,13 +217,14 @@
     </section>
     <section id="risk" class="page">
       <div class="section-intro"><h2>Risk manager</h2><p>Calculate position size before considering a trade.</p></div>
+      <div class="notice"><b>No account balance is connected.</b> Enter your own balance, entry and stop-loss values; the displayed position size is an estimate only.</div>
       <div class="panel risk-form">
-        <div class="field"><label>Account balance (USD)</label><input id="balance" type="number" min="0" step="0.01" value="1000"></div>
+        <div class="field"><label>Account balance (USD)</label><input id="balance" type="number" min="0" step="0.01" placeholder="e.g. 1000" value=""></div>
         <div class="field"><label>Risk per trade (%)</label><input id="risk-percent" type="number" min="0.1" max="5" step="0.1" value="1"></div>
-        <div class="field"><label>Entry price</label><input id="entry" type="number" min="0" step="any" value="100"></div>
-        <div class="field"><label>Stop-loss price</label><input id="stop" type="number" min="0" step="any" value="98"></div>
+        <div class="field"><label>Entry price</label><input id="entry" type="number" min="0" step="any" placeholder="Enter entry price" value=""></div>
+        <div class="field"><label>Stop-loss price</label><input id="stop" type="number" min="0" step="any" placeholder="Enter stop-loss price" value=""></div>
         <button class="primary" id="calculate">Calculate position size</button>
-        <div id="risk-output" class="calc-output"><span>Risk amount</span><strong>$10.00</strong><span>Position quantity</span><strong>5.0000 units</strong><small>Illustrative calculation excluding fees, slippage, leverage and contract specifications.</small></div>
+        <div id="risk-output" class="calc-output"><span>Position sizing</span><strong>Not calculated</strong><small>Enter your balance, entry and stop-loss values to calculate an illustrative position size.</small></div>
       </div>
     </section>
     <section id="plans" class="page">
