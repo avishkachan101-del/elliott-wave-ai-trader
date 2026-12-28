@@ -13,6 +13,8 @@
     const base = market === 'futures'
       ? 'https://fapi.binance.com/fapi/v1/klines'
       : 'https://api.binance.com/api/v3/klines';
+    const request = options.fetch || fetch;
+    const pause = options.wait || wait;
     const collected = new Map();
     let endTime = null;
     let pages = 0;
@@ -24,7 +26,7 @@
         '&interval=' + encodeURIComponent(interval) + '&limit=' + pageLimit;
       if (endTime !== null) url += '&endTime=' + endTime;
 
-      const response = await fetch(url);
+      const response = await request(url);
       if (!response.ok) {
         throw new Error('Binance historical data request failed (HTTP ' + response.status + ').');
       }
@@ -51,7 +53,7 @@
       if (typeof options.onProgress === 'function') {
         options.onProgress({ pages, loaded: Math.min(collected.size, requested), requested });
       }
-      if (collected.size < requested) await wait(120);
+      if (collected.size < requested) await pause(120);
     }
 
     return [...collected.values()]
