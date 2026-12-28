@@ -15,16 +15,20 @@
   function render(result,holdout,bars,market,symbol,interval,fee,split){
     const m=result.metrics,trades=result.trades,o=holdout.metrics;
     const values=[
-      ['Closed trades',m.closedTrades],['Win rate',m.winRate===null?'—':fmt(m.winRate,1)+'%'],
+      ['In-sample closed trades',m.closedTrades],['In-sample win rate',m.winRate===null?'—':fmt(m.winRate,1)+'%'],
       ['Net result · in-sample',fmt(m.netR)+'R'],['Max drawdown · in-sample',fmt(m.maxDrawdownR)+'R'],
       ['Profit factor · in-sample',m.profitFactor===null?'—':fmt(m.profitFactor)],
-      ['Gross result · in-sample',fmt(m.grossR)+'R'],['Estimated fees',fmt(m.feesR)+'R'],
-      ['Average / trade',m.averageR===null?'—':fmt(m.averageR)+'R'],
-      ['Out-of-sample trades',o.closedTrades],['Out-of-sample win rate',o.winRate===null?'—':fmt(o.winRate,1)+'%'],
+      ['Gross result · in-sample',fmt(m.grossR)+'R'],['Estimated fees · in-sample',fmt(m.feesR)+'R'],
+      ['Average / trade · in-sample',m.averageR===null?'—':fmt(m.averageR)+'R'],
+      ['Out-of-sample closed trades',o.closedTrades],['Out-of-sample win rate',o.winRate===null?'—':fmt(o.winRate,1)+'%'],
       ['Out-of-sample net R',fmt(o.netR)+'R'],['Out-of-sample profit factor',o.profitFactor===null?'—':fmt(o.profitFactor)],
-      ['Out-of-sample max DD',fmt(o.maxDrawdownR)+'R'],['TP1 touched',m.tp1Touches+'/'+m.closedTrades],
-      ['TP2 touched',m.tp2Touches+'/'+m.closedTrades],['Average MFE',m.averageMfeR===null?'—':fmt(m.averageMfeR)+'R'],
-      ['Average MAE',m.averageMaeR===null?'—':fmt(m.averageMaeR)+'R']
+      ['Out-of-sample max DD',fmt(o.maxDrawdownR)+'R'],
+      ['TP1 touched · in-sample',m.tp1Touches+'/'+m.closedTrades],['TP2 touched · in-sample',m.tp2Touches+'/'+m.closedTrades],
+      ['TP1 touched · out-of-sample',o.tp1Touches+'/'+o.closedTrades],['TP2 touched · out-of-sample',o.tp2Touches+'/'+o.closedTrades],
+      ['Average MFE · in-sample',m.averageMfeR===null?'—':fmt(m.averageMfeR)+'R'],
+      ['Average MAE · in-sample',m.averageMaeR===null?'—':fmt(m.averageMaeR)+'R'],
+      ['Average MFE · out-of-sample',o.averageMfeR===null?'—':fmt(o.averageMfeR)+'R'],
+      ['Average MAE · out-of-sample',o.averageMaeR===null?'—':fmt(o.averageMaeR)+'R']
     ];
     $('strategy-backtest-metrics').innerHTML=values.map(([label,value])=>'<div class="metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('');
     $('strategy-backtest-summary').textContent='Sample: '+bars.length+' completed Binance '+(market==='futures'?'USDⓈ-M Futures':'Spot')+' candles · '+symbol+' · '+interval+' · first 70% in-sample (through candle '+split+') · final 30% out-of-sample (from candle '+(split+1)+') · earlier candles used only as warm-up for out-of-sample decisions · '+fee.toFixed(3)+'% estimated fee per side · next-candle open entry · selector-provided stop and pattern-specific targets · TP3-only exit · same-candle stop priority · open positions excluded.';
