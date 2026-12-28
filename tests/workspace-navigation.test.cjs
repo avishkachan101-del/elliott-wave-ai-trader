@@ -25,3 +25,14 @@ test('navigation handler switches active page and active tab', () => {
   assert.match(app, /function showPage\(id\)/);
   assert.match(app, /document\.querySelectorAll\('\.nav'\)\.forEach\(b=>b\.addEventListener\('click',\(\)=>showPage\(b\.dataset\.page\)\)\)/);
 });
+
+test('plans and settings pages disclose unavailable account and payment services', () => {
+  const plans = html.match(/<section id="plans"[\s\S]*?<\/section>/)?.[0] || '';
+  const settings = html.match(/<section id="settings"[\s\S]*?<\/section>/)?.[0] || '';
+  assert.ok(plans, 'Plans & Billing page must exist');
+  assert.match(plans, /Payments are not active/);
+  assert.doesNotMatch(plans, /Set price/);
+  assert.match(settings, /no user login/i);
+  assert.match(settings, /stored in this browser/i);
+  assert.match(settings, /Forex OHLC scanning is not connected/i);
+});
