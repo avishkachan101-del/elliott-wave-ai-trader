@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
       - name: Check JavaScript syntax
         run: |
-          for file in wave-engine.js harmonic-engine.js trade-decision-engine.js trade-decision-monitor.js app.js strategy-engine.js backtest.js wave-validation.js limit-order.js signal-journal.js journal-review.js strategy-backtest-engine.js strategy-backtest.js; do
+          for file in wave-engine.js harmonic-engine.js trade-decision-engine.js trade-decision-monitor.js signal-tracker.js app.js strategy-engine.js backtest.js wave-validation.js limit-order.js signal-journal.js journal-review.js strategy-backtest-engine.js strategy-backtest.js; do
             node --check "$file"
           done
       - name: Compile Telegram scanner
