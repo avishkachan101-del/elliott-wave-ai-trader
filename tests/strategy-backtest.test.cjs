@@ -12,7 +12,8 @@ function bars(count=225){
 }
 function bullishReport(){
   return {selector:{decision:'BUY',selected:{direction:'bullish',id:'elliott-wave',label:'Elliott Wave'},
-    stop:98.5,agreement:2,agreementFamilies:['structure','trend']}};
+    entry:100,stop:98.5,target1:101.5,target2:103,target3:104.5,
+    agreement:2,agreementFamilies:['elliott-wave','harmonic']}};
 }
 
 test('walk-forward simulation enters on the candle after a closed-candle decision',()=>{
@@ -85,4 +86,38 @@ test('profit factor is calculated from net winning and losing R after fees',()=>
 
 test('out-of-sample range rejects a start index without 220 warm-up candles',()=>{
   assert.throws(()=>simulate(bars(),0,{startIndex:100,endIndex:224}),/Invalid backtest evaluation range/);
+});
+
+
+test('Harmonic backtest uses the selector-provided XABCD target levels',()=>{
+  const data=bars();
+  data[221]={...data[221],open:101,high:128,low:100.5,close:127};
+  const harmonicReport={selector:{
+    decision:'BUY',
+    selected:{direction:'bullish',id:'harmonic',label:'Harmonic Gartley'},
+    entry:100,stop:95,target1:108,target2:115,target3:127,
+    agreement:1,agreementFamilies:['harmonic']
+  }};
+  const result=simulate(data,0,{analyze:(sample,index)=>index===220?harmonicReport:{selector:{decision:'WAIT'}}});
+  assert.equal(result.trades.length,1);
+  const trade=result.trades[0];
+  assert.equal(trade.plannedEntry,100);
+  assert.equal(trade.entry,101);
+  assert.equal(trade.target1,108);
+  assert.equal(trade.target2,115);
+  assert.equal(trade.target3,127);
+  assert.ok(Math.abs(trade.grossR-(26/6))<1e-10);
+});
+
+test('backtest skips a next-candle gap beyond the selector first target',()=>{
+  const data=bars();
+  data[221]={...data[221],open:102,high:110,low:101,close:108};
+  const harmonicReport={selector:{
+    decision:'BUY',
+    selected:{direction:'bullish',id:'harmonic',label:'Harmonic Gartley'},
+    entry:100,stop:95,target1:101.5,target2:105,target3:110,
+    agreement:1,agreementFamilies:['harmonic']
+  }};
+  const result=simulate(data,0,{analyze:(sample,index)=>index===220?harmonicReport:{selector:{decision:'WAIT'}}});
+  assert.equal(result.trades.length,0);
 });
