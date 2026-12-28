@@ -753,3 +753,10 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
   .feature-status-grid,.settings-grid{grid-template-columns:1fr}
   .feature-status-grid>div{align-items:flex-start;flex-direction:column;gap:7px}
 }
+
+
+/* Dashboard chart sizing: reduce height without changing other chart views */
+#overview #tradingview-chart{height:340px;min-height:340px}
+@media(max-width:640px){
+  #overview #tradingview-chart{height:280px;min-height:280px}
+}
