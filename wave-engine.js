@@ -129,12 +129,13 @@
 
   function scanDiagnostics(pivotSets, bars) {
     const d={sequences:0,bullishSequences:0,bearishSequences:0,fullyValid:0,gradeA:0,gradeB:0,gradeC:0,
+      uniqueSequences:0,crossDepthDuplicateOccurrences:0,uniqueFullyValid:0,uniqueGradeA:0,uniqueGradeB:0,uniqueGradeC:0,
       ruleChecks:{wave2WithinStart:{passed:0,failed:0},wave3NotShortest:{passed:0,failed:0},noWave4Overlap:{passed:0,failed:0},wave5ExtendsWave3:{passed:0,failed:0}},
       directionRuleChecks:{bullish:{},bearish:{}},
       wave4Isolated:{bullish:{passed:0,failed:0},bearish:{passed:0,failed:0}},
       wave4Overlap:{bullish:{count:0,sumPct:0,maxPct:0,examples:[]},bearish:{count:0,sumPct:0,maxPct:0,examples:[]}}};
     for(const side of ['bullish','bearish']) for(const key of Object.keys(d.ruleChecks)) d.directionRuleChecks[side][key]={passed:0,failed:0};
-    const seen=new Set();
+    const seen=new Set(),seenAcrossDepths=new Set();
     for(const {points,depth} of pivotSets){
       for(let i=0;i<=points.length-6;i++){
         const pts=points.slice(i,i+6),key=depth+':'+pts.map(p=>p.index).join('-');
@@ -151,6 +152,9 @@
           const wave2Extreme=side==='bullish'?Math.min(p2,...wave2Bars.map(b=>b.low)):Math.max(p2,...wave2Bars.map(b=>b.high));
           const wave4Extreme=side==='bullish'?Math.min(p4,...wave4Bars.map(b=>b.low)):Math.max(p4,...wave4Bars.map(b=>b.high));
           d.sequences++;if(side==='bullish')d.bullishSequences++;else d.bearishSequences++;
+          const crossDepthKey=side+':'+pts.map(p=>p.index).join('-');
+          const uniqueAcrossDepths=!seenAcrossDepths.has(crossDepthKey);
+          if(uniqueAcrossDepths){seenAcrossDepths.add(crossDepthKey);d.uniqueSequences++;}else d.crossDepthDuplicateOccurrences++;
           const checks={wave2WithinStart:side==='bullish'?wave2Extreme>p0:wave2Extreme<p0,wave3NotShortest:w3>=Math.min(w1,w5),
             noWave4Overlap:side==='bullish'?wave4Extreme>p1:wave4Extreme<p1,wave5ExtendsWave3:side==='bullish'?p5>p3:p5<p3};
           Object.entries(checks).forEach(([key,ok])=>{d.ruleChecks[key][ok?'passed':'failed']++;d.directionRuleChecks[side][key][ok?'passed':'failed']++;});
@@ -163,7 +167,8 @@
             }
           }
           const candidate=inspect(pts,side,bars,depth);
-          if(candidate){d.fullyValid++;const g=candidate.fibQuality.grade;if(g==='A')d.gradeA++;else if(g==='B')d.gradeB++;else d.gradeC++;}
+          if(candidate){d.fullyValid++;const g=candidate.fibQuality.grade;if(g==='A')d.gradeA++;else if(g==='B')d.gradeB++;else d.gradeC++;
+            if(uniqueAcrossDepths){d.uniqueFullyValid++;if(g==='A')d.uniqueGradeA++;else if(g==='B')d.uniqueGradeB++;else d.uniqueGradeC++;}}
         }
       }
     }
