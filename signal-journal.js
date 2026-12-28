@@ -206,6 +206,7 @@
       row.result = 'open';
       row.reviewStatus = 'assumed_limit_outcome';
       row.fillAssumption = 'candle_touch_estimate';
+      row.note = (row.note ? row.note + ' ' : '') + 'Restored as an estimated limit outcome: a candle touch does not prove an exchange fill; confirm the actual fill before it can count in statistics.';
     }
     return row;
   }
