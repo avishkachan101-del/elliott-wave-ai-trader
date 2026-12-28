@@ -181,3 +181,30 @@ test('confirmed limit review begins after the actual fill timestamp', async () =
   });
   assert.equal(requestedStart,fillTime+1);
 });
+
+test('journal backup import validates records and never duplicates existing setups', () => {
+  const {store} = installJournalHarness();
+  const record = {
+    id:'backup-signal-1',symbol:'ETHUSDT',timeframe:'1h',market:'spot',direction:'bearish',entryType:'market',
+    entry:3000,stop:3100,tp1:2900,tp2:2800,tp3:2700,result:'open',source:'auto',
+    createdAt:new Date().toISOString(),signalTime:new Date().toISOString(),signalTimeSource:'scanner_recorded_at',
+    note:'Backup record'
+  };
+  const result = window.WavePilotJournal.importBackupPayload({
+    schemaVersion:1,records:[record,record,{...record,id:'bad',symbol:'<script>'}]
+  });
+  assert.deepEqual(result,{added:1,skipped:2});
+  const rows = JSON.parse(store.get(JOURNAL_KEY));
+  assert.equal(rows.filter(row=>row.id==='backup-signal-1').length,1);
+  assert.equal(rows.find(row=>row.id==='backup-signal-1').note,'Backup record');
+  assert.throws(()=>window.WavePilotJournal.importBackupPayload({schemaVersion:2,records:[]}));
+});
+
+test('journal backup rejects automatic Forex records without a Binance data source', () => {
+  installJournalHarness();
+  const invalid = {
+    id:'forex-auto',symbol:'EURUSD',timeframe:'1h',market:'forex',direction:'bullish',entryType:'market',
+    entry:1.1,stop:1.09,tp1:1.11,tp2:1.12,tp3:1.13,result:'open',source:'auto'
+  };
+  assert.equal(window.WavePilotJournal.sanitizeImportedRow(invalid),null);
+});
