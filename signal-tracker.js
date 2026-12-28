@@ -2,27 +2,20 @@
   const KEY = 'wavepilot.paper-journal.v1';
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmt = value => Number(value).toLocaleString('en-US', { maximumFractionDigits: 8 });
+  const fmt = value => Number(value).toLocaleString('en-US', {maximumFractionDigits:8});
   const read = () => {
     try { const rows = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(rows) ? rows : []; }
     catch { return []; }
   };
-  const write = rows => { try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch (e) { console.warn('Signal Tracker storage error', e); } };
+  const write = rows => {
+    try { localStorage.setItem(KEY, JSON.stringify(rows)); return true; }
+    catch (error) { console.warn('Signal Tracker storage error:', error); return false; }
+  };
   let busy = false;
-
-  function getOutcome(row, price) {
-    const long = row.direction === 'bullish';
-    const stop = Number(row.stop), t1 = Number(row.tp1), t2 = Number(row.tp2), t3 = Number(row.tp3);
-    if (row.result === 'sl' || row.result === 'tp1' || row.result === 'tp2' || row.result === 'tp3') return row.result;
-    if (long ? price <= stop : price >= stop) return 'sl';
-    if (long ? price >= t3 : price <= t3) return 'tp3';
-    if (long ? price >= t2 : price <= t2) return 'tp2';
-    if (long ? price >= t1 : price <= t1) return 'tp1';
-    return 'open';
-  }
 
   async function fetchPrice(row) {
     if (!['spot','futures'].includes(row.market)) throw new Error('No live price feed configured for this market.');
+    if (!/^[A-Z0-9]{5,20}$/.test(String(row.symbol || ''))) throw new Error('Invalid Binance symbol.');
     const base = row.market === 'futures'
       ? 'https://fapi.binance.com/fapi/v1/ticker/price'
       : 'https://api.binance.com/api/v3/ticker/price';
@@ -34,20 +27,43 @@
     return price;
   }
 
-  function statusFor(row) {
-    const outcome = row.result || 'open';
-    if (outcome === 'tp3') return { label: 'TP3 HIT · 100% TARGETS ACHIEVED', tone: 'win', detail: 'All three take-profit targets were reached. Gross target return: ' + grossReturn(row).toFixed(2) + '% (before fees, slippage and funding).' };
-    if (outcome === 'tp2') return { label: 'TP2 HIT · 2 OF 3 TARGETS', tone: 'win', detail: 'Second take-profit target reached. Monitoring final target.' };
-    if (outcome === 'tp1') return { label: 'TP1 HIT · 1 OF 3 TARGETS', tone: 'win', detail: 'First take-profit target reached. Monitoring remaining targets.' };
-    if (outcome === 'sl') return { label: 'STOP LOSS HIT', tone: 'loss', detail: 'The observed market price reached the stop-loss level.' };
-    if (row.trackerError) return { label: 'LIVE PRICE CHECK UNAVAILABLE', tone: 'pending', detail: row.trackerError };
-    return { label: 'SIGNAL ACTIVE · AUTO MONITORING', tone: 'active', detail: 'Waiting for TP or SL price levels.' };
+  function liveSnapshot(row, price) {
+    const bullish = row.direction === 'bullish';
+    const beyond = (level, target) => bullish ? (target ? price >= level : price <= level) : (target ? price <= level : price >= level);
+    const targets = [
+      ['tp1',Number(row.tp1)],['tp2',Number(row.tp2)],['tp3',Number(row.tp3)]
+    ].filter(([,level]) => Number.isFinite(level) && level > 0 && beyond(level,true)).map(([name]) => name);
+    const stop = Number(row.stop);
+    const stopObserved = Number.isFinite(stop) && stop > 0 && beyond(stop,false);
+    const existing = Array.isArray(row.liveObservedTargets) ? row.liveObservedTargets : [];
+    const order = ['tp1','tp2','tp3'];
+    row.liveObservedTargets = order.filter(name => existing.includes(name) || targets.includes(name));
+    if (stopObserved && !row.liveStopObservedAt) row.liveStopObservedAt = new Date().toISOString();
+    row.liveObservedAt = new Date().toISOString();
+    row.liveObservedPrice = price;
   }
 
-  function grossReturn(row) {
-    const entry = Number(row.entry), target = Number(row.tp3);
-    if (!(entry > 0)) return 0;
-    return Math.abs((target - entry) / entry * 100);
+  function statusFor(row) {
+    if (row.reviewStatus === 'outcome_found' && ['tp1','tp2','tp3','sl'].includes(row.result)) {
+      const labels = {tp1:'HISTORICAL FIRST HIT · TP1',tp2:'HISTORICAL FIRST HIT · TP2',tp3:'HISTORICAL FIRST HIT · TP3',sl:'HISTORICAL FIRST HIT · STOP LOSS'};
+      return {label:labels[row.result],tone:row.result==='sl'?'loss':'win',
+        detail:'First level detected in fully closed Binance candles. This is a paper outcome, not proof of an exchange fill or realised P&L.'};
+    }
+    const targets = Array.isArray(row.liveObservedTargets) ? row.liveObservedTargets : [];
+    if (row.liveStopObservedAt && targets.length) {
+      return {label:'MULTIPLE LEVELS OBSERVED · ORDER UNKNOWN',tone:'pending',
+        detail:'Separate live price snapshots have observed both stop and target levels. Snapshot monitoring cannot determine which level was reached first or prove an execution.'};
+    }
+    if (row.liveStopObservedAt) {
+      return {label:'PRICE OBSERVED AT STOP LEVEL',tone:'loss',
+        detail:'A periodic live-price snapshot was at or beyond the stop level. This does not prove a stop order filled or that SL was the first level reached.'};
+    }
+    const latest = targets.includes('tp3')?'tp3':targets.includes('tp2')?'tp2':targets.includes('tp1')?'tp1':null;
+    if (latest) return {label:'PRICE OBSERVED AT '+latest.toUpperCase()+' LEVEL',tone:'win',
+      detail:'A periodic live-price snapshot reached this target level. It is not a verified first-hit outcome or realised profit; historical closed-candle review is tracked separately.'};
+    if (row.trackerError) return {label:'LIVE PRICE CHECK UNAVAILABLE',tone:'pending',detail:row.trackerError};
+    return {label:'SIGNAL ACTIVE · AUTO MONITORING',tone:'active',
+      detail:'Waiting for a live price snapshot at a TP or SL level. This monitor does not confirm exchange fills.'};
   }
 
   function render() {
@@ -55,10 +71,10 @@
     if (!root) return;
     const rows = read().filter(row => row.source === 'auto').slice().reverse();
     $('tracker-count').textContent = rows.length + ' SIGNALS';
-    $('tracker-summary').textContent = rows.length + ' AI-generated signal(s) · automatic price monitoring';
+    $('tracker-summary').textContent = rows.length + ' AI-generated setup(s) · live price snapshots and historical first-hit outcomes are shown separately';
     if (!rows.length) {
       root.className = 'empty-state';
-      root.textContent = 'No AI-generated signals yet. When the scanner creates a valid BUY or SELL signal, it will appear here automatically.';
+      root.textContent = 'No AI-generated signals yet. When the scanner creates a valid BUY or SELL setup, it will appear here automatically.';
       return;
     }
     root.className = 'signal-tracker-list';
@@ -69,55 +85,51 @@
       const price = Number(row.trackerPrice);
       const priceText = price > 0 ? fmt(price) : 'Waiting for live price…';
       const levels = [['ENTRY',row.entry],['STOP LOSS',row.stop],['TP1',row.tp1],['TP2',row.tp2],['TP3',row.tp3]];
+      const time = row.signalTime || row.createdAt;
       return '<article class="tracker-card auto-tracker-card ' + (bullish ? 'bullish' : 'bearish') + '">' +
         '<div class="tracker-card-head"><div><b>' + esc(row.symbol) + ' · ' + esc(row.timeframe) + '</b><small>' + side + ' · ' + (row.market === 'futures' ? 'USDⓈ-M FUTURES' : 'BINANCE SPOT') + ' · AI GENERATED</small></div><span class="tracker-status ' + state.tone + '">' + esc(state.label) + '</span></div>' +
         '<div class="tracker-levels">' + levels.map(level => '<div><small>' + level[0] + '</small><b>' + fmt(level[1]) + '</b></div>').join('') + '</div>' +
         '<div class="tracker-live"><span>LIVE PRICE</span><b>' + priceText + '</b><span>' + (row.updatedAt ? 'Updated ' + new Date(row.updatedAt).toLocaleTimeString() : 'Checking…') + '</span></div>' +
         '<p class="tracker-auto-detail">' + esc(state.detail) + '</p>' +
-        '<small class="tracker-footnote">Signal generated ' + new Date(row.signalTime || row.createdAt).toLocaleString() + '. Price-level monitoring only; actual fills, fees and realized P/L may differ.</small>' +
+        '<small class="tracker-footnote">Signal recorded ' + (time ? new Date(time).toLocaleString() : 'time unavailable') + '. Live checks are periodic snapshots. Historical first-hit review uses closed Binance candles; actual fills, fees and realised P/L may differ.</small>' +
       '</article>';
     }).join('');
   }
 
   async function refreshAll() {
-    if (busy || document.hidden || !$('signal-tracker')) return;
+    if (busy || document.hidden || !$('signal-tracker-list')) return;
     busy = true;
-    const rows = read();
-    let changed = false;
-    for (const row of rows) {
-      if (row.source !== 'auto' || !['open','tp1','tp2'].includes(row.result) || !['spot','futures'].includes(row.market)) continue;
-      try {
-        const price = await fetchPrice(row);
-        row.trackerPrice = price;
-        row.updatedAt = new Date().toISOString();
-        row.trackerError = '';
-        const outcome = getOutcome(row, price);
-        if (outcome === 'tp1' || outcome === 'tp2') {
-          const rank = {tp1:1,tp2:2,tp3:3};
-          if ((rank[outcome] || 0) > (rank[row.maxTargetReached] || 0)) row.maxTargetReached = outcome;
-        } else if (outcome === 'tp3' || outcome === 'sl') {
-          row.result = outcome;
-          row.reviewStatus = 'live_price_target_reached';
-          row.outcomeAt = row.updatedAt;
-          row.outcomePrice = price;
+    try {
+      const rows = read();
+      let changed = false;
+      for (const row of rows) {
+        if (row.source !== 'auto' || row.result !== 'open' || row.reviewStatus === 'user_closed' ||
+            row.reviewStatus === 'outcome_found' || !['spot','futures'].includes(row.market)) continue;
+        try {
+          const price = await fetchPrice(row);
+          row.trackerPrice = price;
+          row.updatedAt = new Date().toISOString();
+          row.trackerError = '';
+          liveSnapshot(row,price);
+        } catch (error) {
+          row.trackerError = String(error.message || error);
         }
-      } catch (error) {
-        row.trackerError = String(error.message || error);
+        changed = true;
       }
-      changed = true;
+      if (changed) write(rows);
+      render();
+    } finally {
+      busy = false;
     }
-    if (changed) write(rows);
-    render();
-    busy = false;
   }
 
   function install() {
     if (!$('signal-tracker-list')) return;
     render();
     refreshAll();
-    window.setInterval(refreshAll, 30000);
-    window.addEventListener('storage', event => { if (event.key === KEY) { render(); refreshAll(); } });
+    window.setInterval(refreshAll,30000);
+    window.addEventListener('storage',event=>{if(event.key===KEY){render();refreshAll();}});
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',install);
   else install();
 })();
