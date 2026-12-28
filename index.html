@@ -228,16 +228,30 @@
       </div>
     </section>
     <section id="plans" class="page">
-      <div class="section-intro"><h2>Plans & billing</h2><p>Subscription layout prepared. Payments are not connected in this build.</p></div>
-      <div class="plan-grid">
-        <article class="plan"><span class="tag">STARTER</span><h3>Monthly</h3><div class="price">Set price <small>/ month</small></div><p>Core wave dashboard and analysis workspace.</p><ul><li>Market watchlist</li><li>Wave scenario workspace</li><li>Risk calculator</li></ul><button class="secondary full" disabled>Payment setup required</button></article>
-        <article class="plan featured"><span class="tag purple">POPULAR</span><h3>Yearly</h3><div class="price">Set price <small>/ year</small></div><p>For active users who want ongoing analysis.</p><ul><li>All Starter features</li><li>Expanded analysis history</li><li>Alert framework</li></ul><button class="primary full" disabled>Payment setup required</button></article>
-        <article class="plan"><span class="tag">LIFETIME</span><h3>Lifetime</h3><div class="price">Set price <small>/ once</small></div><p>One-time purchase concept, subject to final terms.</p><ul><li>Lifetime account entitlement</li><li>Feature updates as defined</li><li>Up to 2 registered devices</li></ul><button class="secondary full" disabled>Payment setup required</button></article>
-      </div>
+      <div class="section-intro"><h2>Plans & billing</h2><p>Service availability and subscription readiness.</p></div>
+      <article class="panel readiness-panel">
+        <div class="panel-head"><div><h3>Subscription service</h3><p>Not activated in this research beta</p></div><span class="tag">SETUP REQUIRED</span></div>
+        <div class="notice"><b>Payments are not active.</b> This version does not collect payments, create subscriptions, enforce plan limits or offer account billing. Do not send money for any plan shown in this app.</div>
+        <div class="feature-status-grid">
+          <div><span>Research workspace</span><b class="status-available">AVAILABLE</b></div>
+          <div><span>Binance Spot & Futures analysis</span><b class="status-available">AVAILABLE</b></div>
+          <div><span>Forex live OHLC analysis</span><b class="status-unavailable">NOT CONNECTED</b></div>
+          <div><span>Account login & cloud sync</span><b class="status-unavailable">NOT CONNECTED</b></div>
+          <div><span>Payments & subscriptions</span><b class="status-unavailable">NOT CONNECTED</b></div>
+          <div><span>Exchange order execution</span><b class="status-disabled">DISABLED BY DESIGN</b></div>
+        </div>
+      </article>
     </section>
     <section id="settings" class="page">
-      <div class="section-intro"><h2>Settings</h2><p>Local preferences.</p></div>
-      <div class="panel settings-panel"><div><b>Account</b><p>Preview account · Authentication not connected</p></div><div><b>Device limit</b><p>Target policy: maximum 2 devices per subscription. Enforcement requires server-side authentication.</p></div><div><b>Market data</b><p>Binance public Spot and USDⓈ-M Futures candles are used for crypto analysis. Forex OHLC data is not connected.</p></div><div><b>Execution</b><p>Broker API and order execution are intentionally disabled.</p></div></div>
+      <div class="section-intro"><h2>Settings</h2><p>Current application configuration and service status.</p></div>
+      <div class="settings-grid">
+        <article class="panel settings-card"><div class="settings-card-head"><b>Account & sign-in</b><span class="status-chip status-unavailable">NOT CONNECTED</span></div><p>WavePilot currently has no user login, authenticated sessions or cross-device account sync.</p></article>
+        <article class="panel settings-card"><div class="settings-card-head"><b>Paper journal storage</b><span class="status-chip status-available">LOCAL ONLY</span></div><p>Journal records are stored in this browser. Export a JSON backup before clearing browser data or changing devices.</p></article>
+        <article class="panel settings-card"><div class="settings-card-head"><b>Market data</b><span class="status-chip status-available">BINANCE PUBLIC DATA</span></div><p>Crypto analysis uses public Binance Spot and USDⓈ-M Futures candles. Forex charts are display-only; Forex OHLC scanning is not connected.</p></article>
+        <article class="panel settings-card"><div class="settings-card-head"><b>Analysis methods</b><span class="status-chip status-available">2 METHODS</span></div><p>Only Elliott Wave + Fibonacci and Harmonic XABCD are enabled. Rule-fit scores are not win probabilities.</p></article>
+        <article class="panel settings-card"><div class="settings-card-head"><b>Alerts</b><span class="status-chip status-unavailable">CONDITIONAL</span></div><p>Browser alerts work only while the page is open. The separate Telegram workflow depends on user-managed GitHub secrets and workflow availability.</p></article>
+        <article class="panel settings-card"><div class="settings-card-head"><b>Trading execution</b><span class="status-chip status-disabled">DISABLED</span></div><p>No broker connection or exchange order placement is enabled. Order tools provide calculations and paper tracking only.</p></article>
+      </div>
     </section>
     <footer>WavePilot AI · Public Binance market data · Research beta · Exchange execution, Forex OHLC and payments are not connected. Trading involves risk.</footer>
   </main>
