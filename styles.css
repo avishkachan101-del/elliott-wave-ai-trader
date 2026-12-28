@@ -702,3 +702,9 @@ body{background:radial-gradient(ellipse at 78% -12%,rgba(32,201,151,.09),transpa
 .forex-watchlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
 .forex-watchlist span{padding:8px 11px;border-radius:7px;background:#0c1524;border:1px solid #2b3b55;color:#dce8fa;font:700 11px Manrope}
 @media(max-width:720px){.opportunity-controls{grid-template-columns:1fr 1fr}.opportunity-controls button{grid-column:1/-1}.opportunity-row{grid-template-columns:25px minmax(90px,1fr) auto}.opportunity-numbers{grid-column:2;text-align:left}.opportunity-score{grid-column:3;grid-row:2}.opportunity-tabs{width:100%}.opportunity-tab{flex:1}}
+
+/* Strategy-selected execution type */
+.order-type-banner{display:flex;flex-direction:column;gap:5px;margin-top:14px;padding:12px 14px;border:1px solid #34465f;border-radius:10px;background:rgba(10,20,35,.72)}
+.order-type-banner small{font-size:9px;font-weight:900;letter-spacing:1.2px;color:var(--muted)}
+.order-type-banner strong{font:900 19px Manrope, sans-serif;letter-spacing:.4px;color:#eaf2ff}
+.order-type-banner span{font-size:10px;line-height:1.5;color:var(--muted)}
