@@ -175,10 +175,11 @@ function buildUnifiedTradePlan(report,bars,waveCandidate){
   if(!h||!Number.isFinite(Number(h.entry))||!Number.isFinite(Number(h.stop))||!h.targets)
    return {valid:false,reasonType:'risk',reason:'Harmonic pattern levels failed validation. WAIT.',currentPrice:price};
   const entry=Number(h.entry),stop=Number(h.stop),risk=Math.abs(entry-stop),bullish=h.direction==='bullish';
-  if(!(risk>0)||[h.targets.target1,h.targets.target2,h.targets.target3].some(v=>!Number.isFinite(Number(v))||(bullish?Number(v)<=entry:Number(v)>=entry)))
+  const targetLevels=[h.targets.target1,h.targets.target2,h.targets.target3].map(Number).sort((a,b)=>bullish?a-b:b-a);
+  if(!(risk>0)||targetLevels.some(v=>!Number.isFinite(v)||(bullish?v<=entry:v>=entry)))
    return {valid:false,reasonType:'risk',reason:'Harmonic stop or target levels are inconsistent. WAIT.',currentPrice:price};
   return {valid:true,direction:h.direction,entry,stop,invalidation:stop,invalidationLabel:'HARMONIC PATTERN INVALIDATION',
-   tp1:Number(h.targets.target1),tp2:Number(h.targets.target2),tp3:Number(h.targets.target3),
+   tp1:targetLevels[0],tp2:targetLevels[1],tp3:targetLevels[2],
    limitEntry:null,limitStop:null,limitTp1:null,limitTp2:null,limitTp3:null,riskDistance:risk,atr:report.atr,
    rr1:'Pattern level',rr2:'Pattern level',rr3:'Pattern level',strategy:selected.label,strategyScore:selected.score,
    selectorReason:selector.reason,note:'XABCD pattern-based research plan with closed-candle reversal confirmation. Not validated execution advice.'};
