@@ -1,9 +1,9 @@
-/* WavePilot unified-selector walk-forward backtest.
+/* WavePilot Elliott Wave + Harmonic walk-forward backtest.
    Each decision sees only completed candles up to that point. No exchange orders are sent. */
 (() => {
   'use strict';
   function validateBars(input) {
-    if(!Array.isArray(input)||input.length<221)throw new Error('At least 221 completed candles are required for the unified-selector backtest.');
+    if(!Array.isArray(input)||input.length<221)throw new Error('At least 221 completed candles are required for the two-pattern backtest.');
     for(let i=0;i<input.length;i++){
       const b=input[i];
       if(!b||!['time','open','high','low','close','volume'].every(k=>Number.isFinite(b[k])))
