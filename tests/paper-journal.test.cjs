@@ -208,3 +208,31 @@ test('journal backup rejects automatic Forex records without a Binance data sour
   };
   assert.equal(window.WavePilotJournal.sanitizeImportedRow(invalid),null);
 });
+
+test('legacy unconfirmed limit outcomes migrate to estimates and leave win-rate stats', () => {
+  const legacy = {id:'legacy-limit',symbol:'BTCUSDT',timeframe:'15m',market:'spot',direction:'bullish',
+    entryType:'limit',entry:100,stop:95,tp1:105,tp2:110,tp3:115,result:'tp1',
+    source:'auto',reviewStatus:'outcome_found',signalTimeSource:'scanner_recorded_at',
+    createdAt:new Date().toISOString(),outcomeAt:new Date().toISOString()};
+  const {store,elements} = installJournalHarness([legacy]);
+  const migrated = JSON.parse(store.get(JOURNAL_KEY))[0];
+  assert.equal(migrated.result,'open');
+  assert.equal(migrated.reviewStatus,'assumed_limit_outcome');
+  assert.equal(migrated.assumedLimitOutcome,'tp1');
+  assert.equal(elements.get('journal-wins').textContent,0);
+  assert.match(elements.get('journal-list').innerHTML,/ASSUMED LIMIT FILL · EXCLUDED FROM STATS/);
+});
+
+test('restoring an older unconfirmed limit outcome converts it to an estimate', () => {
+  installJournalHarness();
+  const legacy = {id:'backup-legacy-limit',symbol:'BTCUSDT',timeframe:'15m',market:'spot',direction:'bullish',
+    entryType:'limit',entry:100,stop:95,tp1:105,tp2:110,tp3:115,result:'tp1',
+    source:'auto',reviewStatus:'outcome_found',signalTimeSource:'scanner_recorded_at',
+    createdAt:new Date().toISOString(),outcomeAt:new Date().toISOString()};
+  const result = window.WavePilotJournal.importBackupPayload({schemaVersion:1,records:[legacy]});
+  assert.equal(result.added,1);
+  const row = JSON.parse(localStorage.getItem(JOURNAL_KEY)).find(item=>item.id==='backup-legacy-limit');
+  assert.equal(row.result,'open');
+  assert.equal(row.reviewStatus,'assumed_limit_outcome');
+  assert.equal(row.assumedLimitOutcome,'tp1');
+});
