@@ -333,7 +333,7 @@
     if(!(risk>0&&Number.isFinite(risk)))return {valid:false,reasonType:'risk',reason:'No valid risk distance is available for this scenario.',currentPrice:entry,invalidation,direction:candidate.direction};
     const sign=bullish?1:-1,limitEntry=entry-sign*atr*0.5,limitValid=bullish?limitEntry>stop:limitEntry<stop;
     const limitRisk=limitValid?Math.abs(limitEntry-stop):null;
-    return {valid:true,direction:candidate.direction,entry,stop,invalidation,
+    return {valid:true,direction:candidate.direction,entryType:'market',entry,stop,invalidation,
       tp1:entry+sign*risk,tp2:entry+sign*risk*2,tp3:entry+sign*risk*3,
       limitEntry:limitValid?limitEntry:null,limitStop:limitValid?stop:null,
       limitTp1:limitValid?limitEntry+sign*limitRisk:null,

@@ -61,7 +61,7 @@
       Math.abs(dRatio-(pattern.d[0]+pattern.d[1])/2)/(pattern.d[1]-pattern.d[0])+
       Math.abs(bcProjection-(pattern.bc[0]+pattern.bc[1])/2)/(pattern.bc[1]-pattern.bc[0]))/3;
     const score=Math.max(0,Math.min(100,Math.round(90-ratioError*25)));
-    return {pattern:pattern.name,direction,points,ratios:{bOfXA:bRatio,cOfAB:cRatio,dOfXA:dRatio,cdOfBC:bcProjection},
+    return {pattern:pattern.name,direction,entryType:'market',points,ratios:{bOfXA:bRatio,cOfAB:cRatio,dOfXA:dRatio,cdOfBC:bcProjection},
       potentialReversalZone:{price:d,atrBuffer:atr*.5},confirmation:{type:'closed-candle-reversal',candleIndex:context.currentIndex},
       entry,stop,targets:{target1:targets[0],target2:targets[1],target3:targets[2]},riskReward:rr,score,
       note:'Confirmed XABCD ratio match plus closed-candle reversal. Pattern score is a rule-fit ranking, not a probability.'};

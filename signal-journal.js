@@ -92,9 +92,10 @@
   function trackSignal(data) {
     if (!data || !data.symbol || !data.timeframe || !['bullish','bearish'].includes(data.direction)) return false;
     const rows = read();
-    const key = ['auto',data.market,data.symbol,data.timeframe,data.direction,data.entry,data.stop,data.tp3].join('|');
-    if (rows.some(row => row.key === key || (row.source==='auto' && row.result==='open' && row.market===data.market && row.symbol===data.symbol && row.timeframe===data.timeframe && row.direction===data.direction && Date.now()-Date.parse(row.createdAt)<15*60*1000))) return false;
-    rows.push({id:makeId(),key,symbol:data.symbol,timeframe:data.timeframe,market:data.market,direction:data.direction,entryType:'market',entry:Number(data.entry),stop:Number(data.stop),tp1:Number(data.tp1),tp2:Number(data.tp2),tp3:Number(data.tp3),result:'open',source:'auto',createdAt:new Date().toISOString(),signalTime:new Date().toISOString(),signalTimeSource:'scanner_recorded_at',note:'Automatically saved when the scanner produced a valid setup. The recorded scan time is used as the historical review start.'});
+    const entryType = data.entryType === 'limit' ? 'limit' : 'market';
+    const key = ['auto',data.market,data.symbol,data.timeframe,data.direction,entryType,data.entry,data.stop,data.tp3].join('|');
+    if (rows.some(row => row.key === key || (row.source==='auto' && row.result==='open' && row.market===data.market && row.symbol===data.symbol && row.timeframe===data.timeframe && row.direction===data.direction && (row.entryType||'market')===entryType && Date.now()-Date.parse(row.createdAt)<15*60*1000))) return false;
+    rows.push({id:makeId(),key,symbol:data.symbol,timeframe:data.timeframe,market:data.market,direction:data.direction,entryType,entry:Number(data.entry),stop:Number(data.stop),tp1:Number(data.tp1),tp2:Number(data.tp2),tp3:Number(data.tp3),result:'open',source:'auto',createdAt:new Date().toISOString(),signalTime:new Date().toISOString(),signalTimeSource:'scanner_recorded_at',note:'Automatically saved when the scanner produced a valid setup. The recorded scan time is used as the historical review start.'});
     if (write(rows)) { render(); return true; }
     return false;
   }

@@ -238,7 +238,9 @@ function renderTradePlan(plan,waitMessage,currentPrice=null){
  }
  const isLong=plan.direction==='bullish';
  const side=isLong?'BUY':'SELL';
- return '<section class="trade-plan '+(isLong?'long':'short')+'"><div class="signal-hero"><span class="trade-plan-kicker">WAVEPILOT AI SIGNAL</span><h3>'+(isLong?'▲ BUY':'▼ SELL')+'</h3><p>'+ (isLong?'Bullish setup confirmed by the signal engine.':'Bearish setup confirmed by the signal engine.')+'</p></div><div class="signal-level-grid"><div><small>ENTRY</small><b>'+fmt(plan.entry)+'</b></div><div class="level-stop"><small>STOP LOSS</small><b>'+fmt(plan.stop)+'</b></div><div class="level-target"><small>TAKE PROFIT 1</small><b>'+fmt(plan.tp1)+'</b></div><div class="level-target"><small>TAKE PROFIT 2</small><b>'+fmt(plan.tp2)+'</b></div><div class="level-target"><small>TAKE PROFIT 3</small><b>'+fmt(plan.tp3)+'</b></div></div><p class="trade-plan-note">AI analysis is an estimate, not a guaranteed result. Always manage your risk.</p></section>';
+ const orderType=plan.entryType==='limit'?'LIMIT ORDER':'MARKET ORDER';
+ const orderReason=plan.entryType==='limit'?'Entry is waiting at the strategy-defined retracement / PRZ price.':'Entry is confirmed on the latest completed candle; the plan uses the confirmed market entry.';
+ return '<section class="trade-plan '+(isLong?'long':'short')+'"><div class="signal-hero"><span class="trade-plan-kicker">WAVEPILOT AI SIGNAL</span><h3>'+(isLong?'▲ BUY':'▼ SELL')+'</h3><p>'+ (isLong?'Bullish setup confirmed by the signal engine.':'Bearish setup confirmed by the signal engine.')+'</p><div class="order-type-banner"><small>ORDER TYPE · AUTO SELECTED</small><strong>'+orderType+'</strong><span>'+orderReason+'</span></div></div><div class="signal-level-grid"><div><small>ENTRY</small><b>'+fmt(plan.entry)+'</b></div><div class="level-stop"><small>STOP LOSS</small><b>'+fmt(plan.stop)+'</b></div><div class="level-target"><small>TAKE PROFIT 1</small><b>'+fmt(plan.tp1)+'</b></div><div class="level-target"><small>TAKE PROFIT 2</small><b>'+fmt(plan.tp2)+'</b></div><div class="level-target"><small>TAKE PROFIT 3</small><b>'+fmt(plan.tp3)+'</b></div></div><p class="trade-plan-note">AI analysis is an estimate, not a guaranteed result. Always manage your risk.</p></section>';
 }
 let alertEnabled=false,alertTimer=null,previousAlertState=null;
 function playAlertTone(kind='entry'){
@@ -265,8 +267,8 @@ function updateSignalWidgets(plan,asset,time,mode,reason,currentPrice=null){
  if(alertEnabled&&previousAlertState&&!currentKey&&plan&&!plan.valid&&plan.reasonType==='invalidation'&&plan.reason){sendEntryAlert('SETUP INVALIDATED',asset+' · '+time+' · '+plan.reason,'invalid');}
  previousAlertState=currentKey;
  const html='<div class="signal-context"><b>'+asset+'</b><span>'+time+' · '+(mode==='futures'?'Binance USDⓈ-M Futures':'Binance Spot')+'</span></div>'+renderTradePlan(plan,reason,currentPrice);
- setChartTradePlan(plan,'market',{asset,time,mode});
- if(plan&&plan.valid)window.WavePilotJournal?.trackSignal({symbol:asset,timeframe:time,market:mode,direction:plan.direction,entry:plan.entry,stop:plan.stop,tp1:plan.tp1,tp2:plan.tp2,tp3:plan.tp3});
+ setChartTradePlan(plan,plan?.entryType==='limit'?'limit':'market',{asset,time,mode});
+ if(plan&&plan.valid)window.WavePilotJournal?.trackSignal({symbol:asset,timeframe:time,market:mode,direction:plan.direction,entry:plan.entry,stop:plan.stop,tp1:plan.tp1,tp2:plan.tp2,tp3:plan.tp3,entryType:plan.entryType||'market'});
  const latest=$('signal-card'),history=$('signal-history'),dashboard=$('dashboard-trade-plan');
  if(latest){latest.className='signal-widget';latest.innerHTML=html;}
  if(history){history.className='signal-widget';history.innerHTML=html;}
