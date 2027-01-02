@@ -209,3 +209,27 @@ test('live and historical audit use the same Wave 3 shortest-wave tolerance', ()
   assert.equal(audit.ruleChecks.wave3NotShortest.failed,0,'historical rule counter should use the same tolerance');
   assert.equal(audit.fullyValid,1);
 });
+
+test('Wave 4 overlap diagnostics are directionally symmetric for mirrored OHLC paths', () => {
+  const makeBars = () => {
+    const bars=Array.from({length:80},(_,i)=>({time:1700000000000+i*60000,open:115,high:120,low:112,close:115,volume:1000}));
+    bars[10]={...bars[10],low:100}; bars[20]={...bars[20],high:110};
+    bars[30]={...bars[30],low:104}; bars[40]={...bars[40],high:125};
+    bars[50]={...bars[50],low:116}; bars[60]={...bars[60],high:132};
+    bars[45]={...bars[45],low:109.5};
+    return bars;
+  };
+  const bullishBars=makeBars();
+  const bullishPoints=[100,110,104,125,116,132].map((price,i)=>({price,index:[10,20,30,40,50,60][i],type:['L','H','L','H','L','H'][i]}));
+  const mirror=price=>250-price;
+  const bearishBars=bullishBars.map(b=>({time:b.time,open:mirror(b.open),high:mirror(b.low),low:mirror(b.high),close:mirror(b.close),volume:b.volume}));
+  const bearishPoints=bullishPoints.map(p=>({price:mirror(p.price),index:p.index,type:p.type==='H'?'L':'H'}));
+  const bullish=engine.auditSequences([{points:bullishPoints,depth:3}],bullishBars);
+  const bearish=engine.auditSequences([{points:bearishPoints,depth:3}],bearishBars);
+  assert.equal(bullish.wave4Overlap.bullish.count,1);
+  assert.equal(bearish.wave4Overlap.bearish.count,1);
+  assert.ok(Math.abs(bullish.wave4Overlap.bullish.examples[0].overlapAmount-bearish.wave4Overlap.bearish.examples[0].overlapAmount)<1e-9);
+  assert.ok(Math.abs(bullish.wave4Overlap.bullish.examples[0].overlapPct-bearish.wave4Overlap.bearish.examples[0].overlapPct)<1e-9);
+  assert.equal(engine.evaluateCandidate(bullishPoints,'bullish',bullishBars,3),null);
+  assert.equal(engine.evaluateCandidate(bearishPoints,'bearish',bearishBars,3),null);
+});
