@@ -158,7 +158,8 @@
           const checks={wave2WithinStart:side==='bullish'?wave2Extreme>p0:wave2Extreme<p0,wave3NotShortest:w3+1e-10>=Math.min(w1,w5),
             noWave4Overlap:side==='bullish'?wave4Extreme>p1:wave4Extreme<p1,wave5ExtendsWave3:side==='bullish'?p5>p3:p5<p3};
           Object.entries(checks).forEach(([key,ok])=>{d.ruleChecks[key][ok?'passed':'failed']++;d.directionRuleChecks[side][key][ok?'passed':'failed']++;});
-          if(checks.wave2WithinStart&&checks.wave3NotShortest&&checks.wave5ExtendsWave3){
+          const wave5HasMinimumExtension=w5/Math.max(w1,1e-12)>=0.236;
+          if(checks.wave2WithinStart&&checks.wave3NotShortest&&checks.wave5ExtendsWave3&&wave5HasMinimumExtension){
             d.wave4Isolated[side][checks.noWave4Overlap?'passed':'failed']++;
             if(!checks.noWave4Overlap){
               const overlap=side==='bullish'?p1-wave4Extreme:wave4Extreme-p1,overlapPct=Math.max(0,overlap/Math.max(w1,1e-12)*100);
