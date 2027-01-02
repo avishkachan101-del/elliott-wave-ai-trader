@@ -155,7 +155,7 @@
           const crossDepthKey=side+':'+pts.map(p=>p.index).join('-');
           const uniqueAcrossDepths=!seenAcrossDepths.has(crossDepthKey);
           if(uniqueAcrossDepths){seenAcrossDepths.add(crossDepthKey);d.uniqueSequences++;}else d.crossDepthDuplicateOccurrences++;
-          const checks={wave2WithinStart:side==='bullish'?wave2Extreme>p0:wave2Extreme<p0,wave3NotShortest:w3>=Math.min(w1,w5),
+          const checks={wave2WithinStart:side==='bullish'?wave2Extreme>p0:wave2Extreme<p0,wave3NotShortest:w3+1e-10>=Math.min(w1,w5),
             noWave4Overlap:side==='bullish'?wave4Extreme>p1:wave4Extreme<p1,wave5ExtendsWave3:side==='bullish'?p5>p3:p5<p3};
           Object.entries(checks).forEach(([key,ok])=>{d.ruleChecks[key][ok?'passed':'failed']++;d.directionRuleChecks[side][key][ok?'passed':'failed']++;});
           if(checks.wave2WithinStart&&checks.wave3NotShortest&&checks.wave5ExtendsWave3){
