@@ -155,15 +155,16 @@
           const crossDepthKey=side+':'+pts.map(p=>p.index).join('-');
           const uniqueAcrossDepths=!seenAcrossDepths.has(crossDepthKey);
           if(uniqueAcrossDepths){seenAcrossDepths.add(crossDepthKey);d.uniqueSequences++;}else d.crossDepthDuplicateOccurrences++;
-          const checks={wave2WithinStart:side==='bullish'?wave2Extreme>p0:wave2Extreme<p0,wave3NotShortest:w3>=Math.min(w1,w5),
+          const checks={wave2WithinStart:side==='bullish'?wave2Extreme>p0:wave2Extreme<p0,wave3NotShortest:w3+1e-10>=Math.min(w1,w5),
             noWave4Overlap:side==='bullish'?wave4Extreme>p1:wave4Extreme<p1,wave5ExtendsWave3:side==='bullish'?p5>p3:p5<p3};
           Object.entries(checks).forEach(([key,ok])=>{d.ruleChecks[key][ok?'passed':'failed']++;d.directionRuleChecks[side][key][ok?'passed':'failed']++;});
-          if(checks.wave2WithinStart&&checks.wave3NotShortest&&checks.wave5ExtendsWave3){
+          const wave5HasMinimumExtension=w5/Math.max(w1,1e-12)>=0.236;
+          if(checks.wave2WithinStart&&checks.wave3NotShortest&&checks.wave5ExtendsWave3&&wave5HasMinimumExtension){
             d.wave4Isolated[side][checks.noWave4Overlap?'passed':'failed']++;
             if(!checks.noWave4Overlap){
               const overlap=side==='bullish'?p1-wave4Extreme:wave4Extreme-p1,overlapPct=Math.max(0,overlap/Math.max(w1,1e-12)*100);
               const bucket=d.wave4Overlap[side];bucket.count++;bucket.sumPct+=overlapPct;bucket.maxPct=Math.max(bucket.maxPct,overlapPct);
-              if(bucket.examples.length<3)bucket.examples.push({pivotIndices:pts.map(p=>p.index),wave1End:p1,wave4PivotPrice:p4,wave4ExtremePrice:wave4Extreme,overlapAmount:overlap,overlapPct});
+              if(bucket.examples.length<3)bucket.examples.push({pivotIndices:pts.map(p=>p.index),pivotPrices:pts.map(p=>p.price),wave1Start:p0,wave1End:p1,wave2End:p2,wave3End:p3,wave4PivotPrice:p4,wave4ExtremePrice:wave4Extreme,wave5End:p5,wave5ExtensionPct:w5/Math.max(w1,1e-12)*100,minimumWave5ExtensionPassed:wave5HasMinimumExtension,overlapAmount:overlap,overlapPct});
             }
           }
           const candidate=inspect(pts,side,bars,depth);
