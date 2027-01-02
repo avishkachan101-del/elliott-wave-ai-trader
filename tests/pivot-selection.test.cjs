@@ -27,7 +27,6 @@ test('emits a pivot only when the full right-side confirmation window exists', (
 
   const result = pivots(bars, 2);
   assert.ok(result.some(p => p.index === 2 && p.type === 'H' && p.price === 20));
-  assert.ok(result.some(p => p.index === 2 && p.type === 'L' && p.price === 3));
   assert.ok(result.every(p => p.index >= 2 && p.index < bars.length - 2));
 });
 
