@@ -164,7 +164,7 @@
             if(!checks.noWave4Overlap){
               const overlap=side==='bullish'?p1-wave4Extreme:wave4Extreme-p1,overlapPct=Math.max(0,overlap/Math.max(w1,1e-12)*100);
               const bucket=d.wave4Overlap[side];bucket.count++;bucket.sumPct+=overlapPct;bucket.maxPct=Math.max(bucket.maxPct,overlapPct);
-              if(bucket.examples.length<3)bucket.examples.push({pivotIndices:pts.map(p=>p.index),wave1End:p1,wave4PivotPrice:p4,wave4ExtremePrice:wave4Extreme,overlapAmount:overlap,overlapPct});
+              if(bucket.examples.length<3)bucket.examples.push({pivotIndices:pts.map(p=>p.index),pivotPrices:pts.map(p=>p.price),wave1Start:p0,wave1End:p1,wave2End:p2,wave3End:p3,wave4PivotPrice:p4,wave4ExtremePrice:wave4Extreme,wave5End:p5,wave5ExtensionPct:w5/Math.max(w1,1e-12)*100,minimumWave5ExtensionPassed:wave5HasMinimumExtension,overlapAmount:overlap,overlapPct});
             }
           }
           const candidate=inspect(pts,side,bars,depth);
