@@ -180,6 +180,9 @@ test('historical audit rejects bearish intrabar Wave 4 overlap when the endpoint
   assert.equal(audit.wave4Overlap.bearish.count,1);
   assert.equal(audit.wave4Overlap.bearish.examples[0].wave4PivotPrice,118);
   assert.equal(audit.wave4Overlap.bearish.examples[0].wave4ExtremePrice,131);
+  assert.deepEqual(audit.wave4Overlap.bearish.examples[0].pivotPrices,[150,130,138,110,118,100]);
+  assert.equal(audit.wave4Overlap.bearish.examples[0].wave5ExtensionPct,100/20*100);
+  assert.equal(audit.wave4Overlap.bearish.examples[0].minimumWave5ExtensionPassed,true);
 });
 
 
