@@ -235,7 +235,7 @@ test('Wave 4 overlap diagnostics are directionally symmetric for mirrored OHLC p
 });
 
 
-test('Wave 4 isolated audit includes overlaps that live engine rejects for minimum Wave 5 extension', () => {
+test('Wave 4 isolated audit excludes overlaps that live engine rejects for minimum Wave 5 extension', () => {
   const bars=Array.from({length:80},(_,i)=>({time:1700000000000+i*60000,open:150,high:151,low:149,close:150,volume:1000}));
   const prices=[300,130,200,100,131,99];
   const types=['H','L','H','L','H','L'];
@@ -250,9 +250,8 @@ test('Wave 4 isolated audit includes overlaps that live engine rejects for minim
   bars[45]={...bars[45],high:132};
   const audit=engine.auditSequences([{points,depth:3}],bars);
   const live=engine.evaluateCandidate(points,'bearish',bars,3);
-  assert.equal(audit.wave4Isolated.bearish.failed,1,'isolated audit counts the Wave 4 overlap');
-  assert.equal(audit.wave4Overlap.bearish.count,1);
-  assert.ok(audit.wave4Overlap.bearish.examples[0].overlapPct>0);
+  assert.equal(audit.wave4Isolated.bearish.failed,0,'isolated audit excludes the sequence below the live Wave 5 minimum');
+  assert.equal(audit.wave4Overlap.bearish.count,0);
   assert.equal(live,null,'live engine rejects this sequence because Wave 5 extension is below 0.236 of Wave 1');
   assert.equal(audit.fullyValid,0);
 });
