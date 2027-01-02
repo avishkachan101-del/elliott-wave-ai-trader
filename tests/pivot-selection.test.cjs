@@ -45,9 +45,9 @@ test('skips an outside-bar candle that is simultaneously a local high and low', 
 
 test('collapses consecutive same-type highs to the more extreme high', () => {
   const bars = barsFromRanges([
-    { high: 10, low: 5 },
-    { high: 20, low: 4 },
-    { high: 12, low: 5 },
+    { high: 10, low: 1 },
+    { high: 20, low: 2 },
+    { high: 12, low: 3 },
     { high: 18, low: 4 },
     { high: 11, low: 5 },
     { high: 10, low: 6 },
@@ -62,12 +62,12 @@ test('collapses consecutive same-type highs to the more extreme high', () => {
 
 test('collapses consecutive same-type lows to the more extreme low', () => {
   const bars = barsFromRanges([
-    { high: 15, low: 10 },
-    { high: 16, low: 5 },
-    { high: 15, low: 8 },
-    { high: 16, low: 7 },
-    { high: 15, low: 9 },
-    { high: 14, low: 11 }
+    { high: 10, low: 10 },
+    { high: 11, low: 5 },
+    { high: 12, low: 8 },
+    { high: 13, low: 7 },
+    { high: 14, low: 9 },
+    { high: 15, low: 11 }
   ]);
 
   const lows = pivots(bars, 1).filter(p => p.type === 'L');
@@ -78,9 +78,9 @@ test('collapses consecutive same-type lows to the more extreme low', () => {
 
 test('keeps the earlier pivot when consecutive same-type pivots have equal prices', () => {
   const bars = barsFromRanges([
-    { high: 10, low: 5 },
-    { high: 20, low: 4 },
-    { high: 12, low: 5 },
+    { high: 10, low: 1 },
+    { high: 20, low: 2 },
+    { high: 12, low: 3 },
     { high: 20, low: 4 },
     { high: 11, low: 5 },
     { high: 10, low: 6 }
