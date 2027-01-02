@@ -189,11 +189,11 @@ test('historical audit reports cross-depth duplicate sequences separately from u
   bars[30]={...bars[30],low:104}; bars[40]={...bars[40],high:125};
   bars[50]={...bars[50],low:116}; bars[60]={...bars[60],high:132};
   const points=[100,110,104,125,116,132].map((price,i)=>({index:[10,20,30,40,50,60][i],price,type:['L','H','L','H','L','H'][i]}));
-  const audit=engine.auditSequences([{points,depth:3},{points,depth:5}],bars);
-  assert.equal(audit.sequences,2);
+  const audit=engine.auditSequences([{points,depth:2},{points,depth:3},{points,depth:5},{points,depth:8}],bars);
+  assert.equal(audit.sequences,4);
   assert.equal(audit.uniqueSequences,1);
-  assert.equal(audit.crossDepthDuplicateOccurrences,1);
-  assert.equal(audit.fullyValid,2);
+  assert.equal(audit.crossDepthDuplicateOccurrences,3);
+  assert.equal(audit.fullyValid,4);
   assert.equal(audit.uniqueFullyValid,1);
   assert.equal(audit.uniqueGradeA+audit.uniqueGradeB+audit.uniqueGradeC,1);
 });
