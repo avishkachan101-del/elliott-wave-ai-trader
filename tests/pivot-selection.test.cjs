@@ -20,7 +20,7 @@ test('emits a pivot only when the full right-side confirmation window exists', (
   const bars = barsFromRanges([
     { high: 10, low: 5 },
     { high: 12, low: 4 },
-    { high: 20, low: 3 },
+    { high: 20, low: 6 },
     { high: 12, low: 4 },
     { high: 11, low: 5 }
   ]);
