@@ -197,3 +197,15 @@ test('historical audit reports cross-depth duplicate sequences separately from u
   assert.equal(audit.uniqueFullyValid,1);
   assert.equal(audit.uniqueGradeA+audit.uniqueGradeB+audit.uniqueGradeC,1);
 });
+
+
+test('live and historical audit use the same Wave 3 shortest-wave tolerance', () => {
+  const bars=Array.from({length:80},(_,i)=>({time:1700000000000+i*60000,open:100,high:101,low:99,close:100,volume:1000}));
+  const points=[150,130,138,128.00000000005,129,119].map((price,i)=>({price,index:10+i*10,type:['H','L','H','L','H','L'][i]}));
+  const live=engine.evaluateCandidate(points,'bearish',bars,3);
+  const audit=engine.auditSequences([{points,depth:3}],bars);
+  assert.ok(live,'live engine should accept a Wave 3 difference within its 1e-10 tolerance');
+  assert.equal(live.rules.wave3NotShortest,true);
+  assert.equal(audit.ruleChecks.wave3NotShortest.failed,0,'historical rule counter should use the same tolerance');
+  assert.equal(audit.fullyValid,1);
+});
